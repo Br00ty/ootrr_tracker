@@ -2860,7 +2860,7 @@ function useSeed(sd) {
   }
   W.err = "";
   render();
-  apAuto();
+  apAuto(fresh);
   if (fresh) tellExperimental(sd);
 }
 // OOTRR's Experimental sanities (2026-11-27): their pins haven't been gone over yet, so a seed using any of them gets a note
@@ -2881,11 +2881,12 @@ function paintSeed() {
   const box = $("#seedBox");
   if (S.seed) {
     box.replaceChildren(h("span", { class: "seed", title: `${S.seed.settingsString}\nClick to see the seed's settings`, onclick: openSettings }, S.seed.ap ? `Archipelago: ${S.seed.ap.slot}` : `Seed ${S.seed.seed}`),
-      S.seed.ap ? apChip() : null,
       h("button", { class: "btn", onclick: () => $("#seedFile").click(), title: "Load a different .ootrr seed file (or an Archipelago .apootrr)" }, "Load seed"));
   } else {
     box.replaceChildren(h("button", { class: "btn", onclick: () => $("#seedFile").click(), title: "Load the .ootrr file OOTRR generated, or your Archipelago .apootrr: the tracker takes its settings and shuffled locations" }, "Load seed"));
   }
+  // Archipelago: always offered (nightly)
+  box.append(apChip());
   // what a seed asks for that the tracker cannot model yet
   const notes = [];
   if (S.seed) {
@@ -3809,11 +3810,18 @@ function modSeedProblem(ms, why) {
 // The user's idea (2026-11-28): when another player does !collect (or this player does !release), the room marks
 // locations in this world as checked, but nothing changes in the game or the save, so only the room knows. The
 // tracker joins the room as a read-only Archipelago tracker (tag "Tracker", items_handling 0: it receives no items
-// and sends no checks), reads checked_locations from Connected and each RoomUpdate, and ticks them by the patch's
-// location_ids. That also catches any check the save and memory reading miss.
-const AP = { ws: null, state: "off", why: "", done: new Set(), want: false, timer: 0, tries: 0, ids: null };
-const apKey = () => (S.seed && S.seed.ap ? S.seed.ap.seedName || S.seed.seed : "");
-const apRoom = () => (S.apRooms || {})[apKey()] || null;
+// and sends no checks), reads checked_locations from Connected and each RoomUpdate, and ticks them.
+// Always offered, with or without an .apootrr (the user, 2026-11-28: OOTRR's AP builds now put a .ootrr in the mod,
+// so the patch may not be loaded): the player names their slot, and the location and item names come from the
+// room's data package (GetDataPackage). A loaded .apootrr fills in the slot and its location_ids too.
+const AP = { ws: null, state: "off", why: "", done: new Set(), want: false, timer: 0, tries: 0, ids: null, items: null, games: null, wait: [] };
+// one room for the tracker (saved with S); a room saved per .apootrr before this is still used
+function apRoom() {
+  if (S.apRoom) return S.apRoom;
+  const k = S.seed && S.seed.ap ? S.seed.ap.seedName || S.seed.seed : "";
+  return (S.apRooms || {})[k] || null;
+}
+const apSlot = () => { const r = apRoom(); return (r && r.slot) || (S.seed && S.seed.ap && S.seed.ap.slot) || ""; };
 function apUuid() {
   try { let u = localStorage.getItem("ootrr-ap-uuid"); if (!u) { u = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)); localStorage.setItem("ootrr-ap-uuid", u); } return u; }
   catch (e) { return "ootrr-tracker"; }
@@ -3840,12 +3848,12 @@ function apRetry() {
 function apConnect() {
   clearTimeout(AP.timer);
   if (AP.ws) { const w = AP.ws; AP.ws = null; try { w.close(); } catch (e) {} }
-  const room = apRoom();
-  if (!room || !S.seed || !S.seed.ap) { AP.state = "off"; apPaint(); return; }
-  AP.want = true; AP.key = apKey();
-  const ids = S.seed.ap.ids;
-  if (!ids) { AP.want = false; AP.state = "err"; AP.why = "This seed was loaded before the tracker could talk to rooms: load your .apootrr once more (Load seed), then connect."; apPaint(); return; }
-  AP.ids = new Map(Object.entries(ids).map(([n, id]) => [+id, n]));
+  const room = apRoom(), slot = apSlot();
+  if (!room || !room.addr || !slot) { AP.state = "off"; apPaint(); return; }
+  AP.want = true; AP.wait = []; AP.items = null; AP.games = null;
+  // the loaded .apootrr's location numbers, until the room's data package comes
+  const ids = S.seed && S.seed.ap && S.seed.ap.ids;
+  AP.ids = ids ? new Map(Object.entries(ids).map(([n, id]) => [+id, n])) : null;
   const urls = apUrls(room.addr);
   let i = 0;
   const next = () => {
@@ -3857,7 +3865,7 @@ function apConnect() {
     // a wss:// try at a plain ws:// room can hang in the TLS handshake: give each try a few seconds
     const slow = setTimeout(() => { if (!opened) try { ws.close(); } catch (e) {} }, 6000);
     ws.onopen = () => { opened = true; clearTimeout(slow); };
-    ws.onmessage = (e) => { let msgs; try { msgs = JSON.parse(e.data); } catch (x) { return; } if (Array.isArray(msgs)) for (const m of msgs) apMessage(ws, m, room); };
+    ws.onmessage = (e) => { let msgs; try { msgs = JSON.parse(e.data); } catch (x) { return; } if (Array.isArray(msgs)) for (const m of msgs) apMessage(ws, m, room, slot); };
     ws.onclose = () => {
       clearTimeout(slow);
       if (AP.ws !== ws) return;
@@ -3869,31 +3877,54 @@ function apConnect() {
   };
   next();
 }
-const AP_REFUSED = { InvalidSlot: (s) => `The room has no player named "${s}". Is this the room for this seed?`, InvalidGame: () => "The room says this slot plays another game.",
+const AP_REFUSED = { InvalidSlot: (s) => `The room has no player named "${s}". Check your slot name (it's your name in the room's player list).`, InvalidGame: () => "The room says this slot plays another game.",
   IncompatibleVersion: () => "The room's Archipelago version doesn't accept this tracker.", InvalidPassword: () => "Wrong password (or the room needs one).", InvalidItemsHandling: () => "The room refused the tracker's connection settings." };
-function apMessage(ws, m, room) {
+// what needs the names (checked locations, hints) waits for the data package
+const apReady = () => !!AP.items;
+function apLater(f) { if (apReady()) f(); else AP.wait.push(f); }
+function apMessage(ws, m, room, slot) {
   if (m.cmd === "RoomInfo") {
-    ws.send(JSON.stringify([{ cmd: "Connect", password: room.pass || "", game: "OOTRR", name: S.seed.ap.slot, uuid: apUuid(),
-      version: { major: 0, minor: 6, build: 7, class: "Version" }, items_handling: 0, tags: ["Tracker"], slot_data: false }]));
+    // an .apootrr says which multiworld it's for: don't tick another room's locations
+    const sn = S.seed && S.seed.ap && S.seed.ap.seedName;
+    if (sn && m.seed_name && m.seed_name !== sn) {
+      AP.state = "refused"; AP.want = false; AP.why = `This room is for another multiworld (seed ${m.seed_name}) than your loaded seed (${sn}). Check the address, or load this room's seed.`;
+      try { ws.close(); } catch (e) {} apPaint(); return;
+    }
+    ws.send(JSON.stringify([{ cmd: "GetDataPackage", games: Array.isArray(m.games) && m.games.length ? m.games : ["OOTRR"] },
+      { cmd: "Connect", password: room.pass || "", game: "OOTRR", name: slot, uuid: apUuid(),
+        version: { major: 0, minor: 6, build: 7, class: "Version" }, items_handling: 0, tags: ["Tracker"], slot_data: false }]));
+  } else if (m.cmd === "DataPackage" && m.data && m.data.games) {
+    const g = m.data.games, own = g.OOTRR;
+    AP.items = new Map(Object.entries(g).map(([name, d]) => [name, new Map(Object.entries(d.item_name_to_id || {}).map(([n, id]) => [+id, n]))]));
+    if (own && own.location_name_to_id) {
+      const ids = AP.ids || new Map();
+      for (const [n, id] of Object.entries(own.location_name_to_id)) ids.set(+id, n);
+      AP.ids = ids;
+    }
+    const w = AP.wait; AP.wait = []; w.forEach((f) => f());
   } else if (m.cmd === "Connected") {
     AP.state = "on"; AP.tries = 0; AP.why = ""; AP.done = new Set(); AP.team = m.team; AP.slot = m.slot;
     AP.names = new Map((m.players || []).map((p) => [p.slot, p.alias || p.name]));
+    AP.games = new Map(Object.entries(m.slot_info || {}).map(([k, v]) => [+k, v && v.game]));
+    const own = AP.games.get(m.slot);
+    if (own && own !== "OOTRR") { AP.state = "refused"; AP.want = false; AP.why = `"${slot}" plays ${own} in this room, not OOTRR. Check your slot name.`; try { ws.close(); } catch (e) {} apPaint(); return; }
     // the room's hints that involve this slot: read once, then sent again each time one is added or found
     const key = `_read_hints_${m.team}_${m.slot}`;
     ws.send(JSON.stringify([{ cmd: "Get", keys: [key] }, { cmd: "SetNotify", keys: [key] }]));
-    apChecked(m.checked_locations);
+    const list = m.checked_locations;
+    apPaint(); apLater(() => apChecked(list));
   } else if (m.cmd === "Retrieved" && m.keys) {
-    for (const [k, v] of Object.entries(m.keys)) if (k.startsWith("_read_hints_")) apHints(v, true);
+    for (const [k, v] of Object.entries(m.keys)) if (k.startsWith("_read_hints_")) apLater(() => apHints(v, true));
   } else if (m.cmd === "SetReply" && typeof m.key === "string" && m.key.startsWith("_read_hints_")) {
-    apHints(m.value, true);
+    apLater(() => apHints(m.value, true));
   } else if (m.cmd === "PrintJSON" && m.type === "Hint" && m.item) {
     // older rooms without the hint list: the hint message itself
-    apHints([{ finding_player: m.item.player, receiving_player: m.receiving, location: m.item.location, found: !!m.found }], false);
+    apLater(() => apHints([{ finding_player: m.item.player, receiving_player: m.receiving, location: m.item.location, item: m.item.item, found: !!m.found }], false));
   } else if (m.cmd === "RoomUpdate" && Array.isArray(m.checked_locations)) {
-    apChecked(m.checked_locations);
+    apLater(() => apChecked(m.checked_locations));
   } else if (m.cmd === "ConnectionRefused") {
     AP.state = "refused"; AP.want = false;
-    AP.why = (m.errors || []).map((x) => (AP_REFUSED[x] ? AP_REFUSED[x](S.seed.ap.slot) : x)).join(" ") || "The room refused the connection.";
+    AP.why = (m.errors || []).map((x) => (AP_REFUSED[x] ? AP_REFUSED[x](slot) : x)).join(" ") || "The room refused the connection.";
     try { ws.close(); } catch (e) {}
     apPaint();
   }
@@ -3919,28 +3950,31 @@ function apHints(list, all) {
     if (!x || x.finding_player !== AP.slot || x.found || x.status === 40) continue;
     const n = AP.ids.get(+x.location);
     if (!n) continue;
-    const pl = (S.seed.placements || {})[n] || "", ap = /^Archipelago: (.*) \((.*)\)$/.exec(pl);
+    const pl = (S.seed && S.seed.placements || {})[n] || "", ap = /^Archipelago: (.*) \((.*)\)$/.exec(pl);
     const to = x.receiving_player === AP.slot ? "you" : (AP.names && AP.names.get(x.receiving_player)) || (ap ? ap[2] : `player ${x.receiving_player}`);
-    hs[n] = { to, item: ap ? ap[1] : pl || "an item" };
+    // the item's name from the receiving player's game, in the room's data package
+    const game = AP.games && AP.games.get(x.receiving_player), names = game && AP.items && AP.items.get(game);
+    const item = (names && x.item !== undefined && names.get(+x.item)) || (ap ? ap[1] : pl) || "an item";
+    hs[n] = { to, item };
   }
   if (JSON.stringify(hs) !== JSON.stringify(S.apHints || {})) { S.apHints = hs; render(); }
   apPaint();
 }
 const apHintOf = (n) => (S.apHints && S.apHints[n] && !isDone(n) ? S.apHints[n] : null);
 function apHintText(n) { const x = S.apHints[n]; return x.to === "you" ? `Hinted in Archipelago: your ${x.item}` : `Hinted in Archipelago: ${x.to}'s ${x.item}`; }
-// connect by itself when this seed's room was connected last time
-function apAuto() { const r = apRoom(); if (r && r.auto) { if (!AP.want || AP.key !== apKey()) apConnect(); } else if (AP.want || AP.ws) apStop(); }
+// connect by itself when the room was connected last time; a new seed reads the room again (its ticks were cleared)
+function apAuto(fresh) { const r = apRoom(); if (r && r.auto) { if (!AP.want || fresh) apConnect(); } else if (AP.want || AP.ws) apStop(); }
 function apLabel() {
   const nh = Object.keys(S.apHints || {}).filter((n) => apHintOf(n) && R.has(n)).length;
-  return AP.state === "on" ? `Room: connected · ${AP.done.size} checked${nh ? ` · ${nh} hinted` : ""}` : AP.state === "connecting" ? "Room: connecting…" : AP.state === "off" ? "Connect to room" : "Room: not connected";
+  return AP.state === "on" ? `Archipelago: connected · ${AP.done.size} checked${nh ? ` · ${nh} hinted` : ""}` : AP.state === "connecting" ? "Archipelago: connecting…" : AP.state === "off" ? "Connect to Archipelago" : "Archipelago: not connected";
 }
 function apChip() {
-  return h("button", { id: "apChip", class: "btn", onclick: openApRoom, title: "Connect to your Archipelago room (read-only), so locations the room marks as checked (a !collect, a !release) tick here too",
+  return h("button", { id: "apChip", class: "btn", onclick: openApRoom, title: "Connect to your Archipelago room (read-only), so locations the room marks as checked (a !collect, a !release) tick here, and hinted locations are marked",
     style: AP.state === "on" ? "border-color:var(--green);color:var(--green)" : AP.state === "err" || AP.state === "refused" ? "border-color:var(--gold);color:var(--gold)" : "" }, apLabel());
 }
 function apStatus() {
   return h("p", { id: "apStatus", style: `color:var(--${AP.state === "on" ? "green" : AP.state === "off" ? "dim" : "gold"})` },
-    AP.state === "on" ? `Connected as ${S.seed.ap.slot}. The room has ${AP.done.size} of this world's locations checked; they're ticked here.`
+    AP.state === "on" ? `Connected as ${apSlot()}. The room has ${AP.done.size} of your world's locations checked; they're ticked here.`
       : AP.state === "connecting" ? "Connecting…" : AP.state === "off" ? "Not connected." : AP.why);
 }
 function apPaint() {
@@ -3962,26 +3996,28 @@ let apForm = null;
 function apButtons() {
   return h("div", { id: "apButtons", class: "foot" }, h("span"),
     h("button", { class: "btn", onclick: () => $("#dlg").close() }, "Close"),
-    AP.want ? h("button", { class: "btn", onclick: () => { const r = apRoom(); if (r) { r.auto = false; save(); } apStop(); } }, "Disconnect")
+    AP.want ? h("button", { class: "btn", onclick: () => { const r = apRoom(); if (r) { S.apRoom = { ...r, auto: false }; save(); } apStop(); } }, "Disconnect")
       : h("button", { class: "btn", style: "border-color:var(--gold)", onclick: () => {
-        const addr = apForm.addr.value.trim();
+        const addr = apForm.addr.value.trim(), slot = apForm.slot.value.trim();
         if (!addr) { apForm.addr.focus(); return; }
-        S.apRooms = S.apRooms || {}; S.apRooms[apKey()] = { addr, pass: apForm.pass.value, auto: true }; save();
+        if (!slot) { apForm.slot.focus(); return; }
+        S.apRoom = { addr, slot, pass: apForm.pass.value, auto: true }; save();
         AP.tries = 0; apConnect();
       } }, "Connect"));
 }
 function openApRoom() {
-  if (!S.seed || !S.seed.ap) return;
   const r = apRoom() || {}, box = "width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:4px 8px";
   apForm = { addr: h("input", { type: "text", value: r.addr || "", placeholder: "e.g. archipelago.gg:38281", style: box }),
+    slot: h("input", { type: "text", value: apSlot(), placeholder: "your name in the room's player list", style: box }),
     pass: h("input", { type: "password", value: r.pass || "", placeholder: "only if the room has one", style: box }) };
-  $("#dlgBody").replaceChildren(h("h3", {}, "Archipelago room"),
+  $("#dlgBody").replaceChildren(h("h3", {}, "Archipelago"),
     h("div", { style: "max-width:560px;line-height:1.55" },
-      h("p", {}, "When someone does ", h("b", {}, "!collect"), " (or you do ", h("b", {}, "!release"), "), the room marks locations in your world as checked, but nothing changes in your game or save. Connected to the room, the tracker ticks those too, and any check the save reading missed."),
-      h("p", { style: "color:var(--dim)" }, `The tracker joins as a read-only tracker for ${S.seed.ap.slot}: it doesn't send checks, receive items or chat, so it doesn't change anything in the room, and it can stay connected next to your Archipelago client. Locations ticked by the room only tick: untick one here and it stays unticked.`),
+      h("p", {}, "Playing in an Archipelago multiworld? Connect the tracker to your room. When someone does ", h("b", {}, "!collect"), " (or you do ", h("b", {}, "!release"), "), the room marks locations in your world as checked, but nothing changes in your game or save: connected, the tracker ticks those too, and any check the save reading missed. Locations in your world that someone hints are marked in purple."),
+      h("p", { style: "color:var(--dim)" }, "The tracker joins as a read-only tracker for your slot: it doesn't send checks, receive items or chat, so it doesn't change anything in the room, and it can stay connected next to your Archipelago client. Locations ticked by the room only tick: untick one here and it stays unticked."),
       h("label", { style: "display:block;margin-top:8px" }, "Room address and port (from the room page)", apForm.addr),
+      h("label", { style: "display:block;margin-top:8px" }, "Slot name", apForm.slot),
       h("label", { style: "display:block;margin-top:8px" }, "Password", apForm.pass),
-      h("p", { style: "color:var(--faint);font-size:11px" }, "Saved for this seed in this browser, and reconnected by itself next time. The port changes when a room is reopened after sleeping: update it here."),
+      h("p", { style: "color:var(--faint);font-size:11px" }, "Saved in this browser, and reconnected by itself next time. The port changes when a room is reopened after sleeping: update it here. Load your seed (the .ootrr in your mod) as usual: the room only adds what it knows."),
       apStatus(),
       apHintList()),
     apButtons());
