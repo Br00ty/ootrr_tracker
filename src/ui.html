@@ -89,6 +89,12 @@ h2{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--dim);
 .pills{display:flex;gap:3px}
 .tilehelp{position:relative;top:-2px;width:15px;height:15px;border-radius:50%;border:1px solid var(--faint);color:var(--faint);font-size:10px;line-height:13px;text-align:center;cursor:pointer;text-transform:none;letter-spacing:0;font-weight:700}
 .tilehelp:hover{color:var(--gold);border-color:var(--gold)}
+/* a location in this world hinted in the Archipelago room (another player's item, or yours), not checked yet */
+.ck.aphint{background:#2a1f33;box-shadow:inset 3px 0 0 #c77dff}
+.ck .aph{font-size:10px;font-weight:700;color:#111;background:#c77dff;border-radius:4px;padding:0 5px;white-space:nowrap}
+.aphline{display:block;font-size:11px;color:#d9b3ff;margin-top:1px}
+.pin.aphint{box-shadow:0 0 0 3px #c77dff,0 0 10px 2px #c77dffaa}
+.pill.aph{background:#c77dff}
 .pill{min-width:20px;padding:0 5px;border-radius:9px;font-size:11px;font-weight:700;text-align:center;color:#111}
 .pill.g{background:var(--green)}.pill.y{background:var(--yellow)}.pill.r{background:var(--red);color:#fff}
 /* checks */
@@ -2152,8 +2158,8 @@ function mapWithPins(area, key, list) {
   for (const g of groups) {
     const n = g.cs.length, open = pinOpen === g.id;
     fit.append(h("div", {
-      class: `pin ${g.st} ${n > 1 ? "many" : ""} ${g.pie ? "pie" : ""} ${open ? "sel" : ""}`, style: `left:${g.u * 100}%;top:${g.v * 100}%${g.pie ? `;background:${g.pie}` : ""}`,
-      title: g.cs.map((c) => shownName(c.n) + (c.vanilla ? ` (${c.vanilla})` : "")).join("\n") + (n === 1 ? "\nDouble-click to mark it done" : ""),
+      class: `pin ${g.st} ${n > 1 ? "many" : ""} ${g.pie ? "pie" : ""} ${open ? "sel" : ""} ${g.cs.some((c) => apHintOf(c.n)) ? "aphint" : ""}`, style: `left:${g.u * 100}%;top:${g.v * 100}%${g.pie ? `;background:${g.pie}` : ""}`,
+      title: g.cs.map((c) => shownName(c.n) + (c.vanilla ? ` (${c.vanilla})` : "") + (apHintOf(c.n) ? `\n  ${apHintText(c.n)}` : "")).join("\n") + (n === 1 ? "\nDouble-click to mark it done" : ""),
       onclick: (e) => { e.stopPropagation(); clearTimeout(clickTimer); const id = g.id; clickTimer = setTimeout(() => { pinOpen = pinOpen === id ? null : id; openCheck = null; renderMap(); }, 230); },
       ondblclick: (e) => { e.stopPropagation(); clearTimeout(clickTimer); if (n === 1) toggleDone(g.cs[0].n); },
     }, n > 1 && left(g.cs) ? String(left(g.cs)) : ""));
@@ -2416,7 +2422,7 @@ function areaRow(name, also = [], onMap = false) {
   }
   return h("div", { class: `area ${S.area === name || also.includes(S.area) ? "sel" : ""} ${t.done === list.length ? "done" : ""}`, title: entranceTip, onclick: () => { S.area = name; render(); } },
     h("span", { class: "nm" }, name, door),
-    h("span", { class: "pills" }, t.g ? h("span", { class: "pill g" }, t.g) : null, t.y ? h("span", { class: "pill y" }, t.y) : null, t.r && !t.g && !t.y ? h("span", { class: "pill r" }, t.r) : null, !t.g && !t.y && !t.r ? h("span", { style: "color:var(--faint);font-size:11px" }, "✓") : null));
+    h("span", { class: "pills" }, list.some((c) => apHintOf(c.n)) ? h("span", { class: "pill aph", title: list.filter((c) => apHintOf(c.n)).map((c) => `${shownName(c.n)}: ${apHintText(c.n)}`).join("\n") }, `${list.filter((c) => apHintOf(c.n)).length} AP`) : null, t.g ? h("span", { class: "pill g" }, t.g) : null, t.y ? h("span", { class: "pill y" }, t.y) : null, t.r && !t.g && !t.y ? h("span", { class: "pill r" }, t.r) : null, !t.g && !t.y && !t.r ? h("span", { style: "color:var(--faint);font-size:11px" }, "✓") : null));
 }
 // the Map Tracker's squeezed area list: the same rows (and counts) as the Location Tracker's columns
 function mapAreas() {
@@ -2597,7 +2603,7 @@ const KIND = { chest: "chest", npc: "npc", song: "song", boss: "boss", gs: "skul
 // one check's row (and its description when open); again() redraws the list it sits in
 function ckRow(c, again, open = false) {
   return [h("div", {
-    class: `ck st-${c.st} ${openCheck === c.n ? "open" : ""}`, title: "Double-click to mark it done (Show logic, at the top, shows each check's logic)",
+    class: `ck st-${c.st} ${openCheck === c.n ? "open" : ""} ${apHintOf(c.n) ? "aphint" : ""}`, title: "Double-click to mark it done (Show logic, at the top, shows each check's logic)",
     // one click opens the description; a double click marks the check done and cancels the pending click
     onclick: () => { clearTimeout(clickTimer); clickTimer = setTimeout(() => { openCheck = openCheck === c.n ? null : c.n; again(); }, 230); },
     ondblclick: () => { clearTimeout(clickTimer); toggleDone(c.n); },
@@ -2610,7 +2616,9 @@ function ckRow(c, again, open = false) {
     crossNotes(c.n).slice(0, 1).map((x) => h("span", { class: "xa", title: x.text }, `${x.first === "child" ? "C" : "A"}→${x.then === "child" ? "C" : "A"}`)),
     // a shop shelf you haven't looked in yet: "?" (its item and price then go under the name)
     shopTag(c.n),
+    apHintOf(c.n) ? h("span", { class: "aph", title: apHintText(c.n) }, "AP hint") : null,
     h("span", { class: "kind" }, KIND[c.k])),
+    apHintOf(c.n) ? h("div", { class: "aphline", style: "padding:0 16px 4px 34px" }, apHintText(c.n)) : null,
     // Show logic on: every check's logic. Off: no logic anywhere; a click shows only its notes (OOTRR's name, age order)
     S.showLogic ? describe(c.n) : openCheck === c.n ? describe(c.n, false) : null];
 }
@@ -2848,7 +2856,7 @@ function useSeed(sd) {
   const fresh = !S.seed || seedId(S.seed) !== seedId(sd);
   S.seed = sd;
   if (fresh) {  // a different seed is a new run
-    S.items = {}; S.done = {}; S.auto = { items: {}, done: {} }; S.ignore = {}; S.reveal = {}; S.heard = {}; S.shopSeen = {}; S.lastFound = null; seenDone = null; lastSig = ""; lastMap = ""; lastFloor = ""; LIVE.saveSig = "";
+    S.items = {}; S.done = {}; S.auto = { items: {}, done: {} }; S.ignore = {}; S.reveal = {}; S.heard = {}; S.shopSeen = {}; S.apHints = {}; S.lastFound = null; seenDone = null; lastSig = ""; lastMap = ""; lastFloor = ""; LIVE.saveSig = "";
   }
   W.err = "";
   render();
@@ -3868,7 +3876,19 @@ function apMessage(ws, m, room) {
     ws.send(JSON.stringify([{ cmd: "Connect", password: room.pass || "", game: "OOTRR", name: S.seed.ap.slot, uuid: apUuid(),
       version: { major: 0, minor: 6, build: 7, class: "Version" }, items_handling: 0, tags: ["Tracker"], slot_data: false }]));
   } else if (m.cmd === "Connected") {
-    AP.state = "on"; AP.tries = 0; AP.why = ""; AP.done = new Set(); apChecked(m.checked_locations);
+    AP.state = "on"; AP.tries = 0; AP.why = ""; AP.done = new Set(); AP.team = m.team; AP.slot = m.slot;
+    AP.names = new Map((m.players || []).map((p) => [p.slot, p.alias || p.name]));
+    // the room's hints that involve this slot: read once, then sent again each time one is added or found
+    const key = `_read_hints_${m.team}_${m.slot}`;
+    ws.send(JSON.stringify([{ cmd: "Get", keys: [key] }, { cmd: "SetNotify", keys: [key] }]));
+    apChecked(m.checked_locations);
+  } else if (m.cmd === "Retrieved" && m.keys) {
+    for (const [k, v] of Object.entries(m.keys)) if (k.startsWith("_read_hints_")) apHints(v, true);
+  } else if (m.cmd === "SetReply" && typeof m.key === "string" && m.key.startsWith("_read_hints_")) {
+    apHints(m.value, true);
+  } else if (m.cmd === "PrintJSON" && m.type === "Hint" && m.item) {
+    // older rooms without the hint list: the hint message itself
+    apHints([{ finding_player: m.item.player, receiving_player: m.receiving, location: m.item.location, found: !!m.found }], false);
   } else if (m.cmd === "RoomUpdate" && Array.isArray(m.checked_locations)) {
     apChecked(m.checked_locations);
   } else if (m.cmd === "ConnectionRefused") {
@@ -3889,10 +3909,30 @@ function apChecked(list) {
   if (changed) render();
   apPaint();
 }
+// Hints from the room (the user, 2026-11-28): a hint naming a location in this world (someone's !hint for an item
+// that's here, or this player's own) marks that location until it's checked, on the list, the map and the area
+// list. Kept in S.apHints (name → { to: receiving player's name, item }) so they show while not connected too.
+function apHints(list, all) {
+  if (!Array.isArray(list) || !AP.ids) return;
+  const hs = all ? {} : { ...(S.apHints || {}) };
+  for (const x of list) {
+    if (!x || x.finding_player !== AP.slot || x.found || x.status === 40) continue;
+    const n = AP.ids.get(+x.location);
+    if (!n) continue;
+    const pl = (S.seed.placements || {})[n] || "", ap = /^Archipelago: (.*) \((.*)\)$/.exec(pl);
+    const to = x.receiving_player === AP.slot ? "you" : (AP.names && AP.names.get(x.receiving_player)) || (ap ? ap[2] : `player ${x.receiving_player}`);
+    hs[n] = { to, item: ap ? ap[1] : pl || "an item" };
+  }
+  if (JSON.stringify(hs) !== JSON.stringify(S.apHints || {})) { S.apHints = hs; render(); }
+  apPaint();
+}
+const apHintOf = (n) => (S.apHints && S.apHints[n] && !isDone(n) ? S.apHints[n] : null);
+function apHintText(n) { const x = S.apHints[n]; return x.to === "you" ? `Hinted in Archipelago: your ${x.item}` : `Hinted in Archipelago: ${x.to}'s ${x.item}`; }
 // connect by itself when this seed's room was connected last time
 function apAuto() { const r = apRoom(); if (r && r.auto) { if (!AP.want || AP.key !== apKey()) apConnect(); } else if (AP.want || AP.ws) apStop(); }
 function apLabel() {
-  return AP.state === "on" ? `Room: connected · ${AP.done.size} checked` : AP.state === "connecting" ? "Room: connecting…" : AP.state === "off" ? "Connect to room" : "Room: not connected";
+  const nh = Object.keys(S.apHints || {}).filter((n) => apHintOf(n) && R.has(n)).length;
+  return AP.state === "on" ? `Room: connected · ${AP.done.size} checked${nh ? ` · ${nh} hinted` : ""}` : AP.state === "connecting" ? "Room: connecting…" : AP.state === "off" ? "Connect to room" : "Room: not connected";
 }
 function apChip() {
   return h("button", { id: "apChip", class: "btn", onclick: openApRoom, title: "Connect to your Archipelago room (read-only), so locations the room marks as checked (a !collect, a !release) tick here too",
@@ -3907,6 +3947,16 @@ function apPaint() {
   const c = $("#apChip"); if (c) c.replaceWith(apChip());
   const st = $("#apStatus"); if (st) st.replaceWith(apStatus());
   const b = $("#apButtons"); if (b) b.replaceWith(apButtons());
+  const hl = $("#apHintList"); if (hl) hl.replaceWith(apHintList());
+}
+// the room's hints for locations in this world, not checked yet: click one to go to its area
+function apHintList() {
+  const hs = Object.keys(S.apHints || {}).filter((n) => apHintOf(n) && R.has(n));
+  if (!hs.length) return h("div", { id: "apHintList" });
+  return h("div", { id: "apHintList", style: "margin-top:6px" }, h("b", {}, "Hinted locations in your world"),
+    h("div", { style: "max-height:220px;overflow:auto;margin-top:4px" }, hs.map((n) => h("div", { class: "ck aphint", style: "padding:4px 8px", title: "Show its area",
+      onclick: () => { S.area = R.get(n).a; openCheck = n; $("#dlg").close(); render(); } },
+      h("span", { class: "nm" }, shownName(n), h("span", { class: "aphline" }, apHintText(n)), h("span", { class: "aphline", style: "color:var(--dim)" }, R.get(n).a))))));
 }
 let apForm = null;
 function apButtons() {
@@ -3932,7 +3982,8 @@ function openApRoom() {
       h("label", { style: "display:block;margin-top:8px" }, "Room address and port (from the room page)", apForm.addr),
       h("label", { style: "display:block;margin-top:8px" }, "Password", apForm.pass),
       h("p", { style: "color:var(--faint);font-size:11px" }, "Saved for this seed in this browser, and reconnected by itself next time. The port changes when a room is reopened after sleeping: update it here."),
-      apStatus()),
+      apStatus(),
+      apHintList()),
     apButtons());
   $("#dlg").showModal();
 }
