@@ -821,6 +821,22 @@ const Seed = (() => {
     hintRng(`${seedId}/hints`).shuffle(all);
     return H.stones.map((stone, i) => ({ stone, ...all[i % all.length] }));
   }
-  return { enabled, poolOf, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, applyEntrances, withFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9 };
+  // The stones as the game says them (the user, 2026-11-28: OOTRR may keep hinting Ice Traps as the item they look
+  // like, which the seed file can't show): texts by stone label, read from the mod's GossipStone.msbt, turned into
+  // the same { stone, item, place, text } the tracker works out itself. null if the text isn't OOTRR's hints.
+  function hintsFromGame(texts, data) {
+    const H = data.hints;
+    if (!H || !texts) return null;
+    const item = {};
+    for (const [it, shown] of Object.entries(H.shown || {})) item[shown] = it;
+    const out = [];
+    for (const stone of H.stones) {
+      const text = texts[stone];
+      const m = text && /^They say that (?:a|the) (.+) lies in (.+)\.$/.exec(text);
+      if (m) out.push({ stone, item: item[m[1]] || m[1], place: m[2], text, game: true });
+    }
+    return out.length ? out : null;
+  }
+  return { enabled, poolOf, hintsFromGame, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, applyEntrances, withFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9 };
 })();
 if (typeof module !== "undefined") module.exports = Seed;

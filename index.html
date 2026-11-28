@@ -1915,15 +1915,32 @@ const Seed = (() => {
     hintRng(`${seedId}/hints`).shuffle(all);
     return H.stones.map((stone, i) => ({ stone, ...all[i % all.length] }));
   }
-  return { enabled, poolOf, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, applyEntrances, withFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9 };
+  // The stones as the game says them (the user, 2026-11-28: OOTRR may keep hinting Ice Traps as the item they look
+  // like, which the seed file can't show): texts by stone label, read from the mod's GossipStone.msbt, turned into
+  // the same { stone, item, place, text } the tracker works out itself. null if the text isn't OOTRR's hints.
+  function hintsFromGame(texts, data) {
+    const H = data.hints;
+    if (!H || !texts) return null;
+    const item = {};
+    for (const [it, shown] of Object.entries(H.shown || {})) item[shown] = it;
+    const out = [];
+    for (const stone of H.stones) {
+      const text = texts[stone];
+      const m = text && /^They say that (?:a|the) (.+) lies in (.+)\.$/.exec(text);
+      if (m) out.push({ stone, item: item[m[1]] || m[1], place: m[2], text, game: true });
+    }
+    return out.length ? out : null;
+  }
+  return { enabled, poolOf, hintsFromGame, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, applyEntrances, withFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9 };
 })();
 if (typeof module !== "undefined") module.exports = Seed;
 </script>
 <script>// Game texture reading for the map tracker: zstd frames, BNTX texture files, Tegra block-linear
 // swizzling and ASTC blocks. The BNTX, swizzle and ASTC parts are ported from OOTRR (ootrando/ootrr)
 // (crates/core/src/tex: bntx.rs, swizzle.rs, surface.rs, astc.rs; GPL-3.0). The zstd part follows the
-// format specification (RFC 8878) and handles frames without a dictionary, which is what the game uses
-// for its map textures.
+// format specification (RFC 8878). The map textures need no dictionary; the game's text archives (Mals) do,
+// so dictionaries (the game's Pack/ZsDic.pack.zs) are supported too: dict(bytes) reads one, and
+// decompress(bytes, dicts) takes a Map of id → dictionary.
 const TexDec = (() => {
   "use strict";
 
@@ -2084,7 +2101,20 @@ const TexDec = (() => {
     }
   }
 
-  function decompress(b) {
+  // a zstd dictionary (RFC 8878 §5): magic, id, then the starting entropy tables (Huffman literals, offsets,
+  // match lengths, literal lengths), three repeat offsets, and the content the first matches may refer back to
+  function dict(b) {
+    const u32 = (o) => (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0;
+    if (u32(0) !== 0xec30a437) zerr("not a dictionary");
+    let o = 8;
+    const [huff, nh] = readHuff(b, o); o += nh;
+    const [of, n1] = readNCount(b, o, 31, 8); o += n1;
+    const [ml, n2] = readNCount(b, o, 52, 9); o += n2;
+    const [ll, n3] = readNCount(b, o, 35, 9); o += n3;
+    const reps = [u32(o), u32(o + 4), u32(o + 8)]; o += 12;
+    return { id: u32(4), huff, of, ml, ll, reps, content: b.subarray(o) };
+  }
+  function decompress(b, dicts) {
     let o = 0;
     const parts = [];
     while (o < b.length) {
@@ -2094,7 +2124,7 @@ const TexDec = (() => {
         o += 8 + n; continue;
       }
       if (magic !== ZMAGIC) zerr("bad magic");
-      const r = frame(b, o + 4);
+      const r = frame(b, o + 4, dicts);
       parts.push(r.out); o = r.end;
     }
     if (parts.length === 1) return parts[0];
@@ -2102,17 +2132,24 @@ const TexDec = (() => {
     let k = 0; for (const p of parts) { all.set(p, k); k += p.length; }
     return all;
   }
-  function frame(b, o) {
+  function frame(b, o, dicts) {
     const fhd = b[o++];
     const fcsFlag = fhd >> 6, single = (fhd >> 5) & 1, check = (fhd >> 2) & 1, dictFlag = fhd & 3;
     if (!single) o++; // window descriptor
-    if (dictFlag) { const n = [0, 1, 2, 4][dictFlag]; let id = 0; for (let i = 0; i < n; i++) id |= b[o + i] << (8 * i); o += n; if (id) zerr("dictionaries are not supported"); }
+    let dic = null;
+    if (dictFlag) {
+      const n = [0, 1, 2, 4][dictFlag]; let id = 0; for (let i = 0; i < n; i++) id |= b[o + i] << (8 * i); o += n; id >>>= 0;
+      if (id) { dic = dicts && dicts.get(id); if (!dic) zerr(`needs dictionary ${id}`); }
+    }
     const fn = [single ? 1 : 0, 2, 4, 8][fcsFlag];
     let fcs = -1;
     if (fn) { fcs = 0; for (let i = 0; i < Math.min(fn, 6); i++) fcs += b[o + i] * 2 ** (8 * i); if (fn === 2) fcs += 256; o += fn; }
-    let out = new Uint8Array(fcs >= 0 ? fcs : 1 << 20), op = 0;
+    // with a dictionary, its content sits before the output so matches can reach back into it
+    const pre = dic ? dic.content.length : 0;
+    let out = new Uint8Array(pre + (fcs >= 0 ? fcs : 1 << 20)), op = pre;
+    if (dic) out.set(dic.content);
     const need = (n) => { if (op + n > out.length) { const g = new Uint8Array(Math.max(out.length * 2, op + n)); g.set(out.subarray(0, op)); out = g; } };
-    const st = { reps: [1, 4, 8], huff: null, ll: null, of: null, ml: null };
+    const st = dic ? { reps: dic.reps.slice(), huff: dic.huff, ll: dic.ll, of: dic.of, ml: dic.ml } : { reps: [1, 4, 8], huff: null, ll: null, of: null, ml: null };
     for (;;) {
       const h = b[o] | (b[o + 1] << 8) | (b[o + 2] << 16); o += 3;
       const last = h & 1, type = (h >> 1) & 3, size = h >>> 3;
@@ -2125,7 +2162,7 @@ const TexDec = (() => {
       if (last) break;
     }
     if (check) o += 4;
-    return { out: op === out.length ? out : out.slice(0, op), end: o };
+    return { out: pre ? out.slice(pre, op) : op === out.length ? out : out.slice(0, op), end: o };
   }
   function block(b, o, end, st, out0, op, need, cur) {
     // literals
@@ -2605,7 +2642,61 @@ const TexDec = (() => {
     const b = decompress(zs instanceof Uint8Array ? zs : new Uint8Array(zs));
     return bntx(b).map((t) => ({ name: t.name, ...surface(b, t) }));
   }
-  return { decompress, bntx, surface, astcBlock, readTextures };
+  // ---------- SARC archives and MSBT message files (the game's text) ----------
+  // one file out of a SARC archive, or null
+  function sarcFile(b, name) {
+    const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+    if (String.fromCharCode(b[0], b[1], b[2], b[3]) !== "SARC") throw new Error("sarc: bad magic");
+    const le = dv.getUint16(6, true) === 0xfeff, u16 = (o) => dv.getUint16(o, le), u32 = (o) => dv.getUint32(o, le);
+    const data = u32(0x0c), sfat = u16(4), n = u16(sfat + 6), names = sfat + 12 + n * 16 + 8;
+    for (let i = 0; i < n; i++) {
+      const e = sfat + 12 + i * 16, attr = u32(e + 4);
+      if (!(attr >>> 24)) continue;
+      let k = names + (attr & 0xffffff) * 4, end = k;
+      while (b[end]) end++;
+      if (new TextDecoder().decode(b.subarray(k, end)) === name) return b.subarray(data + u32(e + 8), data + u32(e + 12));
+    }
+    return null;
+  }
+  // an MSBT's messages as plain text by label (tags dropped; line and page breaks become spaces)
+  function msbtTexts(b) {
+    const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+    if (new TextDecoder().decode(b.subarray(0, 8)) !== "MsgStdBn") throw new Error("msbt: bad magic");
+    const le = dv.getUint16(8, true) === 0xfeff, u16 = (o) => dv.getUint16(o, le), u32 = (o) => dv.getUint32(o, le);
+    const utf8 = b[0x0c] === 0, sections = u16(0x0e), labels = {}, texts = [];
+    let off = 0x20;
+    for (let s = 0; s < sections && off + 16 <= b.length; s++) {
+      const magic = String.fromCharCode(b[off], b[off + 1], b[off + 2], b[off + 3]), size = u32(off + 4), base = off + 16;
+      if (magic === "LBL1") {
+        const groups = u32(base);
+        for (let g = 0; g < groups; g++) {
+          let p = base + u32(base + 8 + g * 8);
+          for (let j = u32(base + 4 + g * 8); j > 0; j--) { const len = b[p]; labels[new TextDecoder().decode(b.subarray(p + 1, p + 1 + len))] = u32(p + 1 + len); p += 5 + len; }
+        }
+      } else if (magic === "TXT2") {
+        const count = u32(base);
+        for (let i = 0; i < count; i++) {
+          const st = base + u32(base + 4 + i * 4), en = i + 1 < count ? base + u32(base + 8 + i * 4) : base + size;
+          const unit = utf8 ? 1 : 2, chars = [];
+          const ch = (k) => (utf8 ? b[k] : dv.getUint16(k, le));
+          for (let k = st; k < en; ) {
+            const c = ch(k);
+            if (c === 0x0e) { const grp = u16(k + unit), typ = u16(k + unit + 2), sz = u16(k + unit + 4); if (grp === 0 && typ === 4) chars.push(32); k += unit + 6 + sz; continue; }
+            if (c === 0x0f) { k += unit + 4; continue; }
+            if (c === 0) break;
+            chars.push(c === 10 ? 32 : c); k += unit;
+          }
+          texts.push(utf8 ? new TextDecoder().decode(Uint8Array.from(chars)) : String.fromCharCode(...chars));
+        }
+      }
+      off = (base + size + 15) & ~15;
+    }
+    const out = {};
+    for (const [l, i] of Object.entries(labels)) out[l] = (texts[i] || "").replace(/\s+/g, " ").trim();
+    return out;
+  }
+
+  return { decompress, dict, sarcFile, msbtTexts, bntx, surface, astcBlock, readTextures };
 })();
 if (typeof module !== "undefined") module.exports = TexDec;
 </script>
@@ -4557,7 +4648,8 @@ function counter(name, max, step = 1) {
 // named gets a blue hue, and its hover tells what was said. Heard stones come from the Longshot helper (while
 // you talk to a stone the game sets GossipStone_PlayingEvent; the stone is the one Link stands at) or are
 // ticked by hand in the Gossip stones list.
-const seedHints = () => (S.seed && S.seed.hints) || [];
+// the stones as the game says them, when they could be read from the mod (modHints); otherwise as worked out
+const seedHints = () => (S.seed && (S.seed.gameHints || S.seed.hints)) || [];
 // the tile (or counter row) an item a hint names counts on
 let TILE_NAMES = null;
 function tileOf(item) {
@@ -4664,6 +4756,8 @@ function openStones() {
   const list = [...seedHints()].sort((a, b) => stoneName(a.stone).localeCompare(stoneName(b.stone), undefined, { numeric: true }));
   $("#dlgBody").replaceChildren(h("h3", {}, "Gossip stones"),
     h("p", { style: "max-width:600px;color:var(--faint);font-size:12px;line-height:1.5" }, "With the Longshot helper running, a stone is ticked when you talk to it. Tick the ones you heard before that here: a heard stone's item gets a blue hue, and hovering the item shows the hint."),
+    S.seed && S.seed.gameHints ? h("p", { style: "max-width:600px;color:var(--green);font-size:12px" }, "These are the stones' words read from your Longshot mod, exactly as the game says them.")
+      : S.seed && S.seed.vals && S.seed.vals.shuffle_ice_traps ? h("p", { style: "max-width:600px;color:var(--gold);font-size:12px;line-height:1.5" }, "This seed has Ice Traps, and OOTRR can hint a trap as the item it looks like, which the seed file doesn't say: the stones in game may differ from these. Connect with the Longshot button (with the mod in your Longshot mods folder) and the tracker reads the stones straight from your mod.") : null,
     h("div", { class: "stones" }, list.map(row)),
     h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "Close")));
   if (!$("#dlg").open) $("#dlg").showModal();
@@ -5167,6 +5261,8 @@ async function loadSeedFile(f) {
 }
 function useSeed(sd) {
   const fresh = !S.seed || seedId(S.seed) !== seedId(sd);
+  // the same seed loaded again keeps the stones read from the mod
+  if (!fresh && S.seed.gameHints) sd = { ...sd, gameHints: S.seed.gameHints, gameHintsSig: S.seed.gameHintsSig };
   S.seed = sd;
   if (fresh) {  // a different seed is a new run
     S.items = {}; S.done = {}; S.auto = { items: {}, done: {} }; S.ignore = {}; S.reveal = {}; S.heard = {}; S.shopSeen = {}; S.apHints = {}; S.lastFound = null; seenDone = null; lastSig = ""; lastMap = ""; lastFloor = ""; LIVE.saveSig = "";
@@ -6095,16 +6191,36 @@ async function checkModSeed(ms) {
     if (!r.ok) throw new Error("The helper couldn't open the file (it may be in use, or was just moved).");
     sd = Seed.parseFile(await r.text(), DATA);
   } catch (e) { modSeedProblem(ms, e.message); return; }
-  if (S.seed && seedId(S.seed) === seedId(sd)) return;
-  if (!S.seed) { useSeed(sd); return; }
+  if (S.seed && seedId(S.seed) === seedId(sd)) { modHints(ms); return; }
+  if (!S.seed) { useSeed(sd); modHints(ms); return; }
   const show = () => { $("#dlgBody").replaceChildren(h("h3", {}, "New seed in your Longshot mod"),
     h("p", {}, `Your Longshot mod "${ms.mod}" has a different seed from the one loaded here.`),
     h("p", {}, "Load it? A different seed starts a new run in the tracker, so this run's ticks and items are cleared."),
     h("div", { class: "foot" }, h("span"),
       h("button", { class: "btn", onclick: () => { S.modSeedNo = ms.sig; save(); $("#dlg").close(); } }, "Keep the current seed"),
-      h("button", { class: "btn", style: "border-color:var(--gold)", onclick: () => { $("#dlg").close(); useSeed(sd); } }, "Load the mod's seed")));
+      h("button", { class: "btn", style: "border-color:var(--gold)", onclick: () => { $("#dlg").close(); useSeed(sd); modHints(ms); } }, "Load the mod's seed")));
     $("#dlg").showModal(); };
   if ($("#dlg").open) $("#dlg").addEventListener("close", () => setTimeout(show, 50), { once: true }); else show();
+}
+// The gossip stones as the game will say them, read from the mod OOTRR built (the user, 2026-11-28: OOTRR hints an
+// Ice Trap as the item it looks like, which the seed file can't show, so worked-out hints can differ from the game's).
+// The helper hands over the mod's English message archive and the game's zstd dictionaries; the page unpacks them
+// (src/texdec.js) and reads EventFlowMsg/GossipStone.msbt. Read once per mod build (ms.sig); kept with the seed.
+let ZS_DICTS = null;
+async function modHints(ms) {
+  if (!S.seed || S.seed.gameHintsSig === ms.sig) return;
+  try {
+    const get = async (u) => { const r = await fetch(`${LIVE_URL}${u}`, { cache: "no-store" }); if (!r.ok) throw new Error(`${u} ${r.status}`); return new Uint8Array(await r.arrayBuffer()); };
+    if (!ZS_DICTS) {
+      const pack = TexDec.decompress(await get("/zsdic")), d = new Map();
+      for (const n of ["zs.zsdic", "pack.zsdic", "bcett.byml.zsdic"]) { const f = TexDec.sarcFile(pack, n); if (f) { const x = TexDec.dict(f); d.set(x.id, x); } }
+      ZS_DICTS = d;
+    }
+    const raw = TexDec.decompress(await get("/modtext"), ZS_DICTS), msbt = TexDec.sarcFile(raw, "EventFlowMsg/GossipStone.msbt");
+    const hs = msbt && Seed.hintsFromGame(TexDec.msbtTexts(msbt), DATA);
+    S.seed = { ...S.seed, gameHints: hs || null, gameHintsSig: ms.sig };
+    render();
+  } catch (e) { console.warn("Couldn't read the stones from the mod:", e); }
 }
 // the mod's seed file couldn't be read: say so, and offer Load seed to pick it (or another) by hand
 function modSeedProblem(ms, why) {

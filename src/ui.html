@@ -2244,7 +2244,8 @@ function counter(name, max, step = 1) {
 // named gets a blue hue, and its hover tells what was said. Heard stones come from the Longshot helper (while
 // you talk to a stone the game sets GossipStone_PlayingEvent; the stone is the one Link stands at) or are
 // ticked by hand in the Gossip stones list.
-const seedHints = () => (S.seed && S.seed.hints) || [];
+// the stones as the game says them, when they could be read from the mod (modHints); otherwise as worked out
+const seedHints = () => (S.seed && (S.seed.gameHints || S.seed.hints)) || [];
 // the tile (or counter row) an item a hint names counts on
 let TILE_NAMES = null;
 function tileOf(item) {
@@ -2351,6 +2352,8 @@ function openStones() {
   const list = [...seedHints()].sort((a, b) => stoneName(a.stone).localeCompare(stoneName(b.stone), undefined, { numeric: true }));
   $("#dlgBody").replaceChildren(h("h3", {}, "Gossip stones"),
     h("p", { style: "max-width:600px;color:var(--faint);font-size:12px;line-height:1.5" }, "With the Longshot helper running, a stone is ticked when you talk to it. Tick the ones you heard before that here: a heard stone's item gets a blue hue, and hovering the item shows the hint."),
+    S.seed && S.seed.gameHints ? h("p", { style: "max-width:600px;color:var(--green);font-size:12px" }, "These are the stones' words read from your Longshot mod, exactly as the game says them.")
+      : S.seed && S.seed.vals && S.seed.vals.shuffle_ice_traps ? h("p", { style: "max-width:600px;color:var(--gold);font-size:12px;line-height:1.5" }, "This seed has Ice Traps, and OOTRR can hint a trap as the item it looks like, which the seed file doesn't say: the stones in game may differ from these. Connect with the Longshot button (with the mod in your Longshot mods folder) and the tracker reads the stones straight from your mod.") : null,
     h("div", { class: "stones" }, list.map(row)),
     h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "Close")));
   if (!$("#dlg").open) $("#dlg").showModal();
@@ -2854,6 +2857,8 @@ async function loadSeedFile(f) {
 }
 function useSeed(sd) {
   const fresh = !S.seed || seedId(S.seed) !== seedId(sd);
+  // the same seed loaded again keeps the stones read from the mod
+  if (!fresh && S.seed.gameHints) sd = { ...sd, gameHints: S.seed.gameHints, gameHintsSig: S.seed.gameHintsSig };
   S.seed = sd;
   if (fresh) {  // a different seed is a new run
     S.items = {}; S.done = {}; S.auto = { items: {}, done: {} }; S.ignore = {}; S.reveal = {}; S.heard = {}; S.shopSeen = {}; S.apHints = {}; S.lastFound = null; seenDone = null; lastSig = ""; lastMap = ""; lastFloor = ""; LIVE.saveSig = "";
@@ -3782,16 +3787,36 @@ async function checkModSeed(ms) {
     if (!r.ok) throw new Error("The helper couldn't open the file (it may be in use, or was just moved).");
     sd = Seed.parseFile(await r.text(), DATA);
   } catch (e) { modSeedProblem(ms, e.message); return; }
-  if (S.seed && seedId(S.seed) === seedId(sd)) return;
-  if (!S.seed) { useSeed(sd); return; }
+  if (S.seed && seedId(S.seed) === seedId(sd)) { modHints(ms); return; }
+  if (!S.seed) { useSeed(sd); modHints(ms); return; }
   const show = () => { $("#dlgBody").replaceChildren(h("h3", {}, "New seed in your Longshot mod"),
     h("p", {}, `Your Longshot mod "${ms.mod}" has a different seed from the one loaded here.`),
     h("p", {}, "Load it? A different seed starts a new run in the tracker, so this run's ticks and items are cleared."),
     h("div", { class: "foot" }, h("span"),
       h("button", { class: "btn", onclick: () => { S.modSeedNo = ms.sig; save(); $("#dlg").close(); } }, "Keep the current seed"),
-      h("button", { class: "btn", style: "border-color:var(--gold)", onclick: () => { $("#dlg").close(); useSeed(sd); } }, "Load the mod's seed")));
+      h("button", { class: "btn", style: "border-color:var(--gold)", onclick: () => { $("#dlg").close(); useSeed(sd); modHints(ms); } }, "Load the mod's seed")));
     $("#dlg").showModal(); };
   if ($("#dlg").open) $("#dlg").addEventListener("close", () => setTimeout(show, 50), { once: true }); else show();
+}
+// The gossip stones as the game will say them, read from the mod OOTRR built (the user, 2026-11-28: OOTRR hints an
+// Ice Trap as the item it looks like, which the seed file can't show, so worked-out hints can differ from the game's).
+// The helper hands over the mod's English message archive and the game's zstd dictionaries; the page unpacks them
+// (src/texdec.js) and reads EventFlowMsg/GossipStone.msbt. Read once per mod build (ms.sig); kept with the seed.
+let ZS_DICTS = null;
+async function modHints(ms) {
+  if (!S.seed || S.seed.gameHintsSig === ms.sig) return;
+  try {
+    const get = async (u) => { const r = await fetch(`${LIVE_URL}${u}`, { cache: "no-store" }); if (!r.ok) throw new Error(`${u} ${r.status}`); return new Uint8Array(await r.arrayBuffer()); };
+    if (!ZS_DICTS) {
+      const pack = TexDec.decompress(await get("/zsdic")), d = new Map();
+      for (const n of ["zs.zsdic", "pack.zsdic", "bcett.byml.zsdic"]) { const f = TexDec.sarcFile(pack, n); if (f) { const x = TexDec.dict(f); d.set(x.id, x); } }
+      ZS_DICTS = d;
+    }
+    const raw = TexDec.decompress(await get("/modtext"), ZS_DICTS), msbt = TexDec.sarcFile(raw, "EventFlowMsg/GossipStone.msbt");
+    const hs = msbt && Seed.hintsFromGame(TexDec.msbtTexts(msbt), DATA);
+    S.seed = { ...S.seed, gameHints: hs || null, gameHintsSig: ms.sig };
+    render();
+  } catch (e) { console.warn("Couldn't read the stones from the mod:", e); }
 }
 // the mod's seed file couldn't be read: say so, and offer Load seed to pick it (or another) by hand
 function modSeedProblem(ms, why) {
