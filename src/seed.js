@@ -542,6 +542,7 @@ const Seed = (() => {
     "GF GS Top Floor needs no Gerudo Membership Card (OOTRR's strict Skulltula rules guess it does).",
     "Bottom of the Well Front Center Bombable Chest needs Zelda's Lullaby, not explosives.",
     "Water Temple Map Chest needs no Zelda's Lullaby.",
+    "Spirit Temple Child Climb North Chest is child only (OOTRR also lets adult take it).",
     "HF Rocks Near Cow Grotto Chest can be taken by both ages (OOTRR: adult only).",
     "LH Adult Lakebed Water Temple Gate Blue Rupee and its four Green Rupees need the Iron Boots or the Silver Scale.",
     "LLR GS Tower can be taken by both ages: the Boomerang as child, the Hookshot as adult (OOTRR: Boomerang only).",
@@ -585,6 +586,9 @@ const Seed = (() => {
     // the user, 2026-11-28: taken without Zelda's Lullaby (OOTRR: Raise_Water_Level, which needs it); the way into
     // its region (Iron Boots, Zora Tunic) still applies
     "Water Temple Map Chest": "True",
+    // the user, 2026-11-28: no adult way to this chest; OOTRR's rule (and its region's) also has adult with a
+    // projectile and 3 keys (2 with Bombchus in logic; main: or the Spirit Temple shortcuts) and has_projectile(both)
+    "Spirit Temple Child Climb North Chest": "is_child and has_projectile(child) and spirit_keys(5)",
     // the user, 2026-11-28: the lakebed rupees by the Water Temple gate need the Iron Boots or the Silver Scale
     // (OOTRR: is_adult)
     "LH Adult Lakebed Water Temple Gate Blue Rupee": "is_adult and (can_use(Iron_Boots) or Progressive_Scale)",
