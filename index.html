@@ -6163,7 +6163,7 @@ function apConnect() {
   if (AP.ws) { const w = AP.ws; AP.ws = null; try { w.close(); } catch (e) {} }
   const room = apRoom(), slot = apSlot();
   if (!room || !room.addr || !slot) { AP.state = "off"; apPaint(); return; }
-  AP.want = true; AP.wait = []; AP.items = null; AP.games = null;
+  AP.want = true; AP.wait = []; AP.items = null; AP.games = null; AP.verified = false; AP.match = null;
   // the loaded .apootrr's location numbers, until the room's data package comes
   const ids = S.seed && S.seed.ap && S.seed.ap.ids;
   AP.ids = ids ? new Map(Object.entries(ids).map(([n, id]) => [+id, n])) : null;
@@ -6192,8 +6192,9 @@ function apConnect() {
 }
 const AP_REFUSED = { InvalidSlot: (s) => `The room has no player named "${s}". Check your slot name (it's your name in the room's player list).`, InvalidGame: () => "The room says this slot plays another game.",
   IncompatibleVersion: () => "The room's Archipelago version doesn't accept this tracker.", InvalidPassword: () => "Wrong password (or the room needs one).", InvalidItemsHandling: () => "The room refused the tracker's connection settings." };
-// what needs the names (checked locations, hints) waits for the data package
-const apReady = () => !!AP.items;
+// what needs the names (checked locations, hints) waits for the data package, and for the check that the room is
+// the loaded seed's (apVerify)
+const apReady = () => !!AP.items && AP.verified;
 function apLater(f) { if (apReady()) f(); else AP.wait.push(f); }
 function apMessage(ws, m, room, slot) {
   if (m.cmd === "RoomInfo") {
@@ -6214,7 +6215,9 @@ function apMessage(ws, m, room, slot) {
       for (const [n, id] of Object.entries(own.location_name_to_id)) ids.set(+id, n);
       AP.ids = ids;
     }
-    const w = AP.wait; AP.wait = []; w.forEach((f) => f());
+    apRun();
+  } else if (m.cmd === "LocationInfo" && Array.isArray(m.locations)) {
+    apVerify(ws, m.locations, slot);
   } else if (m.cmd === "Connected") {
     AP.state = "on"; AP.tries = 0; AP.why = ""; AP.done = new Set(); AP.team = m.team; AP.slot = m.slot;
     AP.names = new Map((m.players || []).map((p) => [p.slot, p.alias || p.name]));
@@ -6225,6 +6228,12 @@ function apMessage(ws, m, room, slot) {
     const key = `_read_hints_${m.team}_${m.slot}`;
     ws.send(JSON.stringify([{ cmd: "Get", keys: [key] }, { cmd: "SetNotify", keys: [key] }]));
     const list = m.checked_locations;
+    // Is this room the loaded seed's? The room doesn't share the settings string, but it does say which item is at
+    // each of this world's locations (a LocationScouts without hints changes nothing in the room): those must be the
+    // seed's own placements. No seed loaded: nothing to compare.
+    const all = [...(m.checked_locations || []), ...(m.missing_locations || [])];
+    if (S.seed && S.seed.placements && all.length) ws.send(JSON.stringify([{ cmd: "LocationScouts", locations: all, create_as_hint: 0 }]));
+    else { AP.verified = true; apRun(); }
     apPaint(); apLater(() => apChecked(list));
   } else if (m.cmd === "Retrieved" && m.keys) {
     for (const [k, v] of Object.entries(m.keys)) if (k.startsWith("_read_hints_")) apLater(() => apHints(v, true));
@@ -6241,6 +6250,31 @@ function apMessage(ws, m, room, slot) {
     try { ws.close(); } catch (e) {}
     apPaint();
   }
+}
+function apRun() { if (!apReady()) return; const w = AP.wait; AP.wait = []; w.forEach((f) => f()); }
+// the room's items at this world's locations against the loaded seed's placements (waits for the data package)
+function apVerify(ws, locs, slot) {
+  if (!AP.items) { setTimeout(() => apVerify(ws, locs, slot), 200); return; }
+  if (AP.ws !== ws) return;
+  const names = AP.items.get("OOTRR"), pl = S.seed.placements;
+  let same = 0, diff = 0;
+  for (const x of locs) {
+    const n = AP.ids && AP.ids.get(+x.location);
+    if (!n || !(n in pl)) continue;
+    const here = String(pl[n]), foreignHere = /^(AP: |Archipelago: )/.test(here);
+    const ok = x.player === AP.slot ? !foreignHere && names && names.get(+x.item) === here : foreignHere;
+    if (ok) same++; else diff++;
+  }
+  AP.match = { same, diff };
+  // a few differences are allowed (a renamed item between OOTRR versions); not a different seed
+  if (same === 0 || diff > Math.max(3, (same + diff) * 0.05)) {
+    AP.state = "refused"; AP.want = false;
+    AP.why = same === 0 && diff === 0 ? "None of this room's locations for your slot are in your loaded seed. Is it the right room and slot, and the seed from this room's mod?"
+      : `This room doesn't match your loaded seed: ${diff} of your ${same + diff} locations hold different items in the room. Check the address and slot name, or load this room's seed (the Seed.ootrr in your mod).`;
+    try { ws.close(); } catch (e) {}
+    AP.wait = []; apPaint(); return;
+  }
+  AP.verified = true; apRun(); apPaint();
 }
 function apChecked(list) {
   let changed = false;
@@ -6287,7 +6321,8 @@ function apChip() {
 }
 function apStatus() {
   return h("p", { id: "apStatus", style: `color:var(--${AP.state === "on" ? "green" : AP.state === "off" ? "dim" : "gold"})` },
-    AP.state === "on" ? `Connected as ${apSlot()}. The room has ${AP.done.size} of your world's locations checked; they're ticked here.`
+    AP.state === "on" && !AP.verified ? "Connected; checking that the room matches your loaded seed…"
+      : AP.state === "on" ? `Connected as ${apSlot()}${AP.match ? `, and the room matches your loaded seed (${AP.match.same} locations compared)` : ""}. The room has ${AP.done.size} of your world's locations checked; they're ticked here.`
       : AP.state === "connecting" ? "Connecting…" : AP.state === "off" ? "Not connected." : AP.why);
 }
 function apPaint() {
