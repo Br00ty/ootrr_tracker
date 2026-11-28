@@ -2842,6 +2842,9 @@ async function loadSeedFile(f) {
   let sd;
   try { sd = Seed.parseFile(await f.text(), DATA); }
   catch (e) { W.err = `Couldn't read ${f.name}: ${e.message}`; paintAuto(); return; }
+  useSeed(sd);
+}
+function useSeed(sd) {
   const fresh = !S.seed || seedId(S.seed) !== seedId(sd);
   S.seed = sd;
   if (fresh) {  // a different seed is a new run
@@ -3739,6 +3742,8 @@ async function livePoll() {
         if (k !== LIVE.whereKey) { LIVE.whereKey = k; if (followLink(st.map, st.pos, st.child, true, st.rot)) changed = true; }
       }
     }
+    // the seed file OOTRR puts in the Longshot mod: loaded by itself (see checkModSeed)
+    if (st.modSeed && st.modSeed.sig !== LIVE.modSig) checkModSeed(st.modSeed);
     // items and Link's area: from the save, each time the game writes it
     if (st.save && st.save.sig !== LIVE.saveSig) {
       const s = await fetch(`${LIVE_URL}/save`, { cache: "no-store" });
@@ -3753,6 +3758,29 @@ async function livePoll() {
     LIVE.busy = false;
     const el = $("#liveStatus"); if (el) el.replaceWith(liveStatus());
   }
+}
+// OOTRR builds the mod with its seed file inside (mods/<name>/Seed.ootrr), and the helper finds it in the Longshot
+// install's mods folder (the user's idea, 2026-11-28). No seed loaded: load it. The same seed: nothing. Another seed:
+// ask once (a new seed is a new run), and don't ask again for that file
+async function checkModSeed(ms) {
+  LIVE.modSig = ms.sig;
+  if (S.modSeedNo === ms.sig) return;
+  let sd;
+  try {
+    const r = await fetch(`${LIVE_URL}/modseed`, { cache: "no-store" });
+    if (!r.ok) return;
+    sd = Seed.parseFile(await r.text(), DATA);
+  } catch (e) { W.err = `The seed file in your Longshot mod "${ms.mod}" couldn't be read: ${e.message}`; paintAuto(); return; }
+  if (S.seed && seedId(S.seed) === seedId(sd)) return;
+  if (!S.seed) { useSeed(sd); return; }
+  const show = () => { $("#dlgBody").replaceChildren(h("h3", {}, "New seed in your Longshot mod"),
+    h("p", {}, `Your Longshot mod "${ms.mod}" has a different seed from the one loaded here.`),
+    h("p", {}, "Load it? A different seed starts a new run in the tracker, so this run's ticks and items are cleared."),
+    h("div", { class: "foot" }, h("span"),
+      h("button", { class: "btn", onclick: () => { S.modSeedNo = ms.sig; save(); $("#dlg").close(); } }, "Keep the current seed"),
+      h("button", { class: "btn", style: "border-color:var(--gold)", onclick: () => { $("#dlg").close(); useSeed(sd); } }, "Load the mod's seed")));
+    $("#dlg").showModal(); };
+  if ($("#dlg").open) $("#dlg").addEventListener("close", () => setTimeout(show, 50), { once: true }); else show();
 }
 function liveStart() {
   // one source at a time: stop watching a save folder

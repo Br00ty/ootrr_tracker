@@ -435,9 +435,90 @@ public static class OotrrLive
             StringBuilder sb = new StringBuilder(",\"save\":null,\"looked\":[");
             bool first = true;
             foreach (string r in SaveRoots()) { if (!first) sb.Append(','); first = false; sb.Append(Str(r)); }
-            return sb.Append(']').ToString();
+            return sb.Append(']').Append(ModSeedJson()).ToString();
         }
-        return ",\"save\":{\"slot\":" + Str(f.Directory.Name) + ",\"path\":" + Str(f.FullName) + ",\"sig\":" + Str(f.LastWriteTimeUtc.Ticks + ":" + f.Length) + "}";
+        return ",\"save\":{\"slot\":" + Str(f.Directory.Name) + ",\"path\":" + Str(f.FullName) + ",\"sig\":" + Str(f.LastWriteTimeUtc.Ticks + ":" + f.Length) + "}" + ModSeedJson();
+    }
+
+    // ---------- the seed file inside the Longshot mod ----------
+    // OOTRR writes Seed.ootrr into the mod it builds (mods/<name>/Seed.ootrr beside its romfs; Longshot also loads
+    // mods nested as mods/contents/<title id>/<name>). Longshot's mods folder sits in the game folder, beside bin\
+    // with longshot.exe in it: the installer puts that in %USERPROFILE%\Games\Longshot\<channel>\<version>, a
+    // portable copy anywhere. So: the running game's folder and a few above it, the installer's folders, the
+    // folders above any save folder the player named, and $env:OOTRR_MODS. Only one OOTRR mod is meant to be on at a
+    // time; if there are more, the newest seed file wins.
+    static List<string> ModRoots()
+    {
+        List<string> roots = new List<string>();
+        string home = Environment.GetEnvironmentVariable("USERPROFILE") ?? "";
+        try
+        {
+            string dir = gameImage.Length > 0 ? Path.GetDirectoryName(gameImage) : null;
+            for (int up = 0; up < 4 && !string.IsNullOrEmpty(dir); up++) { roots.Add(Path.Combine(dir, "mods")); dir = Path.GetDirectoryName(dir); }
+        }
+        catch { }
+        try
+        {
+            string games = Path.Combine(home, @"Games\Longshot");
+            if (Directory.Exists(games))
+                foreach (string a in Directory.GetDirectories(games))
+                {
+                    roots.Add(Path.Combine(a, "mods"));
+                    foreach (string b in Directory.GetDirectories(a)) roots.Add(Path.Combine(b, "mods"));
+                }
+        }
+        catch { }
+        foreach (string s in ((Environment.GetEnvironmentVariable("OOTRR_SAVES") ?? "") + ";" + (Environment.GetEnvironmentVariable("OOTRR_MODS") ?? "")).Split(';'))
+        {
+            if (s.Trim().Length == 0) continue;
+            try
+            {
+                string dir = Environment.ExpandEnvironmentVariables(s.Trim().Trim('"'));
+                if (Path.GetFileName(dir).ToLowerInvariant() == "mods") roots.Add(dir);
+                for (int up = 0; up < 3 && !string.IsNullOrEmpty(dir); up++) { roots.Add(Path.Combine(dir, "mods")); dir = Path.GetDirectoryName(dir); }
+            }
+            catch { }
+        }
+        return roots;
+    }
+    static FileInfo modSeed = null;
+    static string saidMod = null;
+    static DateTime nextModScan = DateTime.MinValue;
+    static void FindSeed(DirectoryInfo dir, int depth, ref FileInfo best)
+    {
+        try
+        {
+            foreach (FileInfo f in dir.GetFiles("*.*ootrr"))
+            {
+                string n = f.Name.ToLowerInvariant();
+                if ((n.EndsWith(".ootrr") || n.EndsWith(".apootrr")) && (best == null || f.LastWriteTimeUtc > best.LastWriteTimeUtc)) best = f;
+            }
+            if (depth < 4) foreach (DirectoryInfo d in dir.GetDirectories()) if (d.Name.ToLowerInvariant() != "romfs" && d.Name.ToLowerInvariant() != "exefs") FindSeed(d, depth + 1, ref best);
+        }
+        catch { }
+    }
+    static FileInfo ModSeed()
+    {
+        if (DateTime.UtcNow >= nextModScan)
+        {
+            nextModScan = DateTime.UtcNow.AddSeconds(5);
+            FileInfo best = null;
+            HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string root in ModRoots()) if (seen.Add(root) && Directory.Exists(root)) FindSeed(new DirectoryInfo(root), 0, ref best);
+            string now = best != null ? best.FullName : "";
+            if (saidMod != now && best != null) Console.WriteLine("Seed file in the mod: " + now);
+            saidMod = now;
+            modSeed = best;
+        }
+        if (modSeed != null) modSeed.Refresh();
+        return modSeed != null && modSeed.Exists ? modSeed : null;
+    }
+    static string ModSeedJson()
+    {
+        FileInfo f = ModSeed();
+        if (f == null) return "";
+        // the mod's folder name: the folder that holds the seed file
+        return ",\"modSeed\":{\"mod\":" + Str(f.Directory.Name) + ",\"path\":" + Str(f.FullName) + ",\"sig\":" + Str(f.LastWriteTimeUtc.Ticks + ":" + f.Length) + "}";
     }
 
     static string Str(string s)
@@ -516,7 +597,17 @@ public static class OotrrLive
                 if (data == null) Respond(stream, "404 Not Found", null, null, null);
                 else Respond(stream, "200 OK", "application/octet-stream", data, "X-Save-Slot: " + f.Directory.Name + "\r\n");
             }
-            else if (path == "/") Respond(stream, "200 OK", "text/plain; charset=utf-8", Encoding.UTF8.GetBytes("OOTRR Tracker live helper is running. The tracker page reads /state and /save."), null);
+            else if (path == "/modseed")
+            {
+                // the seed file found in the Longshot mod (text), for the tracker to load
+                FileInfo f;
+                lock (typeof(OotrrLive)) { f = ModSeed(); }
+                byte[] data = null;
+                if (f != null) { try { data = File.ReadAllBytes(f.FullName); } catch { data = null; } }
+                if (data == null) Respond(stream, "404 Not Found", null, null, null);
+                else Respond(stream, "200 OK", "application/json; charset=utf-8", data, null);
+            }
+            else if (path == "/") Respond(stream, "200 OK", "text/plain; charset=utf-8", Encoding.UTF8.GetBytes("OOTRR Tracker live helper is running. The tracker page reads /state, /save and /modseed."), null);
             else Respond(stream, "404 Not Found", null, null, null);
         }
     }
