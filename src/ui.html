@@ -2852,6 +2852,7 @@ function useSeed(sd) {
   }
   W.err = "";
   render();
+  apAuto();
   if (fresh) tellExperimental(sd);
 }
 // OOTRR's Experimental sanities (2026-11-27): their pins haven't been gone over yet, so a seed using any of them gets a note
@@ -2872,6 +2873,7 @@ function paintSeed() {
   const box = $("#seedBox");
   if (S.seed) {
     box.replaceChildren(h("span", { class: "seed", title: `${S.seed.settingsString}\nClick to see the seed's settings`, onclick: openSettings }, S.seed.ap ? `Archipelago: ${S.seed.ap.slot}` : `Seed ${S.seed.seed}`),
+      S.seed.ap ? apChip() : null,
       h("button", { class: "btn", onclick: () => $("#seedFile").click(), title: "Load a different .ootrr seed file (or an Archipelago .apootrr)" }, "Load seed"));
   } else {
     box.replaceChildren(h("button", { class: "btn", onclick: () => $("#seedFile").click(), title: "Load the .ootrr file OOTRR generated, or your Archipelago .apootrr: the tracker takes its settings and shuffled locations" }, "Load seed"));
@@ -3795,6 +3797,145 @@ function modSeedProblem(ms, why) {
     $("#dlg").showModal(); };
   if ($("#dlg").open) $("#dlg").addEventListener("close", () => setTimeout(show, 50), { once: true }); else show();
 }
+// ---------- Archipelago room ----------
+// The user's idea (2026-11-28): when another player does !collect (or this player does !release), the room marks
+// locations in this world as checked, but nothing changes in the game or the save, so only the room knows. The
+// tracker joins the room as a read-only Archipelago tracker (tag "Tracker", items_handling 0: it receives no items
+// and sends no checks), reads checked_locations from Connected and each RoomUpdate, and ticks them by the patch's
+// location_ids. That also catches any check the save and memory reading miss.
+const AP = { ws: null, state: "off", why: "", done: new Set(), want: false, timer: 0, tries: 0, ids: null };
+const apKey = () => (S.seed && S.seed.ap ? S.seed.ap.seedName || S.seed.seed : "");
+const apRoom = () => (S.apRooms || {})[apKey()] || null;
+function apUuid() {
+  try { let u = localStorage.getItem("ootrr-ap-uuid"); if (!u) { u = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)); localStorage.setItem("ootrr-ap-uuid", u); } return u; }
+  catch (e) { return "ootrr-tracker"; }
+}
+// "archipelago.gg:38281" → wss:// (an https page can't open ws:// rooms, except on this PC)
+function apUrls(addr) {
+  addr = addr.trim().replace(/\/+$/, "");
+  if (/^wss?:\/\//i.test(addr)) return [addr];
+  if (!/:\d+$/.test(addr)) addr += ":38281";
+  const local = /^(localhost|127\.0\.0\.1|\[::1\])(:|$)/i.test(addr);
+  // a room on this PC is usually plain ws://; archipelago.gg and other hosts use wss://
+  return local ? [`ws://${addr}`, `wss://${addr}`] : location.protocol !== "https:" ? [`wss://${addr}`, `ws://${addr}`] : [`wss://${addr}`];
+}
+function apStop() {
+  AP.want = false; clearTimeout(AP.timer);
+  const ws = AP.ws; AP.ws = null; if (ws) try { ws.close(); } catch (e) {}
+  AP.state = "off"; AP.why = ""; apPaint();
+}
+function apRetry() {
+  if (!AP.want) return;
+  clearTimeout(AP.timer);
+  AP.timer = setTimeout(apConnect, Math.min(60, 5 * 2 ** Math.min(AP.tries++, 4)) * 1000);
+}
+function apConnect() {
+  clearTimeout(AP.timer);
+  if (AP.ws) { const w = AP.ws; AP.ws = null; try { w.close(); } catch (e) {} }
+  const room = apRoom();
+  if (!room || !S.seed || !S.seed.ap) { AP.state = "off"; apPaint(); return; }
+  AP.want = true; AP.key = apKey();
+  const ids = S.seed.ap.ids;
+  if (!ids) { AP.want = false; AP.state = "err"; AP.why = "This seed was loaded before the tracker could talk to rooms: load your .apootrr once more (Load seed), then connect."; apPaint(); return; }
+  AP.ids = new Map(Object.entries(ids).map(([n, id]) => [+id, n]));
+  const urls = apUrls(room.addr);
+  let i = 0;
+  const next = () => {
+    if (!AP.want) return;
+    if (i >= urls.length) { AP.state = "err"; AP.why = `Couldn't reach the room at ${room.addr}. Check the address and port (they change when a room is reopened); trying again shortly.`; apPaint(); apRetry(); return; }
+    let ws, opened = false;
+    try { ws = new WebSocket(urls[i++]); } catch (e) { next(); return; }
+    AP.ws = ws; AP.state = "connecting"; apPaint();
+    // a wss:// try at a plain ws:// room can hang in the TLS handshake: give each try a few seconds
+    const slow = setTimeout(() => { if (!opened) try { ws.close(); } catch (e) {} }, 6000);
+    ws.onopen = () => { opened = true; clearTimeout(slow); };
+    ws.onmessage = (e) => { let msgs; try { msgs = JSON.parse(e.data); } catch (x) { return; } if (Array.isArray(msgs)) for (const m of msgs) apMessage(ws, m, room); };
+    ws.onclose = () => {
+      clearTimeout(slow);
+      if (AP.ws !== ws) return;
+      AP.ws = null;
+      if (!opened) { next(); return; }
+      if (AP.state !== "refused") { AP.state = "err"; AP.why = "The room closed the connection; trying again shortly."; apRetry(); }
+      apPaint();
+    };
+  };
+  next();
+}
+const AP_REFUSED = { InvalidSlot: (s) => `The room has no player named "${s}". Is this the room for this seed?`, InvalidGame: () => "The room says this slot plays another game.",
+  IncompatibleVersion: () => "The room's Archipelago version doesn't accept this tracker.", InvalidPassword: () => "Wrong password (or the room needs one).", InvalidItemsHandling: () => "The room refused the tracker's connection settings." };
+function apMessage(ws, m, room) {
+  if (m.cmd === "RoomInfo") {
+    ws.send(JSON.stringify([{ cmd: "Connect", password: room.pass || "", game: "OOTRR", name: S.seed.ap.slot, uuid: apUuid(),
+      version: { major: 0, minor: 6, build: 7, class: "Version" }, items_handling: 0, tags: ["Tracker"], slot_data: false }]));
+  } else if (m.cmd === "Connected") {
+    AP.state = "on"; AP.tries = 0; AP.why = ""; AP.done = new Set(); apChecked(m.checked_locations);
+  } else if (m.cmd === "RoomUpdate" && Array.isArray(m.checked_locations)) {
+    apChecked(m.checked_locations);
+  } else if (m.cmd === "ConnectionRefused") {
+    AP.state = "refused"; AP.want = false;
+    AP.why = (m.errors || []).map((x) => (AP_REFUSED[x] ? AP_REFUSED[x](S.seed.ap.slot) : x)).join(" ") || "The room refused the connection.";
+    try { ws.close(); } catch (e) {}
+    apPaint();
+  }
+}
+function apChecked(list) {
+  let changed = false;
+  for (const id of list || []) {
+    const n = AP.ids && AP.ids.get(+id);
+    if (!n) continue;
+    AP.done.add(n);
+    if (!S.auto.done[n]) { S.auto.done[n] = 1; if (S.auto.pend) delete S.auto.pend[n]; changed = true; }
+  }
+  if (changed) render();
+  apPaint();
+}
+// connect by itself when this seed's room was connected last time
+function apAuto() { const r = apRoom(); if (r && r.auto) { if (!AP.want || AP.key !== apKey()) apConnect(); } else if (AP.want || AP.ws) apStop(); }
+function apLabel() {
+  return AP.state === "on" ? `Room: connected · ${AP.done.size} checked` : AP.state === "connecting" ? "Room: connecting…" : AP.state === "off" ? "Connect to room" : "Room: not connected";
+}
+function apChip() {
+  return h("button", { id: "apChip", class: "btn", onclick: openApRoom, title: "Connect to your Archipelago room (read-only), so locations the room marks as checked (a !collect, a !release) tick here too",
+    style: AP.state === "on" ? "border-color:var(--green);color:var(--green)" : AP.state === "err" || AP.state === "refused" ? "border-color:var(--gold);color:var(--gold)" : "" }, apLabel());
+}
+function apStatus() {
+  return h("p", { id: "apStatus", style: `color:var(--${AP.state === "on" ? "green" : AP.state === "off" ? "dim" : "gold"})` },
+    AP.state === "on" ? `Connected as ${S.seed.ap.slot}. The room has ${AP.done.size} of this world's locations checked; they're ticked here.`
+      : AP.state === "connecting" ? "Connecting…" : AP.state === "off" ? "Not connected." : AP.why);
+}
+function apPaint() {
+  const c = $("#apChip"); if (c) c.replaceWith(apChip());
+  const st = $("#apStatus"); if (st) st.replaceWith(apStatus());
+  const b = $("#apButtons"); if (b) b.replaceWith(apButtons());
+}
+let apForm = null;
+function apButtons() {
+  return h("div", { id: "apButtons", class: "foot" }, h("span"),
+    h("button", { class: "btn", onclick: () => $("#dlg").close() }, "Close"),
+    AP.want ? h("button", { class: "btn", onclick: () => { const r = apRoom(); if (r) { r.auto = false; save(); } apStop(); } }, "Disconnect")
+      : h("button", { class: "btn", style: "border-color:var(--gold)", onclick: () => {
+        const addr = apForm.addr.value.trim();
+        if (!addr) { apForm.addr.focus(); return; }
+        S.apRooms = S.apRooms || {}; S.apRooms[apKey()] = { addr, pass: apForm.pass.value, auto: true }; save();
+        AP.tries = 0; apConnect();
+      } }, "Connect"));
+}
+function openApRoom() {
+  if (!S.seed || !S.seed.ap) return;
+  const r = apRoom() || {}, box = "width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:4px 8px";
+  apForm = { addr: h("input", { type: "text", value: r.addr || "", placeholder: "e.g. archipelago.gg:38281", style: box }),
+    pass: h("input", { type: "password", value: r.pass || "", placeholder: "only if the room has one", style: box }) };
+  $("#dlgBody").replaceChildren(h("h3", {}, "Archipelago room"),
+    h("div", { style: "max-width:560px;line-height:1.55" },
+      h("p", {}, "When someone does ", h("b", {}, "!collect"), " (or you do ", h("b", {}, "!release"), "), the room marks locations in your world as checked, but nothing changes in your game or save. Connected to the room, the tracker ticks those too, and any check the save reading missed."),
+      h("p", { style: "color:var(--dim)" }, `The tracker joins as a read-only tracker for ${S.seed.ap.slot}: it doesn't send checks, receive items or chat, so it doesn't change anything in the room, and it can stay connected next to your Archipelago client. Locations ticked by the room only tick: untick one here and it stays unticked.`),
+      h("label", { style: "display:block;margin-top:8px" }, "Room address and port (from the room page)", apForm.addr),
+      h("label", { style: "display:block;margin-top:8px" }, "Password", apForm.pass),
+      h("p", { style: "color:var(--faint);font-size:11px" }, "Saved for this seed in this browser, and reconnected by itself next time. The port changes when a room is reopened after sleeping: update it here."),
+      apStatus()),
+    apButtons());
+  $("#dlg").showModal();
+}
 function liveStart() {
   // one source at a time: stop watching a save folder
   stopEvery(W.timer); W.timer = 0; W.dir = null; W.mode = "live";
@@ -3911,7 +4052,7 @@ function openLongshot() {
   if (!$("#dlg").open) $("#dlg").showModal();
 }
 
-try { render(); if (APP) { if (appSaves) appSetSaves(appSaves); if (S.live !== false) liveStart(); } else if (S.live) liveStart(); else restoreFolder(); restoreIcons(); mapsLoad(); } catch (e) { document.body.append(h("div", { class: "err" }, "Tracker failed to start: " + e.message)); console.error(e); }
+try { render(); if (APP) { if (appSaves) appSetSaves(appSaves); if (S.live !== false) liveStart(); } else if (S.live) liveStart(); else restoreFolder(); restoreIcons(); mapsLoad(); apAuto(); } catch (e) { document.body.append(h("div", { class: "err" }, "Tracker failed to start: " + e.message)); console.error(e); }
 </script>
 </body>
 </html>

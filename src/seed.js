@@ -468,7 +468,9 @@ const Seed = (() => {
     }
     return {
       format: "ootrr-seed", version: 1, generator: `ootrr-core ${NIGHTLY9} (Archipelago)`, seed: j.seed, settings: j.settings, game: "",
-      placements, ap: { slot: String(j.slot || ""), player: j.player, seedName: String(j.seed_name || ""), foreign: Object.keys(foreign).length, remote: (j.remote || []).length },
+      placements, ap: { slot: String(j.slot || ""), player: j.player, seedName: String(j.seed_name || ""), foreign: Object.keys(foreign).length, remote: (j.remote || []).length,
+        // the room's number for each location (Archipelago location ids), for the room connection
+        ids: j.location_ids && typeof j.location_ids === "object" ? j.location_ids : null },
     };
   }
   function parseFile(text, data) {
@@ -480,6 +482,7 @@ const Seed = (() => {
     if (typeof j.settings !== "string" || !j.placements || typeof j.placements !== "object") throw new Error("the seed file has no settings or placements");
     const legacy = isLegacy(j.generator);
     j.placements = upgradePlacements(j.placements, data);
+    if (j.ap && j.ap.ids) j.ap = { ...j.ap, ids: upgradePlacements(j.ap.ids, data) };
     const { vals, warn } = decodeSettings(j.settings, data.schema, legacy, j.generator);
     const sw = withPlacedPatches(logicSwitches(vals, legacy, j.generator), j.placements, data);
     return {
@@ -699,6 +702,7 @@ const Seed = (() => {
   function refresh(sd, data) {
     if (!sd || !sd.vals || !sd.placements) return sd;
     sd = { ...sd, placements: upgradePlacements(sd.placements, data) };
+    if (sd.ap && sd.ap.ids) sd = { ...sd, ap: { ...sd.ap, ids: upgradePlacements(sd.ap.ids, data) } };
     // read the settings string again with this version's schema (a stored seed keeps the values its
     // tracker version read, which can use choices OOTRR has since renamed)
     const legacy = isLegacy(sd.generator);
