@@ -6077,9 +6077,9 @@ async function checkModSeed(ms) {
   let sd;
   try {
     const r = await fetch(`${LIVE_URL}/modseed`, { cache: "no-store" });
-    if (!r.ok) return;
+    if (!r.ok) throw new Error("The helper couldn't open the file (it may be in use, or was just moved).");
     sd = Seed.parseFile(await r.text(), DATA);
-  } catch (e) { W.err = `The seed file in your Longshot mod "${ms.mod}" couldn't be read: ${e.message}`; paintAuto(); return; }
+  } catch (e) { modSeedProblem(ms, e.message); return; }
   if (S.seed && seedId(S.seed) === seedId(sd)) return;
   if (!S.seed) { useSeed(sd); return; }
   const show = () => { $("#dlgBody").replaceChildren(h("h3", {}, "New seed in your Longshot mod"),
@@ -6088,6 +6088,19 @@ async function checkModSeed(ms) {
     h("div", { class: "foot" }, h("span"),
       h("button", { class: "btn", onclick: () => { S.modSeedNo = ms.sig; save(); $("#dlg").close(); } }, "Keep the current seed"),
       h("button", { class: "btn", style: "border-color:var(--gold)", onclick: () => { $("#dlg").close(); useSeed(sd); } }, "Load the mod's seed")));
+    $("#dlg").showModal(); };
+  if ($("#dlg").open) $("#dlg").addEventListener("close", () => setTimeout(show, 50), { once: true }); else show();
+}
+// the mod's seed file couldn't be read: say so, and offer Load seed to pick it (or another) by hand
+function modSeedProblem(ms, why) {
+  const show = () => { $("#dlgBody").replaceChildren(h("h3", {}, "Couldn't load the seed from your Longshot mod"),
+    h("p", {}, `A seed file was found in your Longshot mod "${ms.mod}", but it couldn't be read:`),
+    h("p", { style: "color:var(--gold)" }, why),
+    h("p", {}, "You can load your seed by hand instead: click Load seed and pick the .ootrr (or .apootrr) file. It's usually in the mod's folder:"),
+    h("code", { class: "q", style: "display:block;word-break:break-all;font-size:11px" }, ms.path),
+    h("div", { class: "foot" }, h("span"),
+      h("button", { class: "btn", onclick: () => $("#dlg").close() }, "Close"),
+      h("button", { class: "btn", style: "border-color:var(--gold)", onclick: () => { $("#dlg").close(); $("#seedFile").click(); } }, "Load seed…")));
     $("#dlg").showModal(); };
   if ($("#dlg").open) $("#dlg").addEventListener("close", () => setTimeout(show, 50), { once: true }); else show();
 }
@@ -6142,6 +6155,7 @@ function openLongshotApp() {
   $("#dlgBody").replaceChildren(...K(
     h("h3", {}, "Longshot: live tracking"),
     h("div", { style: "max-width:600px;line-height:1.55" },
+      h("p", {}, h("b", {}, "Your seed loads by itself: "), "OOTRR puts the seed file (Seed.ootrr) inside the mod it builds, and when you connect, ", "the app", " looks in your Longshot mods folder for it (an installed or a portable Longshot). No seed loaded yet: it's loaded for you. A different one: you're asked first. If your seed file is somewhere else, ", h("b", {}, "Load seed"), " still works as before."),
       h("p", {}, "The app reads the game's memory while you play, so checks tick the moment you get them and the map follows Link from area to area and floor to floor. Items come from your newest save, which the app finds by itself. Works with ", h("b", {}, "Longshot"), " (and Hookshot) and with emulators like ", h("b", {}, "Lichii"), ". It only reads: it never changes the game or your files."),
       liveStatus(),
       APP.linux ? linuxLongshotBox() : null,
@@ -6169,6 +6183,7 @@ function openLongshot() {
     h("h3", {}, "Longshot: live tracking"),
     h("div", { style: "max-width:600px;line-height:1.55" },
       h("p", {}, "Reads the game's memory while you play, so checks tick the moment you get them and the map follows Link from area to area and floor to floor, instead of waiting for the game to save. Items still come from your save, which the helper hands over too, so there's no save folder to pick. Works with ", h("b", {}, "Longshot"), " (and Hookshot) and with emulators like ", h("b", {}, "Lichii"), ", on Windows."),
+      h("p", {}, h("b", {}, "Your seed loads by itself: "), "OOTRR puts the seed file (Seed.ootrr) inside the mod it builds, and when you connect, ", "the helper", " looks in your Longshot mods folder for it (an installed or a portable Longshot). No seed loaded yet: it's loaded for you. A different one: you're asked first. If your seed file is somewhere else, ", h("b", {}, "Load seed"), " still works as before."),
       h("p", { style: "color:var(--dim)" }, "A web page can't read other programs, so a small helper does it: a PowerShell script from this tracker's GitHub that only reads (it never changes the game or your files) and answers only this PC."),
       h("div", { style: "display:flex;gap:10px;margin-top:12px" },
         h("div", { style: "flex:none;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;border:1px solid var(--gold);color:var(--gold)" }, "1"),
