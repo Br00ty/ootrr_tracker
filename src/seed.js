@@ -580,7 +580,7 @@ const Seed = (() => {
     // the user, 2026-11-26: the Bow reaches it too; OOTRR will be fixing it (OOTRR: no Bow). Drop once it lands
     "Ganons Castle Shadow Trial Front Chest": "is_child or can_use(Fire_Arrows) or Hookshot or Hover_Boots or can_play(Song_of_Time) or Bow",
     // (Spirit Temple GS Boulder Room: free once in the room, the user 2026-11-27; OOTRR made it True in .27)
-    // the user, 2026-11-28: no explosives needed, but Zelda's Lullaby is (OOTRR: has_explosives)
+    // the user, 2026-11-28: no explosives needed, but Zelda's Lullaby is (OOTRR: Bombs; has_explosives before .29)
     "Bottom of the Well Front Center Bombable Chest": "can_play(Zeldas_Lullaby)",
     // the user, 2026-11-28: taken without Zelda's Lullaby (OOTRR: Raise_Water_Level, which needs it); the way into
     // its region (Iron Boots, Zora Tunic) still applies
@@ -598,7 +598,7 @@ const Seed = (() => {
     // the user, 2026-11-27: both ages can take it (adult with the Hookshot); OOTRR: the Boomerang only, so child only
     "LLR GS Tower": "(can_use(Boomerang) or can_use(Hookshot)) and can_get_night_gs",
     // 2026-11-21, the user: this silver rupee is behind rocks that need an explosive (shown as ... Behind Rocks)
-    "Bottom of the Well Basement Silver Rupee Ladders Top": "has_explosives",
+    "Bottom of the Well Basement Silver Rupee Ladders Top": "Bombs",
     // (HF Tektite Grotto Freestanding PoH: the 0.8.3 nightly has its own rule now, is_adult in Hyrule Field; the
     // tracker followed OOTRR's updated logic, the user's call 2026-11-22)
     // 2026-11-28, the user: it shows for both ages (OOTRR: is_adult)
@@ -613,7 +613,7 @@ const Seed = (() => {
   const EXIT_AND = {
     // 2026-11-27, the user: child Link can't get past the enemy blocking the door into the area beyond the metal
     // bridges without blowing it up. Bombs (or bombchus where they count), not the Hammer: this is the child side
-    "Spirit Temple Lobby": { "Child Spirit Temple Beyond Metal Bridges": "has_explosives" },
+    "Spirit Temple Lobby": { "Child Spirit Temple Beyond Metal Bridges": "Bombs" },
   };
   // checks the tracker puts in another region than OOTRR (the rule is kept, read there)
   const MOVE_REGION = {
