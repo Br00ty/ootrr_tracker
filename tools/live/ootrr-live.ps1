@@ -521,6 +521,39 @@ public static class OotrrLive
         return ",\"modSeed\":{\"mod\":" + Str(f.Directory.Name) + ",\"path\":" + Str(f.FullName) + ",\"sig\":" + Str(f.LastWriteTimeUtc.Ticks + ":" + f.Length) + "}";
     }
 
+    // the mod's English message archive (its gossip stones say the hints as the game shows them) and the game's
+    // zstd dictionaries to unpack it (romfs\Pack\ZsDic.pack.zs in the game folder that holds the mods folder)
+    static string ModText()
+    {
+        FileInfo f = ModSeed();
+        if (f == null) return null;
+        foreach (string lang in new string[] { "USen", "EUen" })
+        {
+            string p = Path.Combine(f.DirectoryName, @"romfs\Mals\" + lang + ".Product.110.sarc.zs");
+            if (File.Exists(p)) return p;
+        }
+        return null;
+    }
+    static string ZsDic()
+    {
+        List<string> dirs = new List<string>();
+        FileInfo f = ModSeed();
+        try { string d = f != null ? f.DirectoryName : null; for (int up = 0; up < 5 && !string.IsNullOrEmpty(d); up++) { d = Path.GetDirectoryName(d); if (!string.IsNullOrEmpty(d)) dirs.Add(d); } } catch { }
+        try { string d = gameImage.Length > 0 ? Path.GetDirectoryName(gameImage) : null; for (int up = 0; up < 3 && !string.IsNullOrEmpty(d); up++) { dirs.Add(d); d = Path.GetDirectoryName(d); } } catch { }
+        foreach (string d in dirs)
+        {
+            string p = Path.Combine(d, @"romfs\Pack\ZsDic.pack.zs");
+            if (File.Exists(p)) return p;
+        }
+        return null;
+    }
+    static byte[] ReadAll(string p)
+    {
+        if (p == null) return null;
+        try { using (FileStream fs = new FileStream(p, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) { byte[] data = new byte[fs.Length]; int at = 0; while (at < data.Length) { int n = fs.Read(data, at, data.Length - at); if (n <= 0) break; at += n; } return data; } }
+        catch { return null; }
+    }
+
     static string Str(string s)
     {
         StringBuilder sb = new StringBuilder("\"");
@@ -606,6 +639,15 @@ public static class OotrrLive
                 if (f != null) { try { data = File.ReadAllBytes(f.FullName); } catch { data = null; } }
                 if (data == null) Respond(stream, "404 Not Found", null, null, null);
                 else Respond(stream, "200 OK", "application/json; charset=utf-8", data, null);
+            }
+            else if (path == "/modtext" || path == "/zsdic")
+            {
+                // only these two files: the mod's message archive and the game's dictionaries
+                string p;
+                lock (typeof(OotrrLive)) { p = path == "/modtext" ? ModText() : ZsDic(); }
+                byte[] data = ReadAll(p);
+                if (data == null) Respond(stream, "404 Not Found", null, null, null);
+                else Respond(stream, "200 OK", "application/octet-stream", data, null);
             }
             else if (path == "/") Respond(stream, "200 OK", "text/plain; charset=utf-8", Encoding.UTF8.GetBytes("OOTRR Tracker live helper is running. The tracker page reads /state, /save and /modseed."), null);
             else Respond(stream, "404 Not Found", null, null, null);
