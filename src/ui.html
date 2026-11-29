@@ -2874,10 +2874,44 @@ $("#resetBtn").onclick = (e) => {
 
 // ---------- seed file ----------
 function seedId(sd) { return `${sd.seed}|${sd.settingsString}|${sd.game}`; }
+// Seed files as bytes. An .apootrr from OOTRR's Archipelago world 0.3 on (2026-11-29, the user's multiworld) is an
+// Archipelago container: a zip holding archipelago.json (the room's server, the player's name) and patch.json (the
+// patch the tracker already reads). Older .apootrr files and .ootrr files are the JSON itself.
+async function unzipJson(b) {
+  const dv = new DataView(b.buffer, b.byteOffset, b.byteLength), out = {};
+  let e = b.length - 22;
+  while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error("not a zip file");
+  let o = dv.getUint32(e + 16, true);
+  for (let i = dv.getUint16(e + 10, true); i > 0; i--) {
+    if (dv.getUint32(o, true) !== 0x02014b50) throw new Error("damaged zip file");
+    const method = dv.getUint16(o + 10, true), size = dv.getUint32(o + 20, true), nl = dv.getUint16(o + 28, true), at = dv.getUint32(o + 42, true);
+    const name = new TextDecoder().decode(b.subarray(o + 46, o + 46 + nl));
+    o += 46 + nl + dv.getUint16(o + 30, true) + dv.getUint16(o + 32, true);
+    if (!/\.json$/i.test(name)) continue;
+    const start = at + 30 + dv.getUint16(at + 26, true) + dv.getUint16(at + 28, true), raw = b.subarray(start, start + size);
+    const data = method === 0 ? raw : method === 8 ? new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer()) : null;
+    if (!data) throw new Error(`unsupported zip compression (${method})`);
+    out[name] = new TextDecoder().decode(data);
+  }
+  return out;
+}
+async function parseSeedBytes(buf) {
+  const b = new Uint8Array(buf);
+  if (!(b[0] === 0x50 && b[1] === 0x4b)) return Seed.parseFile(new TextDecoder().decode(b), DATA);
+  const files = await unzipJson(b);
+  const name = "patch.json" in files ? "patch.json" : Object.keys(files).find((n) => n !== "archipelago.json");
+  if (!name) throw new Error("the archive holds no patch");
+  const sd = Seed.parseFile(files[name], DATA);
+  let man = null;
+  try { man = files["archipelago.json"] ? JSON.parse(files["archipelago.json"]) : null; } catch (e) {}
+  if (man && sd.ap) sd.ap = { ...sd.ap, server: String(man.server || ""), slot: sd.ap.slot || String(man.player_name || "") };
+  return sd;
+}
 async function loadSeedFile(f) {
   if (!f) return;
   let sd;
-  try { sd = Seed.parseFile(await f.text(), DATA); }
+  try { sd = await parseSeedBytes(await f.arrayBuffer()); }
   catch (e) { W.err = `Couldn't read ${f.name}: ${e.message}`; paintAuto(); return; }
   useSeed(sd);
 }
@@ -3811,7 +3845,7 @@ async function checkModSeed(ms) {
   try {
     const r = await fetch(`${LIVE_URL}/modseed`, { cache: "no-store" });
     if (!r.ok) throw new Error("The helper couldn't open the file (it may be in use, or was just moved).");
-    sd = Seed.parseFile(await r.text(), DATA);
+    sd = await parseSeedBytes(await r.arrayBuffer());
   } catch (e) { modSeedProblem(ms, e.message); return; }
   if (S.seed && seedId(S.seed) === seedId(sd)) { modHints(ms); return; }
   if (!S.seed) { useSeed(sd); modHints(ms); return; }
@@ -4099,13 +4133,15 @@ function apButtons() {
         const addr = apForm.addr.value.trim(), slot = apForm.slot.value.trim();
         if (!addr) { apForm.addr.focus(); return; }
         if (!slot) { apForm.slot.focus(); return; }
-        S.apRoom = { addr, slot, pass: apForm.pass.value, auto: true }; save();
+        S.apRoom = { addr, slot, pass: apForm.pass.value, auto: true, seedName: (S.seed && S.seed.ap && S.seed.ap.seedName) || "" }; save();
         AP.tries = 0; apConnect();
       } }, "Connect"));
 }
 function openApRoom() {
   const r = apRoom() || {}, box = "width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:4px 8px";
-  apForm = { addr: h("input", { type: "text", value: r.addr || "", placeholder: "e.g. archipelago.gg:38281", style: box }),
+  // an .apootrr container names its room's server: offered unless the room saved for this seed's multiworld says otherwise
+  const ap = S.seed && S.seed.ap, srv = ap && ap.server && !(r.addr && r.seedName === ap.seedName) ? ap.server : r.addr;
+  apForm = { addr: h("input", { type: "text", value: srv || "", placeholder: "e.g. archipelago.gg:38281", style: box }),
     slot: h("input", { type: "text", value: apSlot(), placeholder: "your name in the room's player list", style: box }),
     pass: h("input", { type: "password", value: r.pass || "", placeholder: "only if the room has one", style: box }) };
   $("#dlgBody").replaceChildren(h("h3", {}, "Archipelago"),

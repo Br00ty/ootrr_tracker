@@ -462,7 +462,8 @@ const Seed = (() => {
   // hold another player's item are "AP: <key>" in placements and described in "foreign"; the tracker shows them as
   // "Archipelago: <item> (<player>)", which no logic item matches. Items from other worlds ("remote") and AP starting
   // items ("start") reach the game through the AP client, so the tracker counts them from the save like any item.
-  // There's no generator line: Archipelago support came with OOTRR 0.9.0-nightly.20261125.9, so it reads as that.
+  // There's no generator line: Archipelago support came with OOTRR 0.9.0-nightly.20261125.9, so it reads as that,
+  // unless the patch says which OOTRR built it ("app", from the apworld of nightly .32 on).
   function fromApPatch(j) {
     if (j.version !== 1) throw new Error(`Archipelago patch version ${j.version} is newer than this tracker understands`);
     if (j.game !== "OOTRR") throw new Error("this Archipelago patch is for another game");
@@ -473,7 +474,7 @@ const Seed = (() => {
       placements[loc] = f && typeof it === "string" && it.startsWith("AP: ") ? `Archipelago: ${f.item || "an item"} (${f.player || "another player"})` : it;
     }
     return {
-      format: "ootrr-seed", version: 1, generator: `ootrr-core ${NIGHTLY9} (Archipelago)`, seed: j.seed, settings: j.settings, game: "",
+      format: "ootrr-seed", version: 1, generator: `ootrr-core ${typeof j.app === "string" && /^\d+\.\d+\.\d+/.test(j.app) ? j.app : NIGHTLY9} (Archipelago)`, seed: j.seed, settings: j.settings, game: "",
       placements, ap: { slot: String(j.slot || ""), player: j.player, seedName: String(j.seed_name || ""), foreign: Object.keys(foreign).length, remote: (j.remote || []).length,
         // the room's number for each location (Archipelago location ids), for the room connection
         ids: j.location_ids && typeof j.location_ids === "object" ? j.location_ids : null },
