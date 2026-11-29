@@ -317,6 +317,7 @@ const Seed = (() => {
     "Spirit Temple GS Boulder Room needs no Song of Time: it's free once you're in the room.",
     "Bottom of the Well Front Center Bombable Chest needs Zelda's Lullaby, not explosives.",
     "Water Temple Map Chest needs no Zelda's Lullaby.",
+    "Death Mountain Summit can't be reached on the Death Mountain bean plant (OOTRR: adult with a planted or pre-planted bean).",
     "Spirit Temple Child Climb North Chest is child only (OOTRR also lets adult take it).",
     "The five adult rupees on the Lake Hylia lakebed by the Water Temple gate (Hyrule Field Adult Remake Rupee 1, Lake Hylia Adult Remake Rupee 1–4) need the Iron Boots or the Silver Scale.",
     "LLR GS Back Wall can be taken by both ages: the Boomerang as child, the Hookshot as adult (OOTRR: Boomerang only).",
@@ -427,6 +428,10 @@ const Seed = (() => {
     // 2026-11-27, the user: child Link can't get past the enemy blocking the door into the area beyond the metal
     // bridges without blowing it up. Bombs (or bombchus where they count), not the Hammer: this is the child side
     "Spirit Temple Lobby": { "Child Spirit Temple Beyond Metal Bridges": "has_explosives" },
+    // 2026-11-29, the user (adult, pre-planted beans, on the plant): the Death Mountain bean plant doesn't take you
+    // up to the summit. OOTRR also climbs with the bean (planted, or plant_beans); only blasting the boulders or the
+    // Hover Boots trick are left
+    "Death Mountain": { "Death Mountain Summit": "here(can_blast_or_smash) or (logic_dmt_climb_hovers and can_use(Hover_Boots))" },
   };
   // checks the tracker puts in another region than OOTRR (the rule is kept, read there)
   const MOVE_REGION = {
