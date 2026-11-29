@@ -2953,7 +2953,10 @@ const silverShuffled = () => (S.seed ? S.seed.vals : manualVals()).shuffle_silve
 // (not in Archipelago: a Bomb Bag sent from another world is in no check of this seed, the user's AP game 2026-11-27,
 // and the save's IsGet.Item_BombBag_Small was set)
 const autoItem = (n) => (n === "Bomb Bag" && S.seed && !S.seed.ap ? Math.min(S.auto.items[n] || 0, startOf(n) + gotFromChecks(n)) : S.auto.items[n] || 0);
-const have = (n) => SHIELDS.includes(n) ? +(shieldTier() > SHIELDS.indexOf(n)) : Math.max(S.items[n] || 0, autoItem(n), startOf(n), keysFound(n), itemsFound(n), n === "Progressive Shield" ? shieldStart() : 0);
+const have = (n) => SHIELDS.includes(n) ? +(shieldTier() > SHIELDS.indexOf(n)) : Math.max(S.items[n] || 0, autoItem(n), startOf(n), keysFound(n), itemsFound(n), n === "Progressive Shield" ? shieldStart() : 0, roomItem(n));
+// items the Archipelago room has sent this slot (apReceived): some leave no mark in the save (the Gerudo Membership
+// Card handed over by OOTRR's AP client sets no IsGet row, seen in the user's saves 2026-11-29)
+const roomItem = (n) => (S.apItems && S.apItems[n]) || 0;
 // The shields are one tracker item that goes Deku Shield -> Hylian Shield -> Mirror Shield (the user's choice,
 // 2026-11-22): its tier counts as having that shield and the ones before it, in the logic and for drop checks.
 const SHIELDS = ["Deku Shield", "Hylian Shield", "Mirror Shield"];
@@ -5314,7 +5317,7 @@ function useSeed(sd) {
   if (!fresh && S.seed.gameHints) sd = { ...sd, gameHints: S.seed.gameHints, gameHintsSig: S.seed.gameHintsSig };
   S.seed = sd;
   if (fresh) {  // a different seed is a new run
-    S.items = {}; S.done = {}; S.auto = { items: {}, done: {} }; S.ignore = {}; S.reveal = {}; S.heard = {}; S.shopSeen = {}; S.apHints = {}; S.lastFound = null; seenDone = null; lastSig = ""; lastMap = ""; lastFloor = ""; LIVE.saveSig = "";
+    S.items = {}; S.done = {}; S.auto = { items: {}, done: {} }; S.ignore = {}; S.reveal = {}; S.heard = {}; S.shopSeen = {}; S.apHints = {}; S.apItems = {}; S.lastFound = null; seenDone = null; lastSig = ""; lastMap = ""; lastFloor = ""; LIVE.saveSig = "";
   }
   W.err = "";
   render();
@@ -6371,7 +6374,7 @@ function apMessage(ws, m, room, slot) {
     }
     ws.send(JSON.stringify([{ cmd: "GetDataPackage", games: Array.isArray(m.games) && m.games.length ? m.games : ["OOTRR"] },
       { cmd: "Connect", password: room.pass || "", game: "OOTRR", name: slot, uuid: apUuid(),
-        version: { major: 0, minor: 6, build: 7, class: "Version" }, items_handling: 0, tags: ["Tracker"], slot_data: false }]));
+        version: { major: 0, minor: 6, build: 7, class: "Version" }, items_handling: 7, tags: ["Tracker"], slot_data: false }]));
   } else if (m.cmd === "DataPackage" && m.data && m.data.games) {
     const g = m.data.games, own = g.OOTRR;
     AP.items = new Map(Object.entries(g).map(([name, d]) => [name, new Map(Object.entries(d.item_name_to_id || {}).map(([n, id]) => [+id, n]))]));
@@ -6407,6 +6410,10 @@ function apMessage(ws, m, room, slot) {
   } else if (m.cmd === "PrintJSON" && m.type === "Hint" && m.item) {
     // older rooms without the hint list: the hint message itself
     apLater(() => apHints([{ finding_player: m.item.player, receiving_player: m.receiving, location: m.item.location, item: m.item.item, found: !!m.found }], false));
+  } else if (m.cmd === "ReceivedItems" && Array.isArray(m.items)) {
+    // every item the room has given this slot (items_handling 7: from other worlds, its own world and the start),
+    // in order: index 0 is the whole list, later packets add to it. Receiving them changes nothing in the room.
+    apLater(() => apReceived(m.index | 0, m.items));
   } else if (m.cmd === "RoomUpdate" && Array.isArray(m.checked_locations)) {
     apLater(() => apChecked(m.checked_locations));
   } else if (m.cmd === "ConnectionRefused") {
@@ -6440,6 +6447,14 @@ function apVerify(ws, locs, slot) {
     AP.wait = []; apPaint(); return;
   }
   AP.verified = true; apRun(); apPaint();
+}
+function apReceived(index, items) {
+  if (index === 0 || !AP.recv) AP.recv = [];
+  if (index !== AP.recv.length) { AP.recv = AP.recv.slice(0, index); }
+  AP.recv.push(...items);
+  const names = AP.items && AP.items.get("OOTRR"), counts = {};
+  for (const x of AP.recv) { const n = names && names.get(+x.item); if (n) counts[n] = (counts[n] || 0) + 1; }
+  if (JSON.stringify(counts) !== JSON.stringify(S.apItems || {})) { S.apItems = counts; render(); }
 }
 function apChecked(list) {
   let changed = false;
@@ -6526,7 +6541,7 @@ function openApRoom() {
   $("#dlgBody").replaceChildren(h("h3", {}, "Archipelago"),
     h("div", { style: "max-width:560px;line-height:1.55" },
       h("p", {}, "Playing in an Archipelago multiworld? Connect the tracker to your room. When someone does ", h("b", {}, "!collect"), " (or you do ", h("b", {}, "!release"), "), the room marks locations in your world as checked, but nothing changes in your game or save: connected, the tracker ticks those too, and any check the save reading missed. Locations in your world that someone hints are marked in purple."),
-      h("p", { style: "color:var(--dim)" }, "The tracker joins as a read-only tracker for your slot: it doesn't send checks, receive items or chat, so it doesn't change anything in the room, and it can stay connected next to your Archipelago client. Locations ticked by the room only tick: untick one here and it stays unticked."),
+      h("p", { style: "color:var(--dim)" }, "The tracker joins as a read-only tracker for your slot: it reads the items the room has sent you (some, like the Gerudo Membership Card, leave no mark in your save), but it doesn't send checks or chat, so it doesn't change anything in the room, and it can stay connected next to your Archipelago client. Locations ticked by the room only tick: untick one here and it stays unticked."),
       h("label", { style: "display:block;margin-top:8px" }, "Room address and port (from the room page)", apForm.addr),
       h("label", { style: "display:block;margin-top:8px" }, "Slot name", apForm.slot),
       h("label", { style: "display:block;margin-top:8px" }, "Password", apForm.pass),
