@@ -542,6 +542,7 @@ const Seed = (() => {
     "GF GS Top Floor needs no Gerudo Membership Card (OOTRR's strict Skulltula rules guess it does).",
     "Bottom of the Well Front Center Bombable Chest needs Zelda's Lullaby, not explosives.",
     "Water Temple Map Chest needs no Zelda's Lullaby.",
+    "Child can go into the HF South Gossip Stone Grotto once adult has opened it (with the Hammer or Bombs).",
     "Death Mountain Summit can't be reached on the Death Mountain bean plant (OOTRR: adult with a planted or pre-planted bean).",
     "Spirit Temple Child Climb North Chest is child only (OOTRR also lets adult take it).",
     "HF Rocks Near Cow Grotto Chest can be taken by both ages (OOTRR: adult only).",
@@ -613,6 +614,10 @@ const Seed = (() => {
   const EXTRA_EXITS = {
     // (Fire Temple Near Boss → boss door with the Hover Boots, the user 2026-11-22: OOTRR added its own way in .27,
     // Fire Temple Near Boss → Volvagia Boss Room with the Boss Key, adult and the Hover Boots, so ours is dropped)
+    // 2026-11-29, the user: a grotto opened as adult (the Hammer) stays open, so child walks in later. OOTRR's
+    // HF GS South Gossip Stone Grotto Crate needs adult to break the crate and child to attack in that grotto; with
+    // OOTRR's way in (can_open_bomb_grotto for the age going in) child needed Bombs of its own
+    "Hyrule Field": { "HF South Gossip Stone Grotto": "at('Hyrule Field', is_adult and can_open_bomb_grotto)" },
   };
   // ways between regions that need something more (added to OOTRR's rule with "and")
   const EXIT_AND = {
