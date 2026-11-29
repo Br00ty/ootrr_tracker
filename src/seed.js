@@ -663,6 +663,9 @@ const Seed = (() => {
     // the user, 2026-11-29: King Zora's thank-you gift is adult only (OOTRR: the 'King Zora Thawed' event alone, which
     // adult sets with Blue Fire, so a child could collect it afterwards)
     "ZD King Zora Thawed": "is_adult",
+    // the user, 2026-11-29: the windmill's Piece of Heart can't be had as child (OOTRR: the 'Dampes Windmill Access'
+    // event, set by adult through Dampe's grave, lets either age take it; main also lets child use the Boomerang)
+    "Kak Windmill Freestanding PoH": "is_adult",
     // confirmed by the user 2026-11-21: Anju hands over the Pocket Cucco to adult Link only (OOTRR: 'Cojiro Access')
     "Kak Anju Trade Pocket Cucco": "is_adult",
     // confirmed by the user 2026-11-21: both Lost Woods trades are adult only (OOTRR: 'Odd Mushroom Access' and
