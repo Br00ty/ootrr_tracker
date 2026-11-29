@@ -654,6 +654,9 @@ const Seed = (() => {
   // checks only one age can collect, though OOTRR's rule is an event either age could use once it happened
   const AGE_ONLY = {
     "GC Rolling Goron as Adult": "is_adult",
+    // the user, 2026-11-29: King Zora's thank-you gift is adult only (OOTRR: the 'King Zora Thawed' event alone, which
+    // adult sets with Blue Fire, so a child could collect it afterwards)
+    "ZD King Zora Thawed": "is_adult",
     // confirmed by the user 2026-11-21: Anju hands over the Pocket Cucco to adult Link only (OOTRR: 'Cojiro Access')
     "Kak Anju Trade Pocket Cucco": "is_adult",
     // confirmed by the user 2026-11-21: both Lost Woods trades are adult only (OOTRR: 'Odd Mushroom Access' and
