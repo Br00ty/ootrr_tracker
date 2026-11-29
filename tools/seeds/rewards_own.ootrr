@@ -1,7 +1,7 @@
 {
   "format": "ootrr-seed",
   "version": 1,
-  "generator": "ootrr-core 0.9.0-nightly.20261128.29",
+  "generator": "ootrr-core 0.9.0-nightly.20261129.30",
   "seed": "7",
   "settings": "OOTRR1-DAAQIGYBAYTACAJHAEATGAIBHIAQCSQBAJHACATJAEAIOAIBABZ5W",
   "game": "oot-remake:4d51612e6228acca",
@@ -80,7 +80,7 @@
     "Forest Temple Red Poe Chest": "Compass (Forest Temple)",
     "Forest Temple Well Chest": "Small Key (Forest Temple)",
     "GC Darunias Joy": "Rupees (20)",
-    "GC Maze Center Chest": "Hover Boots",
+    "GC Maze Center Chest": "Rupees (20)",
     "GC Maze Left Chest": "Light Arrows",
     "GC Maze Right Chest": "Business Scrub Seed",
     "GC Maze Silver Chest": "Rupees (50)",
@@ -186,7 +186,7 @@
     "LLR Freestanding PoH": "Business Scrub Seed",
     "LLR Talons Chickens": "Bottle",
     "LLR Tower Ledge Chest": "Rupees (5)",
-    "LW Ocarina Memory Game": "Rupees (20)",
+    "LW Ocarina Memory Game": "Hover Boots",
     "LW Skull Kid": "Hylian Shield",
     "LW Target in Woods": "Arrows (10)",
     "Market 5 Big Poes": "Nayrus Love",
@@ -518,5 +518,5 @@
       "price": 140
     }
   },
-  "checksum": "3397f06332ffab918ad951f42d1f6ea188207669ebdbce3df41aed1259bdd87b"
+  "checksum": "9fab1dd1eba82c4c92b1f88aff69e99d1c8025cab620245b8ecc0a00864bf3e0"
 }

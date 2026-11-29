@@ -10,7 +10,6 @@
   "shuffle_ganon_bosskey": "lacs_medallions",
   "lacs_medallions": 4,
   "shuffle_gerudo_card": false,
-  "shuffle_shops": "deals_4",
-  "shuffle_trade_checks": true
+  "shuffle_shops": "deals_4"
  }
 }

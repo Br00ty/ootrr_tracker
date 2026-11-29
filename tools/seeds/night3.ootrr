@@ -1,9 +1,9 @@
 {
   "format": "ootrr-seed",
   "version": 1,
-  "generator": "ootrr-core 0.9.0-nightly.20261128.29",
+  "generator": "ootrr-core 0.9.0-nightly.20261129.30",
   "seed": "7",
-  "settings": "OOTRR1-A4AQCJQBAETQCAJOAEATGAIBGUAQCOQBANHACATJAEAIOAIBACVQCAIBL33Q",
+  "settings": "OOTRR1-A4AQCJQBAETQCAJOAEATGAIBHIAQGTQBAJUQCAEHAEAQBKYBAEA75GA",
   "game": "oot-remake:4d51612e6228acca",
   "placements": {
     "Bottom of the Well Back Left Bombable Chest": "Piece of Heart",
@@ -569,5 +569,5 @@
       "pool": "Arrows (30)"
     }
   },
-  "checksum": "2f3609f5fa2e997830a2a391d10be210828a6af269f2062f4a8155e439457cdf"
+  "checksum": "a75099798a5d01ff71bf3e94c6887dd737484ce9b5a6769a36541837e4d3b10a"
 }

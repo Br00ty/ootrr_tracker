@@ -1,7 +1,7 @@
 {
   "format": "ootrr-seed",
   "version": 1,
-  "generator": "ootrr-core 0.9.0-nightly.20261128.29",
+  "generator": "ootrr-core 0.9.0-nightly.20261129.30",
   "seed": "7",
   "settings": "OOTRR1-EYAQCJYBAEZQCAKOAEBGSAIAQ4AQCAFTPI",
   "game": "oot-remake:4d51612e6228acca",
@@ -86,7 +86,7 @@
     "GC Rolling Goron as Adult": "Heart Container",
     "GC Rolling Goron as Child": "Farores Wind",
     "GF Chest": "Rupees (50)",
-    "GF HBA 1000 Points": "Deku Shield",
+    "GF HBA 1000 Points": "Piece of Heart",
     "GF HBA 1500 Points": "Rupees (50)",
     "GF Hideout Hole Chest": "Rupees (20)",
     "GV Chest": "Business Scrub Seed",
@@ -183,7 +183,7 @@
     "LLR Freestanding PoH": "Rupees (20)",
     "LLR Talons Chickens": "Piece of Heart",
     "LLR Tower Ledge Chest": "Magic Meter",
-    "LW Ocarina Memory Game": "Piece of Heart",
+    "LW Ocarina Memory Game": "Deku Shield",
     "LW Skull Kid": "Deku Stick Capacity",
     "LW Target in Woods": "Nayrus Love",
     "Market 5 Big Poes": "Piece of Heart",
@@ -251,5 +251,5 @@
     "ZR Near Open Grotto Freestanding PoH": "Piece of Heart",
     "ZR Open Grotto Chest": "Progressive Hookshot"
   },
-  "checksum": "62690f54b36b7fe354686ca1028c216f952d130679efcbeb5cad2cffe1d6194a"
+  "checksum": "a40d4c9dbc4e8808a5a29b0a40f7d87e7254c9af6194ee558ba6473884f85687"
 }

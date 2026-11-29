@@ -85,6 +85,9 @@ const Seed = (() => {
       const num = Number(r.varint()), len = Number(r.varint());
       const p = new Rd(r.take(len));
       const s = byNum.get(num);
+      // 53 "Adult trade quest checks" (each hand in gave one extra item, the trade items stayed in their chain) was
+      // folded into 171 in nightly .30 (open_world/trade_shuffle.rs merge_old); older seeds keep what it said
+      if (!s && num === 53) { vals.shuffle_trade_checks = p.take(1)[0] === 1; continue; }
       if (!s) { warn.push(RETIRED[num] ? `retired:${RETIRED[num]}` : `unknown setting number ${num} ignored`); continue; }
       let v;
       switch (s.kind) {
@@ -122,6 +125,9 @@ const Seed = (() => {
   // settings/list.rs RETIRED: settings OOTRR has removed, which older seeds still carry (0.6.2)
   const RETIRED = { 127: "Zora's Domain ambush", 128: "Bean Seller's sales pitch", 106: "Short item get text", 130: "Special encounters", 55: "Remake chests", 59: "Shop prices", 60: "Shop price max", 61: "Shop price min", 62: "Shop deal items", 63: "Shop deal gear", 92: "Remake only pots" };
   // one plain note for the retired settings a seed carries, in place of a line each
+  // "Shuffle adult trade items" (171) is on: with the NPC rewards shuffled, and (strings before nightly .30) with
+  // the old trade checks (53) on too. A string from .30 on can't say 53, so only an older one turning it off counts.
+  function tradeShuffle(v) { return !!v && v.shuffle_rewards === "supported" && v.adult_trade_shuffle === true && v.shuffle_trade_checks !== false; }
   function retiredNote(warn, generator) {
     const old = warn.filter((w) => w.startsWith("retired:")).map((w) => w.slice(8));
     if (!old.length) return warn;
@@ -202,8 +208,8 @@ const Seed = (() => {
     // 0.8.3 nightly (20261122.3) open_world/trade.rs LOGIC: the adult trade items never spoil or revert, always
     out.push(["disable_trade_revert", "true"]);
     // 20261124.7 open_world/trade_shuffle.rs LOGIC: the adult trade items are their own items, found anywhere
-    // (flow_extra.rs: needs the rewards and the trade checks shuffled)
-    if (rewards && v.shuffle_trade_checks === true && v.adult_trade_shuffle === true) out.push(["adult_trade_shuffle", "true"]);
+    // (flow_extra.rs: needs the rewards; before nightly .30 also the old trade checks, 53, which it then replaced)
+    if (tradeShuffle(v)) out.push(["adult_trade_shuffle", "true"]);
     if (pre5) return out;
     // 20261123.5 qol.rs Qol::logic: night Skulltulas wait for Sun's Song, the free scarecrow, no tower escape
     if (v.night_skulls_suns_song === true) out.push(["night_skulls_suns_song", "true"]);
@@ -854,6 +860,6 @@ const Seed = (() => {
     }
     return out.length ? out : null;
   }
-  return { enabled, poolOf, hintsFromGame, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, applyEntrances, withFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9 };
+  return { enabled, poolOf, hintsFromGame, tradeShuffle, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, applyEntrances, withFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9 };
 })();
 if (typeof module !== "undefined") module.exports = Seed;

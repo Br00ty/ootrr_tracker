@@ -1,7 +1,7 @@
 {
   "format": "ootrr-seed",
   "version": 1,
-  "generator": "ootrr-core 0.9.0-nightly.20261128.29",
+  "generator": "ootrr-core 0.9.0-nightly.20261129.30",
   "seed": "7",
   "settings": "OOTRR1-AMAQABYBAIPACAJGAEASOAIBGMAQCTQBAJUQCADNAEAYMAIBACDQCAIAFATA",
   "game": "oot-remake:4d51612e6228acca",
@@ -80,7 +80,7 @@
     "GC Darunias Joy": "Piece of Heart",
     "GC Maze Center Chest": "Rutos Letter",
     "GC Maze Left Chest": "Bottle",
-    "GC Maze Right Chest": "Progressive Scale",
+    "GC Maze Right Chest": "Rupees (20)",
     "GC Maze Silver Chest": "Zora Tunic",
     "GC Pot Freestanding PoH": "Business Scrub Seed",
     "GC Rolling Goron as Adult": "Rupees (20)",
@@ -129,7 +129,7 @@
     "Gerudo Training Ground Near Scarecrow Chest": "Rupees (20)",
     "Gerudo Training Ground Stalfos Chest": "Slingshot",
     "Gerudo Training Ground Underwater Silver Rupee Chest": "Small Key (Gerudo Training Ground)",
-    "Graveyard Dampe Gravedigging Tour": "Rupees (20)",
+    "Graveyard Dampe Gravedigging Tour": "Progressive Scale",
     "Graveyard Dampe Race Freestanding PoH": "Business Scrub Seed",
     "Graveyard Dampe Race Hookshot Chest": "Deku Shield",
     "Graveyard Freestanding PoH": "Rupees (50)",
@@ -183,13 +183,13 @@
     "LLR Freestanding PoH": "Hover Boots",
     "LLR Talons Chickens": "Piece of Heart",
     "LLR Tower Ledge Chest": "Rupees (20)",
-    "LW Ocarina Memory Game": "Rupees (20)",
+    "LW Ocarina Memory Game": "Bomb Bag",
     "LW Skull Kid": "Business Scrub Seed",
     "LW Target in Woods": "Heart Container",
     "Market 5 Big Poes": "Heart Container",
     "Market Bombchu Bowling Bombchus": "Rupees (50)",
     "Market Bombchu Bowling First Prize": "Rupees (5)",
-    "Market Bombchu Bowling Second Prize": "Bomb Bag",
+    "Market Bombchu Bowling Second Prize": "Rupees (20)",
     "Market Lost Dog": "Rupees (50)",
     "Market Shooting Gallery Reward": "Bombs (5)",
     "OGC Great Fairy Reward": "Rupees (20)",
@@ -251,5 +251,5 @@
     "ZR Near Open Grotto Freestanding PoH": "Rupees (5)",
     "ZR Open Grotto Chest": "Rupees (5)"
   },
-  "checksum": "5d8bc59c6365ebd24d447ade1871f6b4954214bc27513ffcb1cad17fa1fbeb8b"
+  "checksum": "468a000c64dee0e92f6141f58ac878c9c3cca4013aa814a369bcb0d92230c6a3"
 }
