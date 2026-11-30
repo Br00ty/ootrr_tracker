@@ -6362,14 +6362,23 @@ function apUuid() {
   try { let u = localStorage.getItem("ootrr-ap-uuid"); if (!u) { u = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)); localStorage.setItem("ootrr-ap-uuid", u); } return u; }
   catch (e) { return "ootrr-tracker"; }
 }
-// "archipelago.gg:38281" → wss:// (an https page can't open ws:// rooms, except on this PC)
+// "archipelago.gg:38281" → wss://. A room hosted by the player (MultiServer) is plain ws://: on this PC it works
+// from the https site too; on another computer of the network only in the desktop app (a bug report, 2026-11-30: a
+// local room didn't connect). MultiServer's window says "0.0.0.0:<port>" (all of this PC's addresses): that's this PC.
+const apHostOf = (addr) => addr.replace(/^wss?:\/\//i, "").replace(/\/.*$/, "").replace(/:\d+$/, "").replace(/^\[|\]$/g, "").toLowerCase();
+const apIsLocal = (host) => /^(localhost|127(\.\d+){3}|::1|0\.0\.0\.0|::)$/.test(host);
+const apIsLan = (host) => /^(10(\.\d+){3}|192\.168(\.\d+){2}|172\.(1[6-9]|2\d|3[01])(\.\d+){2}|169\.254(\.\d+){2}|[a-z0-9-]+|[a-z0-9.-]+\.(local|lan|home|internal))$/.test(host);
 function apUrls(addr) {
   addr = addr.trim().replace(/\/+$/, "");
-  if (/^wss?:\/\//i.test(addr)) return [addr];
-  if (!/:\d+$/.test(addr)) addr += ":38281";
-  const local = /^(localhost|127\.0\.0\.1|\[::1\])(:|$)/i.test(addr);
-  // a room on this PC is usually plain ws://; archipelago.gg and other hosts use wss://
-  return local ? [`ws://${addr}`, `wss://${addr}`] : location.protocol !== "https:" ? [`wss://${addr}`, `ws://${addr}`] : [`wss://${addr}`];
+  const scheme = /^(wss?):\/\//i.exec(addr);
+  let rest = addr.replace(/^wss?:\/\//i, "");
+  if (!/:\d+$/.test(rest)) rest += ":38281";
+  // 0.0.0.0 / [::] are where MultiServer listens, not addresses to connect to: this PC
+  rest = rest.replace(/^(0\.0\.0\.0|\[::\]|::)(?=:)/, "127.0.0.1");
+  if (scheme) return [`${scheme[1].toLowerCase()}://${rest}`];
+  const host = apHostOf(rest);
+  if (apIsLocal(host) || apIsLan(host)) return [`ws://${rest}`, `wss://${rest}`];
+  return location.protocol !== "https:" ? [`wss://${rest}`, `ws://${rest}`] : [`wss://${rest}`];
 }
 function apStop() {
   AP.want = false; clearTimeout(AP.timer);
@@ -6391,12 +6400,22 @@ function apConnect() {
   const ids = S.seed && S.seed.ap && S.seed.ap.ids;
   AP.ids = ids ? new Map(Object.entries(ids).map(([n, id]) => [+id, n])) : null;
   const urls = apUrls(room.addr);
-  let i = 0;
+  let i = 0, blocked = false;
   const next = () => {
     if (!AP.want) return;
-    if (i >= urls.length) { AP.state = "err"; AP.why = `Couldn't reach the room at ${room.addr}. Check the address and port (they change when a room is reopened); trying again shortly.`; apPaint(); apRetry(); return; }
+    if (i >= urls.length) {
+      const host = apHostOf(room.addr);
+      AP.state = "err";
+      AP.why = blocked && !window.OOTRR_APP
+        ? `The website can't open a plain ws:// connection to another computer (${room.addr}): browsers only allow that to this PC. Use the desktop app, or open the tracker on the PC that hosts the room and use localhost:<port>.`
+        : apIsLocal(host) || apIsLan(host)
+        ? `Couldn't reach the room at ${room.addr}. Is the Archipelago server running? Its window shows the port ("Hosting game at …:<port>"); on the PC that hosts it, use localhost:<port>. Trying again shortly.`
+        : `Couldn't reach the room at ${room.addr}. Check the address and port (they change when a room is reopened); trying again shortly.`;
+      apPaint(); apRetry(); return;
+    }
     let ws, opened = false;
-    try { ws = new WebSocket(urls[i++]); } catch (e) { next(); return; }
+    // an https page may refuse ws:// to another computer outright (mixed content)
+    try { ws = new WebSocket(urls[i++]); } catch (e) { blocked = true; next(); return; }
     AP.ws = ws; AP.state = "connecting"; apPaint();
     // a wss:// try at a plain ws:// room can hang in the TLS handshake: give each try a few seconds
     const slow = setTimeout(() => { if (!opened) try { ws.close(); } catch (e) {} }, 6000);
