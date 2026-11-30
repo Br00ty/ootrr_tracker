@@ -95,10 +95,16 @@ h2{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--dim);
 .aphline{display:block;font-size:11px;color:#d9b3ff;margin-top:1px}
 .pin.aphint{box-shadow:0 0 0 3px #c77dff,0 0 10px 2px #c77dffaa}
 .pill.aph{background:#c77dff}
+/* the Tracker Settings menu under its button */
+.menuwrap{position:relative;display:inline-flex}
+.menu{position:absolute;right:0;top:calc(100% + 6px);z-index:60;display:flex;flex-direction:column;gap:6px;min-width:170px;padding:8px;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px #0008}
+.menu[hidden]{display:none}
+.menu .btn{text-align:left;white-space:nowrap}
 .pill{min-width:20px;padding:0 5px;border-radius:9px;font-size:11px;font-weight:700;text-align:center;color:#111}
 .pill.g{background:var(--green)}.pill.y{background:var(--yellow)}.pill.r{background:var(--red);color:#fff}
 /* checks */
-.ckhead{display:flex;align-items:center;gap:10px;padding:12px 16px 4px}
+.ckhead{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:12px 16px 4px}
+.ckhead h3{white-space:nowrap}
 .ckhead h3{margin:0;font-size:16px}
 .chips{display:flex;gap:6px;flex-wrap:wrap;padding:6px 16px 8px}
 .chip{border:1px solid var(--line);border-radius:12px;padding:2px 9px;cursor:pointer;background:var(--panel);font-size:12px;color:var(--dim)}
@@ -263,7 +269,7 @@ body.drag::after{content:"Drop a .ootrr seed, a save folder or progress.sav";pos
 </head>
 <body>
 <header>
-  <h1>OOTRR TRACKER <span style="color:var(--gold)" title="Follows OOTRR 0.9.0-nightly.20261129.30">NIGHTLY</span><small>OoT Remake randomizer · OOTRR 0.9.0-nightly.20261128.27</small></h1>
+  <h1>OOTRR TRACKER <span style="color:var(--gold)" title="Follows OOTRR 0.9.0-nightly.20261129.30">NIGHTLY</span><small>OoT Remake randomizer · OOTRR 0.9.0-nightly.20261129.30</small></h1>
   <div class="stats" id="stats"></div>
   <div class="mode" id="modeBox" title="Switch between the list of locations and the game's maps"></div>
   <div class="spacer"></div>
@@ -272,14 +278,19 @@ body.drag::after{content:"Drop a .ootrr seed, a save folder or progress.sav";pos
   <input type="file" id="seedFile" accept=".ootrr,.apootrr,.json" hidden>
   <div class="seedbox" id="seedBox"></div>
   <button class="btn" id="castBtn" title="Open a clean item tracker in its own window, for streaming (for example as an OBS window capture)">Broadcast view</button>
-  <button class="btn" id="iconBtn" title="Item pictures from OOTRR's icon cache, and the game's maps for the Map Tracker">Icons &amp; Maps</button>
   <input type="file" id="iconFile" webkitdirectory directory multiple hidden>
   <button class="btn" id="setBtn">Settings</button>
-  <button class="btn" id="focusBtn" title="Show only the location lists (Location Tracker) or only the map with its pins (Map Tracker). Items, auto-tracking and the logic keep running.">Hide all but Locations</button>
   <button class="btn" id="logicBtn" title="Show or hide the logic (region and rule) under every check">Show logic</button>
   <button class="btn" id="resetBtn" title="Clear items and checked locations">Reset progress</button>
-  <a class="btn" id="bugBtn" href="https://github.com/Br00ty/ootrr_tracker/issues/new?template=bug_report.yml" target="_blank" rel="noopener" title="Found something wrong? Open a bug report on GitHub (needs a GitHub account)">Report a bug</a>
-  <button class="btn" id="aboutBtn" title="What this tracker is, which randomizer it's for, and how it was made">About</button>
+  <!-- the user, 2026-11-30: the top bar was crowded, so these three share one menu -->
+  <span class="menuwrap">
+    <button class="btn" id="trkBtn" title="Icons & Maps, Report a bug, About">Tracker Settings</button>
+    <div class="menu" id="trkMenu" hidden>
+    <button class="btn" id="iconBtn" title="Item pictures from OOTRR's icon cache, and the game's maps for the Map Tracker">Icons &amp; Maps</button>
+    <a class="btn" id="bugBtn" href="https://github.com/Br00ty/ootrr_tracker/issues/new?template=bug_report.yml" target="_blank" rel="noopener" title="Found something wrong? Open a bug report on GitHub (needs a GitHub account)">Report a bug</a>
+    <button class="btn" id="aboutBtn" title="What this tracker is, which randomizer it's for, and how it was made">About</button>
+    </div>
+  </span>
 </header>
 <div class="banner" id="banner" hidden></div>
 <main>
@@ -748,8 +759,8 @@ function render() {
   noteFound();
   renderBroadcast();
   $("main").classList.toggle("focus", !!S.focus);
-  const fb = $("#focusBtn"); fb.classList.toggle("on", !!S.focus);
-  fb.textContent = S.focus ? "Show everything" : S.view === "map" ? "Hide all but Map" : "Hide all but Locations";
+  // with a seed its settings are fixed (the seed's name in the top bar still shows them)
+  $("#setBtn").hidden = !!S.seed;
   const lb = $("#logicBtn"); lb.classList.toggle("on", !!S.showLogic); lb.textContent = S.showLogic ? "Hide logic" : "Show logic";
   save();
 }
@@ -2038,7 +2049,8 @@ function renderMap() {
       onclick: () => { S.showLink = S.showLink === false; render(); } }, S.showLink === false ? "Show Link" : "Link shown") : null,
     DEV && m.key && PIN_AREAS.has(area) ? h("button", { class: "btn", style: S.pinEdit ? "border-color:var(--gold);color:var(--gold)" : "", title: "Move pins that are in the wrong spot, and place checks that have none",
       onclick: () => { S.pinEdit = !S.pinEdit; pinPlace = null; pinOpen = null; render(); } }, S.pinEdit ? "Done editing" : "Edit pins") : null,
-    h("button", { class: "btn", onclick: () => { iconMsg = ""; mapMsg = ""; iconView = "main"; openIcons(); } }, nMaps() ? "Maps" : "Load maps"));
+    focusButton(),
+    nMaps() ? null : h("button", { class: "btn", onclick: () => { iconMsg = ""; mapMsg = ""; iconView = "main"; openIcons(); } }, "Load maps"));
   // on a child or adult map, only the checks that age can get (dungeon maps have no age)
   const shown = (age ? [...list, ...copies, ...songs].filter((c) => { const a = ageOf(c.n); return !a || a === age[1].toLowerCase(); }) : [...list, ...copies, ...songs]);
   // Edit pins: the doors on this map are pins to move or place like any check
@@ -2666,6 +2678,7 @@ function checksPanel(area, again) {
         : h("span", { class: "seg", title: "Which age's logic the colours show: in logic only for the other age shows as out of logic" },
           [["child", "Child"], ["adult", "Adult"]].map(([v, l]) => h("button", { class: v === S.mapAge ? "on" : "", onclick: () => { S.mapAge = v; render(); } }, l))),
       h("span", { style: "color:var(--dim)" }, `${t.done}/${list.length} done`),
+      S.view === "map" ? null : focusButton("margin-left:auto"),
       h("span", { class: "spacer" }), list.some((c) => c.st === "g") ? h("button", { class: "btn", onclick: () => { list.filter((c) => c.st === "g").forEach((c) => (S.done[c.n] = 1)); render(); } }, "Mark all in-logic done") : null),
     h("div", { class: "chips" }, chip("g", `In logic (${t.g})`), chip("y", `Out of logic (${t.y})`), chip("r", `Inaccessible (${t.r})`), chip("done", `Done (${t.done})`)),
     vis.length ? vis.map((c) => ckRow(c, again)) : h("div", { class: "empty" }, list.length ? "Nothing to show with these filters." : "No tracked checks here."),
@@ -2862,7 +2875,14 @@ $("#aboutBtn").onclick = () => {
     h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "Close"))));
   $("#dlg").showModal();
 };
-$("#focusBtn").onclick = () => { S.focus = !S.focus; render(); };
+// "Hide all but Map / Locations": in the map bar (Map Tracker) and the area header (Location Tracker)
+function focusButton(style) {
+  return h("button", { class: `btn ${S.focus ? "on" : ""}`, style: style || "", title: "Show only the location lists (Location Tracker) or only the map with its pins (Map Tracker). Items, auto-tracking and the logic keep running.",
+    onclick: () => { S.focus = !S.focus; render(); } }, S.focus ? "Show everything" : S.view === "map" ? "Hide all but Map" : "Hide all but Locations");
+}
+$("#trkBtn").onclick = (e) => { e.stopPropagation(); $("#trkMenu").hidden = !$("#trkMenu").hidden; };
+// a choice in the menu, or a click anywhere else, closes it
+document.addEventListener("click", (e) => { const m = $("#trkMenu"); if (!m.hidden && (!m.contains(e.target) || e.target.closest(".btn"))) m.hidden = true; });
 $("#logicBtn").onclick = () => { S.showLogic = !S.showLogic; render(); };
 $("#resetBtn").onclick = (e) => {
   const b = e.currentTarget;
