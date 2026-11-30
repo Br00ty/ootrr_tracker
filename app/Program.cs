@@ -83,7 +83,10 @@ namespace OotrrTracker
             }
             try
             {
-                CoreWebView2Environment env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Program.Data, "WebView2"));
+                // The page is served as https://tracker.ootrr, and an Archipelago room hosted on the player's own
+                // network is plain ws:// (MultiServer has no TLS): let the page open it (a bug report, 2026-11-30).
+                CoreWebView2Environment env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Program.Data, "WebView2"),
+                    new CoreWebView2EnvironmentOptions("--allow-running-insecure-content"));
                 await view.EnsureCoreWebView2Async(env);
             }
             catch (WebView2RuntimeNotFoundException)
