@@ -107,3 +107,5 @@ After editing anything in `src/`, run `python tools/assemble.py`.
 ## License
 
 GPL-3.0-or-later, like OOTRR, which this tracker ports and embeds. See `LICENSE` and `NOTICE`. No game files are included.
+
+The title font is [The Wild Breath of Zelda](https://www.fontspace.com/chequered-ink/the-wild-breath-of-zelda) by Chequered Ink, free to use for anything.
