@@ -586,6 +586,89 @@ public static class OotrrLive
         if (body != null && body.Length > 0) stream.Write(body, 0, body.Length);
     }
 
+    // ---------- Archipelago rooms on the player's network ----------
+    // The tracker page is https (the website, and the app's https://tracker.ootrr), and a room that Archipelago's
+    // MultiServer hosts on another PC is plain ws://, which an https page may not open. It may open ws:// to this
+    // PC, so the page connects here (/ap?to=host:port) and this passes the bytes on, both ways, unchanged. Only to
+    // an address on the player's own network, and only for the tracker's own pages. (The app used a browser flag
+    // for this, which got it flagged by Windows Defender, 2026-11-30.)
+    static bool PrivateAddress(IPAddress a)
+    {
+        if (IPAddress.IsLoopback(a)) return true;
+        if (a.IsIPv4MappedToIPv6) a = a.MapToIPv4();
+        byte[] b = a.GetAddressBytes();
+        if (b.Length == 4) return b[0] == 10 || (b[0] == 172 && b[1] >= 16 && b[1] <= 31) || (b[0] == 192 && b[1] == 168) || (b[0] == 169 && b[1] == 254);
+        return (b[0] & 0xfe) == 0xfc || (b[0] == 0xfe && (b[1] & 0xc0) == 0x80);
+    }
+    static bool TrackerOrigin(string origin)
+    {
+        if (origin == null) return false;
+        origin = origin.Trim().ToLowerInvariant();
+        return origin == "https://tracker.ootrr" || origin == "https://br00ty.github.io"
+            || origin == "http://localhost" || origin.StartsWith("http://localhost:") || origin == "http://127.0.0.1" || origin.StartsWith("http://127.0.0.1:");
+    }
+    static string HeaderOf(string request, string name)
+    {
+        foreach (string line in request.Split(new string[] { "\r\n" }, StringSplitOptions.None))
+        {
+            int i = line.IndexOf(':');
+            if (i > 0 && string.Equals(line.Substring(0, i).Trim(), name, StringComparison.OrdinalIgnoreCase)) return line.Substring(i + 1).Trim();
+        }
+        return null;
+    }
+    static void Pipe(Stream from, Stream to)
+    {
+        byte[] b = new byte[65536];
+        try { int n; while ((n = from.Read(b, 0, b.Length)) > 0) to.Write(b, 0, n); } catch { }
+    }
+    static void Relay(TcpClient client, NetworkStream stream, string request, byte[] buffer, int length, string query)
+    {
+        string to = null;
+        foreach (string kv in query.Split('&')) if (kv.StartsWith("to=")) to = Uri.UnescapeDataString(kv.Substring(3));
+        int colon = to == null ? -1 : to.LastIndexOf(':');
+        int port = 0;
+        if (colon <= 0 || !int.TryParse(to.Substring(colon + 1), out port) || port < 1 || port > 65535) { Respond(stream, "400 Bad Request", null, null, null); return; }
+        string host = to.Substring(0, colon).Trim('[', ']');
+        if (!TrackerOrigin(HeaderOf(request, "Origin")) || !string.Equals(HeaderOf(request, "Upgrade"), "websocket", StringComparison.OrdinalIgnoreCase)) { Respond(stream, "403 Forbidden", null, null, null); return; }
+        IPAddress target = null;
+        try
+        {
+            IPAddress ip;
+            IPAddress[] all = IPAddress.TryParse(host, out ip) ? new IPAddress[] { ip } : Dns.GetHostAddresses(host);
+            foreach (IPAddress a in all) if (PrivateAddress(a) && (target == null || a.AddressFamily == AddressFamily.InterNetwork)) target = a;
+        }
+        catch { }
+        if (target == null) { Respond(stream, "403 Forbidden", null, null, null); return; }
+        TcpClient room = new TcpClient(target.AddressFamily);
+        try { room.Connect(target, port); }
+        catch { room.Close(); Respond(stream, "502 Bad Gateway", null, null, null); return; }
+        using (room)
+        {
+            // the page's handshake, asked of the room at its own path and Host
+            int end = request.IndexOf("\r\n\r\n") + 4;
+            string[] lines = request.Substring(0, end).Split(new string[] { "\r\n" }, StringSplitOptions.None);
+            StringBuilder head = new StringBuilder("GET / HTTP/1.1\r\n");
+            for (int i = 1; i < lines.Length; i++)
+            {
+                if (lines[i].Length == 0) continue;
+                if (lines[i].StartsWith("Host:", StringComparison.OrdinalIgnoreCase)) head.Append("Host: ").Append(to).Append("\r\n");
+                else head.Append(lines[i]).Append("\r\n");
+            }
+            head.Append("\r\n");
+            NetworkStream roomStream = room.GetStream();
+            byte[] h = Encoding.ASCII.GetBytes(head.ToString());
+            roomStream.Write(h, 0, h.Length);
+            if (length > end) roomStream.Write(buffer, end, length - end);
+            client.ReceiveTimeout = 0; client.SendTimeout = 0;
+            Thread up = new Thread(delegate () { Pipe(stream, roomStream); try { room.Client.Shutdown(SocketShutdown.Send); } catch { } });
+            up.IsBackground = true;
+            up.Start();
+            Pipe(roomStream, stream);
+            try { client.Client.Shutdown(SocketShutdown.Send); } catch { }
+            up.Join(2000);
+        }
+    }
+
     static void Handle(TcpClient client)
     {
         using (client)
@@ -607,6 +690,7 @@ public static class OotrrLive
             string method = first[0], path = first[1].Split('?')[0];
             if (method == "OPTIONS") { Respond(stream, "204 No Content", null, null, null); return; }
             if (method != "GET") { Respond(stream, "405 Method Not Allowed", null, null, null); return; }
+            if (path == "/ap") { int q = first[1].IndexOf('?'); Relay(client, stream, request, buffer, length, q < 0 ? "" : first[1].Substring(q + 1)); return; }
             if (path == "/state")
             {
                 lock (typeof(OotrrLive))
@@ -649,7 +733,7 @@ public static class OotrrLive
                 if (data == null) Respond(stream, "404 Not Found", null, null, null);
                 else Respond(stream, "200 OK", "application/octet-stream", data, null);
             }
-            else if (path == "/") Respond(stream, "200 OK", "text/plain; charset=utf-8", Encoding.UTF8.GetBytes("OOTRR Tracker live helper is running. The tracker page reads /state, /save and /modseed."), null);
+            else if (path == "/") Respond(stream, "200 OK", "text/plain; charset=utf-8", Encoding.UTF8.GetBytes("OOTRR Tracker live helper is running. The tracker page reads /state, /save and /modseed, and joins Archipelago rooms on your network through /ap."), null);
             else Respond(stream, "404 Not Found", null, null, null);
         }
     }

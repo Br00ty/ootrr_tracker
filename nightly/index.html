@@ -6460,6 +6460,9 @@ function apUrls(addr) {
   rest = rest.replace(/^(0\.0\.0\.0|\[::\]|::)(?=:)/, "127.0.0.1");
   if (scheme) return [`${scheme[1].toLowerCase()}://${rest}`];
   const host = apHostOf(rest);
+  // a room on another PC of the player's network is plain ws://, which this https page may not open: the helper
+  // on this PC (built into the app; the Longshot helper on the website) passes it on, through ws:// to this PC
+  if (apIsLan(host) && !apIsLocal(host) && location.protocol === "https:") return [`ws://127.0.0.1:47811/ap?to=${encodeURIComponent(rest)}`, `wss://${rest}`];
   if (apIsLocal(host) || apIsLan(host)) return [`ws://${rest}`, `wss://${rest}`];
   return location.protocol !== "https:" ? [`wss://${rest}`, `ws://${rest}`] : [`wss://${rest}`];
 }
@@ -6491,6 +6494,8 @@ function apConnect() {
       AP.state = "err";
       AP.why = blocked
         ? `The tracker can't open a plain ws:// connection to another computer (${room.addr}): it's only allowed to this PC. Open the tracker on the PC that hosts the room and use localhost:<port>.`
+        : apIsLan(host) && !apIsLocal(host) && location.protocol === "https:" && !window.OOTRR_APP && !LIVE.on
+        ? `A room on another PC (${room.addr}) is plain ws://, which the website can only reach through the Longshot helper: start it (the Longshot button), or use the desktop app. Trying again shortly.`
         : apIsLocal(host) || apIsLan(host)
         ? `Couldn't reach the room at ${room.addr}. Is the Archipelago server running? Its window shows the port ("Hosting game at …:<port>"); on the PC that hosts it, use localhost:<port>. Trying again shortly.`
         : `Couldn't reach the room at ${room.addr}. Check the address and port (they change when a room is reopened); trying again shortly.`;
