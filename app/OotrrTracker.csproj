@@ -43,6 +43,9 @@
     <None Include="..\index.html" Link="web\index.html" CopyToOutputDirectory="PreserveNewest" />
     <!-- the nightly tracker (OOTRR's nightly builds), the same file the website serves at /nightly/ -->
     <None Include="..\nightly\index.html" Link="web\nightly\index.html" CopyToOutputDirectory="PreserveNewest" />
+    <!-- the title font, a file of its own beside each page (built into the page, it got the zip flagged by Defender) -->
+    <None Include="..\fonts\wild-breath.ttf" Link="web\fonts\wild-breath.ttf" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\nightly\fonts\wild-breath.ttf" Link="web\nightly\fonts\wild-breath.ttf" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <Target Name="NeedHelperSource" BeforeTargets="BeforeBuild" Condition="!Exists('obj\gen\OotrrLive.cs')">
