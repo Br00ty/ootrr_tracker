@@ -5922,9 +5922,7 @@ function paintAuto() {
 // and the newest progress.sav's slot and version; /save is that save. Checks come from memory the moment
 // they happen; items and Link's area come from the save whenever the game writes it.
 const LIVE_URL = "http://127.0.0.1:47811";
-const LIVE_SCRIPT = "https://raw.githubusercontent.com/Br00ty/ootrr_tracker/main/tools/live/ootrr-live.ps1";
 // pasted into a PowerShell window (Windows + R can be blocked on some PCs; this works everywhere)
-const LIVE_CMD = `irm ${LIVE_SCRIPT} | iex`;
 const LIVE = { on: false, timer: 0, state: null, err: "", saveSig: "", read: null, busy: false, where: false, whereKey: "" };
 // In the desktop app (app/, which sets window.OOTRR_APP) the helper is built in: live tracking is always on
 // and there's nothing to start. Extra save folders (a portable Longshot) go to the app's helper by message.
@@ -6077,10 +6075,6 @@ function liveStatus() {
         : st && st.ok ? `Connected: reading ${liveGame(st)} live.` : st ? `The helper is running. ${st.why || ""}` : "Waiting for the helper…"),
     LIVE.on && st && st.save && st.save.path ? h("p", { style: "color:var(--faint);font-size:11px;margin-top:0;word-break:break-all" }, "Save: ", st.save.path) : null);
 }
-// a portable Longshot (or saves anywhere else): the helper looks beside the running game by itself, and a
-// folder the player names is passed in OOTRR_SAVES with the start command
-let liveSaveDir = "";
-const liveCmdWith = (dir) => (dir.trim() ? `$env:OOTRR_SAVES='${dir.trim().replace(/'/g, "''")}'; ${LIVE_CMD}` : LIVE_CMD);
 // the Longshot window in the desktop app: no helper to start, just the connection and the save folder
 function openLongshotApp() {
   const st = LIVE.state, noSave = LIVE.on && st && st.ok && !st.save;
@@ -6108,6 +6102,15 @@ function openLongshotApp() {
     h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "Close"))));
   if (!$("#dlg").open) $("#dlg").showModal();
 }
+// <web-only> The website's Longshot window, with the PowerShell command that starts the helper. The app's
+// build (tools/app_sync.py) leaves this out: the app has the helper built in, and a page holding a
+// download-and-run PowerShell command got the app's zip flagged by Windows Defender (2026-11-30).
+const LIVE_SCRIPT = "https://raw.githubusercontent.com/Br00ty/ootrr_tracker/main/tools/live/ootrr-live.ps1";
+const LIVE_CMD = `irm ${LIVE_SCRIPT} | iex`;
+// a portable Longshot (or saves anywhere else): the helper looks beside the running game by itself, and a
+// folder the player names is passed in OOTRR_SAVES with the start command
+let liveSaveDir = "";
+const liveCmdWith = (dir) => (dir.trim() ? `$env:OOTRR_SAVES='${dir.trim().replace(/'/g, "''")}'; ${LIVE_CMD}` : LIVE_CMD);
 function openLongshot() {
   if (APP) return openLongshotApp();
   const status = liveStatus();
@@ -6151,6 +6154,7 @@ function openLongshot() {
     h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "Close"))));
   if (!$("#dlg").open) $("#dlg").showModal();
 }
+// </web-only>
 
 // the other window changed the progress (a tick, an item, a seed): take it, keeping this window's own map
 window.addEventListener("storage", (e) => {

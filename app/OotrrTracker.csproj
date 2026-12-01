@@ -39,17 +39,17 @@
   <ItemGroup>
     <!-- the live helper, copied out of tools/live/ootrr-live.ps1 by tools/app_sync.py -->
     <Compile Include="obj\gen\OotrrLive.cs" />
-    <!-- the tracker page, the same file the website serves -->
-    <None Include="..\index.html" Link="web\index.html" CopyToOutputDirectory="PreserveNewest" />
-    <!-- the nightly tracker (OOTRR's nightly builds), the same file the website serves at /nightly/ -->
-    <None Include="..\nightly\index.html" Link="web\nightly\index.html" CopyToOutputDirectory="PreserveNewest" />
+    <!-- the tracker page: the website's, less its website-only part (tools/app_sync.py writes it) -->
+    <None Include="obj\gen\web\index.html" Link="web\index.html" CopyToOutputDirectory="PreserveNewest" />
+    <!-- the nightly tracker (OOTRR's nightly builds): the page the website serves at /nightly/, less its website-only part -->
+    <None Include="obj\gen\web\nightly\index.html" Link="web\nightly\index.html" CopyToOutputDirectory="PreserveNewest" />
     <!-- the title font, a file of its own beside each page (built into the page, it got the zip flagged by Defender) -->
     <None Include="..\fonts\wild-breath.ttf" Link="web\fonts\wild-breath.ttf" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\nightly\fonts\wild-breath.ttf" Link="web\nightly\fonts\wild-breath.ttf" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
-  <Target Name="NeedHelperSource" BeforeTargets="BeforeBuild" Condition="!Exists('obj\gen\OotrrLive.cs')">
-    <Error Text="obj\gen\OotrrLive.cs is missing: run `python tools/app_sync.py` from the repo root first." />
+  <Target Name="NeedHelperSource" BeforeTargets="BeforeBuild" Condition="!Exists('obj\gen\OotrrLive.cs') Or !Exists('obj\gen\web\index.html')">
+    <Error Text="obj\gen (the helper's C# and the app's pages) is missing: run `python tools/app_sync.py` from the repo root first." />
   </Target>
 
 </Project>
