@@ -2852,7 +2852,7 @@ const REWARDS = [
 // Piece_of_Heart, (n - 3) * 4), so Heart Containers are in it too and it runs to 68 (20 hearts). It was capped at
 // 36, so past 12 hearts it looked full and every boss Heart or Piece of Heart waiting on it ticked at once
 // (2026-11-24: Morpha's Heart ticked at the kill, 54 pieces)
-const COUNTERS = [["Gold Skulltula Token","Skulltula tokens",100],["Piece of Heart","Pieces of Heart",68],["Heart Container","Heart Containers",9],["Big Poes Sold","Big Poes turned in",() => bigPoes()]];
+const COUNTERS = [["Gold Skulltula Token","Skulltula tokens",100],["Piece of Heart","Pieces of Heart",68],["Heart Container","Heart Containers",9],["Big Poes Sold","Big Poes",() => bigPoes()]];
 // the Big Poe target for the Market 5 Big Poes check: the logic's big_poe_count (5 in the remake), 1 with big_poe_one
 function bigPoes() { const v = S.seed ? S.seed.vals : manualVals(); return v && v.big_poe_one === true ? 1 : Math.max(1, +DATA.settings.big_poe_count || 5); }
 const maxOf = (m) => (typeof m === "function" ? m() : m);
