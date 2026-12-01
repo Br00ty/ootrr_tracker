@@ -737,12 +737,14 @@ function compute() {
     if (L) { c.L = L; c.T = T; }
     // the user, 2026-11-29: the Location Tracker, the area counts and the totals follow the chosen age too (the
     // Child / Adult switch, shared with the maps). Dungeons have no age: either age counts there.
+    // the totals at the top count either age (the user, 2026-11-30); everything else follows the age switch
+    const stAll = st;
     if (L && st !== "done" && !DUNGEON_AREAS.includes(a)) st = ageSt({ st, L, T }, mapAgeOf(mapAreaOf(a)) === "adult" ? 1 : 0);
     // dungeon entrance shuffle: a dungeon whose door you haven't been through shows as inaccessible, every one of them
     // alike, so the list can't give away which dungeon an opened door leads to (the user's call, 2026-11-26). The same
     // as the map's door marker: it shows once Link has been inside, or you click "door: ?"
-    if (st !== "done" && unseenDungeon(a) && !doneIn.has(areaName(a))) { dest.set(n, { ...c, st: "r", unseen: true, fromSave: false, child: "", adult: "" }); continue; }
-    dest.set(n, { ...c, st, fromSave: !!S.auto.done[n] && !S.ignore[n] && !S.done[n], child: L && L[0] ? "ok" : T && T[0] ? "ol" : "", adult: L && L[1] ? "ok" : T && T[1] ? "ol" : "" });
+    if (st !== "done" && unseenDungeon(a) && !doneIn.has(areaName(a))) { dest.set(n, { ...c, st: "r", stAll: "r", unseen: true, fromSave: false, child: "", adult: "" }); continue; }
+    dest.set(n, { ...c, st, stAll, fromSave: !!S.auto.done[n] && !S.ignore[n] && !S.done[n], child: L && L[0] ? "ok" : T && T[0] ? "ol" : "", adult: L && L[1] ? "ok" : T && T[1] ? "ol" : "" });
   }
   return out;
 }
@@ -766,7 +768,8 @@ function render() {
 }
 function tally(list) { const t = { g: 0, y: 0, r: 0, done: 0 }; for (const c of list) t[c.st]++; return t; }
 function renderStats() {
-  const t = tally(R.values()); const all = R.size;
+  // either age: In logic is what child or adult can get now
+  const t = tally([...R.values()].map((c) => ({ st: c.stAll || c.st }))); const all = R.size;
   $("#stats").replaceChildren(...K(
     h("div", { class: "stat" }, h("span", { class: "dot d" }), "Done ", h("b", {}, `${t.done}/${all}`)),
     h("div", { class: "stat" }, h("span", { class: "dot g" }), "In logic ", h("b", {}, t.g)),
