@@ -274,12 +274,12 @@ body.drag::after{content:"Drop a .ootrr seed, a save folder or progress.sav";pos
   <button class="btn" id="castBtn" title="Open a clean item tracker in its own window, for streaming (for example as an OBS window capture)">Broadcast view</button>
   <input type="file" id="iconFile" webkitdirectory directory multiple hidden>
   <button class="btn" id="setBtn">Settings</button>
-  <button class="btn" id="logicBtn" title="Show or hide the logic (region and rule) under every check">Show logic</button>
   <button class="btn" id="resetBtn" title="Clear items and checked locations">Reset progress</button>
   <!-- the user, 2026-11-30: the top bar was crowded, so these three share one menu -->
   <span class="menuwrap">
-    <button class="btn" id="trkBtn" title="Icons & Maps, Report a bug, About">Tracker Settings</button>
+    <button class="btn" id="trkBtn" title="Show logic, Icons & Maps, Report a bug, About">Tracker Settings</button>
     <div class="menu" id="trkMenu" hidden>
+    <button class="btn" id="logicBtn" title="Show or hide the logic (region and rule) under every check">Show logic</button>
     <button class="btn" id="iconBtn" title="Item pictures from OOTRR's icon cache, and the game's maps for the Map Tracker">Icons &amp; Maps</button>
     <a class="btn" id="bugBtn" href="https://github.com/Br00ty/ootrr_tracker/issues/new?template=bug_report.yml" target="_blank" rel="noopener" title="Found something wrong? Open a bug report on GitHub (needs a GitHub account)">Report a bug</a>
     <button class="btn" id="aboutBtn" title="What this tracker is, which randomizer it's for, and how it was made">About</button>
