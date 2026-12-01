@@ -4026,8 +4026,8 @@ function apConnect() {
     if (i >= urls.length) {
       const host = apHostOf(room.addr);
       AP.state = "err";
-      AP.why = blocked && !window.OOTRR_APP
-        ? `The website can't open a plain ws:// connection to another computer (${room.addr}): browsers only allow that to this PC. Use the desktop app, or open the tracker on the PC that hosts the room and use localhost:<port>.`
+      AP.why = blocked
+        ? `The tracker can't open a plain ws:// connection to another computer (${room.addr}): it's only allowed to this PC. Open the tracker on the PC that hosts the room and use localhost:<port>.`
         : apIsLocal(host) || apIsLan(host)
         ? `Couldn't reach the room at ${room.addr}. Is the Archipelago server running? Its window shows the port ("Hosting game at …:<port>"); on the PC that hosts it, use localhost:<port>. Trying again shortly.`
         : `Couldn't reach the room at ${room.addr}. Check the address and port (they change when a room is reopened); trying again shortly.`;
