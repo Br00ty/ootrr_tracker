@@ -434,12 +434,35 @@ const Seed = (() => {
     "ZD Shop": ["Left Side Bottom Right", "Right Side Top Left", "Left Side Top Right", "Right Side Top Right", "Left Side Bottom Left", "Right Side Bottom Right", "Right Side Bottom Left", "Left Side Top Left"],
   };
   const SHOP_RENAMES = Object.fromEntries(Object.entries(SHELF_NAMES).flatMap(([sh, l]) => l.map((p, i) => [`${sh} Item ${i + 1}`, `${sh} ${p}`])));
+  // 0.9.0-nightly.20261130.33 (OOTRR bf7416d "Hideout pots in the right rooms, with the right names and rules"):
+  // six remake pots got their rooms' names (same save keys), and three N64 pots' objects moved one name along: the
+  // object an older seed wrote "Hideout Break Room Pot 2" to is now GF Hideout Hole Pot, "Hideout 4 Torch Jail Pot 1"'s
+  // is now Hideout Break Room Pot 2, and "Hideout 2 Torch Jail Pot 2"'s is now Hideout Kitchen Pot 1 (the two jail
+  // pots are no longer shuffled, so a seed that has them is older).
+  const NIGHTLY33 = "0.9.0-nightly.20261130.33";
+  const RENAMES33 = {
+    "Hideout 1 Torch Jail Adult Remake Pot 3": "GF Hideout Hole Entrance Adult Remake Pot 1",
+    "Hideout 2 Torches Jail Adult Remake Pot 1": "Hideout Kitchen Adult Remake Pot 1",
+    "Hideout 4 Torches Jail Adult Remake Pot 2": "Hideout Break Room Adult Remake Pot 1",
+    "Hideout Break Room Adult Remake Flying Pot 1": "GF Hideout Hole Adult Remake Flying Pot 1",
+    "Hideout Break Room Adult Remake Flying Pot 2": "GF Hideout Hole Adult Remake Flying Pot 2",
+    "Hideout Break Room Adult Remake Flying Pot 3": "GF Hideout Hole Adult Remake Flying Pot 3",
+  };
+  const HIDEOUT33 = [["Hideout Break Room Pot 2", "GF Hideout Hole Pot"], ["Hideout 4 Torch Jail Pot 1", "Hideout Break Room Pot 2"], ["Hideout 2 Torch Jail Pot 2", "Hideout Kitchen Pot 1"]];
+  function upgradeHideout(pl) {
+    if (!pl || !("Hideout 4 Torch Jail Pot 1" in pl || "Hideout 2 Torch Jail Pot 2" in pl)) return pl;
+    const out = { ...pl }, moved = HIDEOUT33.map(([o]) => pl[o]);
+    for (const [o] of HIDEOUT33) delete out[o];
+    HIDEOUT33.forEach(([, nw], i) => { if (moved[i] !== undefined) out[nw] = moved[i]; });
+    return out;
+  }
   function upgradePlacements(pl, data) {
     if (!pl) return pl;
+    pl = upgradeHideout(pl);
     const old = (ren) => Object.keys(ren).some((o) => o in pl && !data.checks[o] && data.checks[ren[o]]);
-    const old082 = old(OLD_DATA_RENAMES), oldShops = old(SHOP_RENAMES), old9 = old(RENAMES9);
-    if (!old082 && !oldShops && !old9) return pl;
-    const ren = { ...(old082 ? OLD_DATA_RENAMES : {}), ...(oldShops ? SHOP_RENAMES : {}), ...(old9 ? RENAMES9 : {}) }, out = {};
+    const old082 = old(OLD_DATA_RENAMES), oldShops = old(SHOP_RENAMES), old9 = old(RENAMES9), old33 = old(RENAMES33);
+    if (!old082 && !oldShops && !old9 && !old33) return pl;
+    const ren = { ...(old082 ? OLD_DATA_RENAMES : {}), ...(oldShops ? SHOP_RENAMES : {}), ...(old9 ? RENAMES9 : {}), ...(old33 ? RENAMES33 : {}) }, out = {};
     // a chain of renames is followed to the end (0.8.2's HF Tunnel Ledge Chest → LLR Tunnel → LLR Tower Ledge Chest)
     for (const [n, it] of Object.entries(pl)) { let m = n; for (let i = 0; i < 4 && ren[m] && !data.checks[m]; i++) m = ren[m]; out[m] = it; }
     if (old082) for (const [a, b] of OLD_DATA_SWAPS) { const x = out[a], y = out[b]; delete out[a]; delete out[b]; if (x !== undefined) out[b] = x; if (y !== undefined) out[a] = y; }
@@ -447,8 +470,16 @@ const Seed = (() => {
   }
   // the names the seed's generator used, for the hints: a 0.8.2-data seed's stones were written from its own names
   function generatorNames(pl, gen) {
-    if (!pl || !olderThan(gen, NIGHTLY9)) return pl;
+    if (!pl || !olderThan(gen, NIGHTLY33)) return pl;
     const out = { ...pl };
+    // before .33: the Hideout pots' old names (and the hint areas that went with them)
+    for (const [o, nw] of Object.entries(RENAMES33)) if (nw in out && !(o in out)) { out[o] = out[nw]; delete out[nw]; }
+    if (HIDEOUT33.some(([, nw]) => nw in out)) {
+      const moved = HIDEOUT33.map(([, nw]) => out[nw]);
+      for (const [, nw] of HIDEOUT33) delete out[nw];
+      HIDEOUT33.forEach(([o], i) => { if (moved[i] !== undefined) out[o] = moved[i]; });
+    }
+    if (!olderThan(gen, NIGHTLY9)) return out;
     for (const [o, nw] of Object.entries(RENAMES9)) if (nw in out && !(o in out)) { out[o] = out[nw]; delete out[nw]; }
     if (!olderThan(gen, NIGHTLY5)) return out;
     for (const [o, nw] of Object.entries(SHOP_RENAMES)) if (nw in out && !(o in out)) { out[o] = out[nw]; delete out[nw]; }
@@ -864,6 +895,6 @@ const Seed = (() => {
     }
     return out.length ? out : null;
   }
-  return { enabled, poolOf, hintsFromGame, tradeShuffle, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, applyEntrances, withFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9 };
+  return { enabled, poolOf, hintsFromGame, tradeShuffle, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, applyEntrances, withFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9, RENAMES33 };
 })();
 if (typeof module !== "undefined") module.exports = Seed;
