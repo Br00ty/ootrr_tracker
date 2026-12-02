@@ -14,7 +14,10 @@ ch = json.loads(r("src/channel.json"))
 if ch["channel"] not in ("nightly", "stable"):
     raise SystemExit("src/channel.json: channel must be nightly or stable")
 nightly = ch["channel"] == "nightly"
+# {{BUILD}}: this build, for addresses a browser must not answer from an older copy (the popout)
+build = __import__("hashlib").sha1(page.encode("utf-8")).hexdigest()[:10]
 marks = {
+    "{{BUILD}}": build,
     "{{CHANNEL}}": ch["channel"],
     "{{OOTRR}}": ch["ootrr"],
     "{{TITLE}}": "OOTRR Tracker (Nightly)" if nightly else "OOTRR Tracker",
