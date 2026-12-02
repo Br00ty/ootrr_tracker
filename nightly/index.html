@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!--
   OOTRR Tracker. Logic, settings decoding and save reading are ported from OOTRR (https://github.com/ootrando/ootrr),
-  and its data files are embedded (0.9.0-nightly.20261202.38). OOTRR is licensed GPL-3.0-or-later, so this tracker is too:
+  and its data files are embedded (0.9.0-nightly.20261202.38). One source builds both trackers: src/channel.json says which (nightly or stable)
+  and which OOTRR it follows; tools/assemble.py fills in the {{...}} marks. OOTRR is licensed GPL-3.0-or-later, so this tracker is too:
   GNU General Public License v3 or later, https://www.gnu.org/licenses/gpl-3.0.html. Logic parts follow the OoT Randomizer's design (MIT).
 -->
 <html lang="en">
@@ -1354,6 +1355,16 @@ const Seed = (() => {
     const m = /(\d+)\.(\d+)\.(\d+)(?:-nightly\.(\d+)\.(\d+))?/.exec(String(g || ""));
     return m ? [+m[1], +m[2], +m[3], m[4] ? +m[4] : 1e9, m[5] ? +m[5] : 0] : null;
   }
+  // The stable tracker follows one OOTRR release (src/channel.json); the nightly tracker follows the latest nightly
+  // and takes any seed. A seed from an OOTRR newer than the stable one has settings and logic it doesn't know, so
+  // the stable tracker turns it away towards the Nightly tracker.
+  let STABLE = null;
+  function followsStable(v) { STABLE = v || null; }
+  function tooNew(generator) { return !!STABLE && !!genKey(generator) && olderThan(`ootrr-core ${STABLE}`, generator); }
+  function tooNewText(generator) {
+    const v = (/(\d+\.\d+\.\d+\S*)/.exec(String(generator || "")) || [])[1] || "a newer OOTRR";
+    return `this seed was made with OOTRR ${v}, newer than the OOTRR ${STABLE} this tracker follows, so its settings and logic would come out wrong here. Load it on the Nightly tracker (br00ty.github.io/ootrr_tracker/nightly, or Switch to Nightly in the app)`;
+  }
   function olderThan(g, than) {
     const a = genKey(g), b = genKey(than);
     if (!a) return false;
@@ -1647,6 +1658,7 @@ const Seed = (() => {
     if (!j || j.format !== "ootrr-seed") throw new Error("this is not an ootrr seed file");
     if (j.version !== 1) throw new Error(`seed file version ${j.version} is newer than this tracker understands`);
     if (typeof j.settings !== "string" || !j.placements || typeof j.placements !== "object") throw new Error("the seed file has no settings or placements");
+    if (tooNew(j.generator)) throw new Error(tooNewText(j.generator));
     const legacy = isLegacy(j.generator);
     j.placements = upgradePlacements(j.placements, data);
     if (j.ap && j.ap.ids) j.ap = { ...j.ap, ids: upgradePlacements(j.ap.ids, data) };
@@ -2024,7 +2036,7 @@ const Seed = (() => {
     }
     return out.length ? out : null;
   }
-  return { enabled, poolOf, hintsFromGame, tradeShuffle, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, applyEntrances, withFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9, RENAMES33 };
+  return { followsStable, tooNew, tooNewText, enabled, poolOf, hintsFromGame, tradeShuffle, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, applyEntrances, withFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9, RENAMES33 };
 })();
 if (typeof module !== "undefined") module.exports = Seed;
 </script>
@@ -2798,7 +2810,9 @@ if (typeof module !== "undefined") module.exports = TexDec;
 "use strict";
 // The nightly page (the nightly branch, served at /nightly/) keeps its own progress, settings and seed, so it never
 // touches the main tracker's (same website, same browser storage).
-const KEY = "ootrr-tracker-nightly-v1";
+const CHANNEL = "nightly", NIGHTLY_PAGE = CHANNEL === "nightly";
+const KEY = NIGHTLY_PAGE ? "ootrr-tracker-nightly-v1" : "ootrr-tracker-v1";
+Seed.followsStable(NIGHTLY_PAGE ? null : "0.9.0-nightly.20261202.38");
 // ---------- tracker-only renames ----------
 // Checks the tracker shows under another name or area than OOTRR/OoTR give them, because in the
 // remake they are somewhere else. Only the label and the list they sit in change: the logic, the seed's
@@ -2981,6 +2995,16 @@ if (S.settings) {
   if (v.shopsanity_prices === "starting") v.shopsanity_prices = "cheap";
 }
 for (const m of [S.done, S.auto && S.auto.done, S.ignore, S.pinFix]) if (m) for (const [o, n] of Object.entries(OLD_NAMES)) if (o in m) { if (!(n in m)) m[n] = m[o]; delete m[o]; }
+// the stable tracker follows one OOTRR release: a seed from a newer OOTRR (a later nightly) has settings and logic it
+// doesn't know, so it is dropped (progress stays) with a note to load it on the Nightly tracker
+let tooNewNote = "";
+if (S.seed && Seed.tooNew(S.seed.generator)) { tooNewNote = Seed.tooNewText(S.seed.generator); S.seed = null; }
+function tellTooNew() {
+  if (!tooNewNote) return;
+  const show = () => { $("#dlgBody").replaceChildren(h("h3", {}, "Seed removed"), h("p", {}, `Your loaded seed was removed: ${tooNewNote}.`), h("p", { style: "color:var(--dim)" }, "Your ticked checks and items are kept."),
+    h("div", { class: "foot" }, h("a", { class: "btn", href: "https://br00ty.github.io/ootrr_tracker/nightly/" }, "Open the Nightly tracker"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); tooNewNote = ""; };
+  if ($("#dlg").open) $("#dlg").addEventListener("close", () => setTimeout(show, 50), { once: true }); else show();
+}
 if (S.seed) S.seed = Seed.refresh(S.seed, DATA);
 // nightly .30 dropped setting 53 (the old trade checks, now part of "Adult trade quest checks"): not a manual setting any more
 if (S.settings) delete S.settings.shuffle_trade_checks;
@@ -3636,7 +3660,7 @@ const CAST_SHORT = { "Forest Temple": "Forest", "Fire Temple": "Fire", "Water Te
   "Bottom of the Well": "Well", "Gerudo Proving Ground": "GPG", "Thieves' Hideout": "Hideout", "Ganon's Castle": "Ganon" };
 function openBroadcast() {
   if (BW && !BW.closed) { BW.focus(); return; }
-  BW = window.open("", "ootrr-broadcast-nightly", "popup=yes,width=430,height=760");
+  BW = window.open("", NIGHTLY_PAGE ? "ootrr-broadcast-nightly" : "ootrr-broadcast", "popup=yes,width=430,height=760");
   if (!BW) { $("#dlgBody").replaceChildren(h("h3", {}, "Broadcast view"), h("p", {}, "The browser blocked the new window. Allow pop-ups for this page (the icon at the right end of the address bar), then click Broadcast view again."), h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); return; }
   const d = BW.document;
   d.title = "OOTRR Tracker (Nightly) · Broadcast";
@@ -6858,7 +6882,7 @@ if (POP_CH) POP_CH.onmessage = (e) => {
   else if (d.t === "link" && POP) { followLink(...d.a); render(); }
   else if (d.t === "maps") { for (const u of MAP_URL.values()) URL.revokeObjectURL(u); MAP_URL.clear(); mapsLoad(); }
 };
-try { render(); if (POP) { mapsLoad(); if (POP_CH) POP_CH.postMessage({ t: "hello" }); } else { if (APP) { if (appSaves) appSetSaves(appSaves); if (S.live !== false) liveStart(); } else if (S.live) liveStart(); else restoreFolder(); restoreIcons(); mapsLoad(); apAuto(); } } catch (e) { document.body.append(h("div", { class: "err" }, "Tracker failed to start: " + e.message)); console.error(e); }
+try { render(); tellTooNew(); if (POP) { mapsLoad(); if (POP_CH) POP_CH.postMessage({ t: "hello" }); } else { if (APP) { if (appSaves) appSetSaves(appSaves); if (S.live !== false) liveStart(); } else if (S.live) liveStart(); else restoreFolder(); restoreIcons(); mapsLoad(); apAuto(); } } catch (e) { document.body.append(h("div", { class: "err" }, "Tracker failed to start: " + e.message)); console.error(e); }
 </script>
 </body>
 </html>

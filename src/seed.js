@@ -78,18 +78,21 @@ const Seed = (() => {
     const h = murmur(body, 0x4f4f5452), tag = ((h ^ (h >>> 16)) & 0xffff);
     if (((all[all.length - 2] << 8) | all[all.length - 1]) !== tag) throw new Error("the settings string checksum does not match");
     const byNum = new Map(schema.map((s) => [s.num, s]));
-    const vals = {}, warn = [], given = {};
+    const vals = {}, warn = [], given = {}, pre5 = olderThan(gen, NIGHTLY5);
     for (const s of schema) vals[s.id] = s.wire;
     const r = new Rd(body);
     while (!r.done()) {
       const num = Number(r.varint()), len = Number(r.varint());
       const p = new Rd(r.take(len));
       const s = byNum.get(num);
+      // 53 "Adult trade quest checks" (each hand in gave one extra item, the trade items stayed in their chain) was
+      // folded into 171 in nightly .30 (open_world/trade_shuffle.rs merge_old); older seeds keep what it said
+      if (!s && num === 53) { vals.shuffle_trade_checks = p.take(1)[0] === 1; continue; }
       if (!s) { warn.push(RETIRED[num] ? `retired:${RETIRED[num]}` : `unknown setting number ${num} ignored`); continue; }
       let v;
       switch (s.kind) {
         case "toggle": v = p.take(1)[0] === 1; break;
-        case "choice": { const i = Number(p.varint()); v = (legacy && OLD_CHOICES[s.id] || s.choices)[i]; if (v === undefined) { warn.push(`${s.id}: unknown choice ${i}`); continue; } break; }
+        case "choice": { const i = Number(p.varint()); v = (legacy && OLD_CHOICES[s.id] || (pre5 && PRE5_CHOICES[s.id] && PRE5_CHOICES[s.id](s.choices)) || s.choices)[i]; if (v === undefined) { warn.push(`${s.id}: unknown choice ${i}`); continue; } break; }
         case "number": v = unzig(p.varint()); break;
         case "multi": { const c = Number(p.varint()); v = []; for (let i = 0; i < c; i++) { const x = s.choices[Number(p.varint())]; if (x !== undefined) v.push(x); } break; }
         case "list": { const c = Number(p.varint()); v = []; for (let i = 0; i < c; i++) { const l = Number(p.varint()); v.push(new TextDecoder().decode(p.take(l))); } break; }
@@ -101,6 +104,19 @@ const Seed = (() => {
     // (0.8.1: only when the string doesn't also choose a Door of Time; older generators always moved it)
     const chosen = !before(gen, [0, 8, 1]) && Object.prototype.hasOwnProperty.call(given, "door_of_time_condition");
     if (vals.open_door_of_time === true) { vals.open_door_of_time = false; if (!chosen) vals.door_of_time_condition = "open"; }
+    // an Archipelago patch has no generator line (fromApPatch calls it .9), so a string that sets one of the settings
+    // added in 0.9.0-nightly.20261127.23 (Skip Zelda Meeting 210, Weird Egg shuffle 211, Full Wallets 610) was written
+    // by .23 or newer whatever the generator says: the user's AP seed (2026-11-27, Full Wallets in the string) read
+    // its open gate as Skip Zelda Meeting, so Talon's chickens and Malon's song were in logic before Talon woke
+    const new23 = [210, 211, 610].some((n) => byNum.has(n) && given[byNum.get(n).id]);
+    if (olderThan(gen, NIGHTLY23) && !new23) {
+      // before 0.9.0-nightly.20261127.23 an open Kakariko gate (with the forest open) also skipped the castle visit;
+      // since then that is its own setting, Skip Zelda Meeting, and the gate only opens the gate
+      if (vals.open_kakariko === "open" && vals.open_forest === "open") vals.skip_child_zelda = true;
+    } else {
+      // string.rs: a legacy setting always reads as its default and is never written (Time always passes: on)
+      for (const s of schema) if (s.legacy && s.id !== "open_door_of_time") vals[s.id] = s.default;
+    }
     // Schema::normalize: a setting whose dependency does not hold takes its off value
     for (const s of schema) if (!enabled(s, vals)) vals[s.id] = "disabled" in s ? s.disabled : s.default;
     return { vals, warn };
@@ -109,6 +125,9 @@ const Seed = (() => {
   // settings/list.rs RETIRED: settings OOTRR has removed, which older seeds still carry (0.6.2)
   const RETIRED = { 127: "Zora's Domain ambush", 128: "Bean Seller's sales pitch", 106: "Short item get text", 130: "Special encounters", 55: "Remake chests", 59: "Shop prices", 60: "Shop price max", 61: "Shop price min", 62: "Shop deal items", 63: "Shop deal gear", 92: "Remake only pots" };
   // one plain note for the retired settings a seed carries, in place of a line each
+  // "Shuffle adult trade items" (171) is on: with the NPC rewards shuffled, and (strings before nightly .30) with
+  // the old trade checks (53) on too. A string from .30 on can't say 53, so only an older one turning it off counts.
+  function tradeShuffle(v) { return !!v && v.shuffle_rewards === "supported" && v.adult_trade_shuffle === true && v.shuffle_trade_checks !== false; }
   function retiredNote(warn, generator) {
     const old = warn.filter((w) => w.startsWith("retired:")).map((w) => w.slice(8));
     if (!old.length) return warn;
@@ -124,10 +143,26 @@ const Seed = (() => {
     if (v.open_forest === "closed_deku") out.push(["open_forest", "closed_deku"]);
     if (v.open_forest === "open") out.push(["open_forest", "open"]);
     if (doorOpen(v)) out.push(["open_door_of_time", "open"]);
-    if (["any_dungeon", "keysanity", "overworld", "regional"].includes(v.shuffle_smallkeys))
+    const pre5 = olderThan(gen, NIGHTLY5), sk = v.shuffle_smallkeys;
+    // slice/support.rs strict_layouts: keys that leave their dungeon (and, since 20261123.5, removed keys) make the
+    // Fire, Water and Spirit key layouts strict
+    if (["any_dungeon", "keysanity", "overworld", "regional"].includes(sk) || (!pre5 && sk === "remove"))
       for (const k of ["fire_key_layout", "water_key_layout", "spirit_key_layout"]) out.push([k, "shuffled"]);
-    if (v.bombchus_in_logic === true) out.push(["free_bombchu_drops", "true"]);
-    if (kakarikoSkip(v)) { out.push(["open_kakariko", "open"]); out.push(["skip_child_zelda", "true"]); }
+    // 20261123.5: own-dungeon keys keep Water and Spirit strict when dungeon chests are shuffled, and the Fire
+    // Temple's loop door starts open (FIRE_LOOP). 0.9.0-nightly.20261201.36: only Spirit stays strict (OWN_STRICT)
+    else if (!pre5 && sk === "dungeon") {
+      if (["dungeons", "all"].includes(v.shuffle_chests))
+        for (const k of olderThan(gen, NIGHTLY36) ? ["water_key_layout", "spirit_key_layout"] : ["spirit_key_layout"]) out.push([k, "shuffled"]);
+      out.push(["fire_loop_door", "open"]);
+    }
+    // 0.9.0-nightly.20261201.36 (WATER_NORTH): with keys that stay in the temple (own dungeon or vanilla) the Water
+    // Temple's north door, to the Boss Key, starts unlocked; it still takes the Longshot to reach
+    if (!olderThan(gen, NIGHTLY36) && (sk === "dungeon" || sk === "vanilla")) out.push(["water_north_door", "open"]);
+    // 0.9.0-nightly.20261125.9 slice/bombchus.rs: Bombchus in logic is forced off for everyone (old strings still load)
+    if (v.bombchus_in_logic === true && olderThan(gen, NIGHTLY9)) out.push(["free_bombchu_drops", "true"]);
+    // support.rs Plan::logic: the gate (open, or opened by Skip Zelda Meeting), then the skip itself
+    if (v.open_kakariko === "open" || kakarikoSkip(v)) out.push(["open_kakariko", "open"]);
+    if (kakarikoSkip(v)) out.push(["skip_child_zelda", "true"]);
     if (v.anju_one_cucco === true) out.push(["chicken_count", "1"]);
     if (v.big_poe_one === true) out.push(["big_poe_count", "1"]);
     if (v.zora_fountain === "open") out.push(["zora_fountain", "open"]);
@@ -170,20 +205,56 @@ const Seed = (() => {
     else if (!open && v.door_of_time_song === false) out.push(["open_door_of_time", before(gen, [0, 8, 1]) ? "stones" : "req"]);
     // 0.8.2 prelude_gate.rs: Prelude Trigger = Classic, Sheik teaches the Prelude once you hold the Forest Medallion
     if (v.prelude_trigger === "classic") out.push(["prelude_medallion", "true"]);
+    // 0.8.3 nightly slice/skull_day.rs: Skulltulas by day, the logic no longer waits for night (the first nightly,
+    // 20261122.1, has it but still calls itself "ootrr-core 0.8.2", so this isn't gated on the version)
+    if (v.skulls_by_day === true) out.push(["gold_skulls_ignore_daytime", "true"]);
+    if (before(gen, [0, 8, 3])) return out;
+    // 0.8.3 nightly (20261122.3) open_world/trade.rs LOGIC: the adult trade items never spoil or revert, always
+    out.push(["disable_trade_revert", "true"]);
+    // 20261124.7 open_world/trade_shuffle.rs LOGIC: the adult trade items are their own items, found anywhere
+    // (flow_extra.rs: needs the rewards; before nightly .30 also the old trade checks, 53, which it then replaced)
+    if (tradeShuffle(v)) out.push(["adult_trade_shuffle", "true"]);
+    if (pre5) return out;
+    // 20261123.5 qol.rs Qol::logic: night Skulltulas wait for Sun's Song, the free scarecrow, no tower escape
+    if (v.night_skulls_suns_song === true) out.push(["night_skulls_suns_song", "true"]);
+    if (v.free_scarecrow === true) out.push(["scarecrow_behavior", "free"]);
+    if (v.skip_tower_escape === true) out.push(["skip_tower_escape", "true"]);
+    // medal_gate.rs lacs_goal_logic: the Light Arrows Cutscene by Medallions (1 to 6)
+    if (v.shuffle_ganon_bosskey === "lacs_medallions") { out.push(["lacs_condition", "medallions"]); out.push(["lacs_medallions", String(Math.max(1, Math.min(6, +(v.lacs_medallions ?? 6))))]); }
     return out;
   }
   // open_world.rs Gates::read: the old toggle or Door of Time = Open (door_gate.rs legacy moves the toggle there)
   function doorOpen(v) { return v.open_door_of_time === true || v.door_of_time_condition === "open"; }
   // seeds from before 0.8 keep the switches their own version used (the generator line reads "ootrr-core 0.7.3")
-  function isLegacy(generator) { return before(generator, [0, 8, 0]); }
-  // The stable tracker follows OOTRR 0.8.2. A seed from a newer OOTRR (a nightly, 0.8.3 or 0.9.0 on) has settings this
-  // tracker can't read (its settings string comes out wrong: seen 2026-11-26, Ganon's Boss Key and shop prices) and
-  // checks and logic it doesn't have, so it is turned away towards the Nightly tracker.
-  function tooNew(generator) { return /(\d+)\.(\d+)\.(\d+)/.test(String(generator || "")) && !before(generator, [0, 8, 3]); }
+  // a nightly build's place in line: 0.8.3-nightly.20261123.5 → [0, 8, 3, 20261123, 5]; a release comes after
+  // its own nightlies
+  function genKey(g) {
+    const m = /(\d+)\.(\d+)\.(\d+)(?:-nightly\.(\d+)\.(\d+))?/.exec(String(g || ""));
+    return m ? [+m[1], +m[2], +m[3], m[4] ? +m[4] : 1e9, m[5] ? +m[5] : 0] : null;
+  }
+  // The stable tracker follows one OOTRR release (src/channel.json); the nightly tracker follows the latest nightly
+  // and takes any seed. A seed from an OOTRR newer than the stable one has settings and logic it doesn't know, so
+  // the stable tracker turns it away towards the Nightly tracker.
+  let STABLE = null;
+  function followsStable(v) { STABLE = v || null; }
+  function tooNew(generator) { return !!STABLE && !!genKey(generator) && olderThan(`ootrr-core ${STABLE}`, generator); }
   function tooNewText(generator) {
     const v = (/(\d+\.\d+\.\d+\S*)/.exec(String(generator || "")) || [])[1] || "a newer OOTRR";
-    return `this seed was made with OOTRR ${v}, newer than the OOTRR 0.8.2 this tracker follows, so its settings and logic would come out wrong here. Load it on the Nightly tracker (br00ty.github.io/ootrr_tracker/nightly, or Switch to Nightly in the app)`;
+    return `this seed was made with OOTRR ${v}, newer than the OOTRR ${STABLE} this tracker follows, so its settings and logic would come out wrong here. Load it on the Nightly tracker (br00ty.github.io/ootrr_tracker/nightly, or Switch to Nightly in the app)`;
   }
+  function olderThan(g, than) {
+    const a = genKey(g), b = genKey(than);
+    if (!a) return false;
+    for (let i = 0; i < 5; i++) if (a[i] !== b[i]) return a[i] < b[i];
+    return false;
+  }
+  // 0.8.3-nightly.20261123.5: shelves named by position, Light Arrows Cutscene by medallions, own-dungeon key layouts
+  const NIGHTLY5 = "0.8.3-nightly.20261123.5";
+  // that build put LACS medallions second among the Ganon's Boss Key choices, so older strings count without it
+  const PRE5_CHOICES = { shuffle_ganon_bosskey: (c) => c.filter((x) => x !== "lacs_medallions") };
+  // 0.9.0-nightly.20261127.23: Skip Zelda Meeting split from the Kakariko gate; Time always passes became legacy (on)
+  const NIGHTLY23 = "0.9.0-nightly.20261127.23";
+  function isLegacy(generator) { return before(generator, [0, 8, 0]); }
   // whether a seed's generator ("ootrr-core 0.8.0") is older than version v; no version reads as current
   function before(generator, v) {
     const m = /(\d+)\.(\d+)\.(\d+)/.exec(String(generator || ""));
@@ -218,8 +289,8 @@ const Seed = (() => {
   // slice/support.rs plan(): an open Kakariko gate skips child Zelda's story (unless the forest is closed),
   // and start_state.rs KAKARIKO_LOCATIONS' items are handed out at new game instead of in the world.
   const KAKARIKO_LOCATIONS = ["HC Zeldas Letter", "Song from Impa"];
-  // 0.7.2: an open Kakariko gate needs Kokiri Forest fully open (settings/list.rs: Closed Deku locks it to Zelda's Letter)
-  function kakarikoSkip(v) { return v.open_kakariko === "open" && v.open_forest === "open"; }
+  // Skip Zelda Meeting (decodeSettings turns an older seed's open gate into it): needs Kokiri Forest open
+  function kakarikoSkip(v) { return v.skip_child_zelda === true && v.open_forest === "open"; }
   // Dungeon Rewards was a toggle before 0.7 (off = vanilla, on = anywhere), as old manual settings still store it
   function dungeonRewards(v) { const x = v.shuffle_dungeon_rewards; return x === true ? "anywhere" : x === false || x == null ? "vanilla" : x; }
   function startItems(v, table) {
@@ -241,22 +312,239 @@ const Seed = (() => {
   }
 
   // settings/seed.rs SeedFile::from_json (the parts the tracker uses)
+  // Seeds from OOTRR 0.8.2 data (0.8.2 itself and the first nightly, 0.8.3-nightly.20261122.1, which still says
+  // "ootrr-core 0.8.2") on a tracker built from the 0.8.3 nightly's data: OOTRR renamed two checks and moved three
+  // pairs of names to each other's objects there. The seed wrote each item to the object its own data named, so
+  // the placements follow the objects: renamed, and swapped where the names swapped.
+  const OLD_DATA_RENAMES = { "HF Lake Poe Chest": "LH Poe Chest", "HF Tunnel Ledge Chest": "LLR Tunnel Ledge Chest" };
+  const OLD_DATA_SWAPS = [["Dodongos Cavern GS Alcove Above Stairs", "Dodongos Cavern GS Back Room"], ["Kak GS Tree", "Kak GS House Under Construction"], ["GC Maze Center Chest", "GC Maze Right Chest"]];
+  // 0.9.0-nightly.20261125.9 gave the remake's rupees, hearts and several grotto checks real names (OOTRR f4e4ee4,
+  // "Names + Logic for a massive amount of checks"). Each old name is the same object (the same save key), so an older
+  // seed's placements, saved progress and pins move to the new name. Built from the two builds' data by save key.
+  const NIGHTLY9 = "0.9.0-nightly.20261125.9";
+  const RENAMES9 = {
+    "HF Redead Grotto Chest": "HF Storms Grotto Near Kakariko Redead Chest",
+    "HF Tektite Grotto Freestanding PoH": "HF Rocks Near Cow Grotto Chest",
+    "GV Crate Freestanding PoH": "GV Ledge Chest Near Octorok Grotto",
+    "DMT Rock Red Rupee": "DMT Storms Grotto Red Rupee",
+    "LLR GS Rain Shed": "HF GS Lone Tree East of LLR",
+    "LLR GS Back Wall": "LLR GS Tower",
+    "LLR Tunnel Ledge Chest": "LLR Tower Ledge Chest",
+    "HF Open Grotto Chest": "LH Gravestone Grotto Torches Chest",
+    "HF GS Cow Grotto": "HF GS Grotto South of LLR Tower",
+    "HF GS Near Kak Grotto": "HF GS South Gossip Stone Grotto Crate",
+    "Ice Cavern GS Heart Piece Room": "Ice Cavern GS Compass Room",
+    "Gerudo Training Ground Freestanding Key": "Gerudo Training Ground Maze Right Key Chest",
+    "Kokiri Forest Adult Remake Rupee 1": "KF Adult Ledge Near Deku Tree Path Green Rupee 1",
+    "Kokiri Forest Adult Remake Rupee 2": "KF Adult Ledge Near Deku Tree Path Green Rupee 2",
+    "Kokiri Forest Adult Remake Rupee 3": "KF Adult Ledge Near Deku Tree Path Green Rupee 3",
+    "Kokiri Forest Adult Remake Rupee 4": "KF Adult Ledge Near Deku Tree Path Green Rupee 4",
+    "Kokiri Forest Adult Remake Rupee 5": "KF Adult Ledge Near Deku Tree Path Green Rupee 5",
+    "Kokiri Forest Adult Remake Rupee 6": "KF Adult Ledge Near Deku Tree Path Green Rupee 6",
+    "Kokiri Forest Adult Remake Rupee 7": "KF Adult Ledge Near Deku Tree Path Green Rupee 7",
+    "Kokiri Forest Adult Remake Rupee 8": "KF Adult Ledge Near Deku Tree Path Green Rupee 8",
+    "Kokiri Forest Adult Remake Rupee 9": "KF Adult Ledge Near Deku Tree Path Purple Rupee",
+    "Kokiri Forest Remake Rupee 1": "KF Boulder Maze Blue Rupee",
+    "Kokiri Forest Child Remake Rupee 1": "KF Child Near Fado Blue Rupee",
+    "Kokiri Forest Child Remake Rupee 2": "KF Child Stream Blue Rupee 1",
+    "Kokiri Forest Child Remake Rupee 3": "KF Child Stream Blue Rupee 2",
+    "Kokiri Forest Child Remake Rupee 4": "KF Child Stream Blue Rupee 3",
+    "Kokiri Forest Child Remake Rupee 5": "KF Child Stream Green Rupee",
+    "Kokiri Forest Child Remake Rupee 6": "KF Child Shop Blue Rupee",
+    "Kokiri Forest Child Remake Rupee 7": "KF Child Boulder Maze Blue Rupee",
+    "Hyrule Field Adult Remake Rupee 1": "LH Adult Lakebed Water Temple Gate Blue Rupee",
+    "Lake Hylia Adult Remake Rupee 1": "LH Adult Lakebed Water Temple Gate Green Rupee 1",
+    "Lake Hylia Adult Remake Rupee 2": "LH Adult Lakebed Water Temple Gate Green Rupee 2",
+    "Lake Hylia Adult Remake Rupee 3": "LH Adult Lakebed Water Temple Gate Green Rupee 3",
+    "Lake Hylia Adult Remake Rupee 4": "LH Adult Lakebed Water Temple Gate Green Rupee 4",
+    "Lake Hylia Remake Rupee 1": "HF Grotto Near Zora River Green Rupee 1",
+    "Lake Hylia Remake Rupee 2": "HF Grotto Near Zora River Green Rupee 2",
+    "Lake Hylia Remake Rupee 3": "HF Grotto Near Zora River Green Rupee 3",
+    "Lake Hylia Child Remake Rupee 1": "HF Child Zora River Waterfall Green Rupee 1",
+    "Lake Hylia Child Remake Rupee 2": "HF Child Zora River Waterfall Blue Rupee",
+    "Lake Hylia Child Remake Rupee 3": "HF Child Zora River Waterfall Green Rupee 2",
+    "Lake Hylia Child Remake Rupee 4": "HF Child Zora River Waterfall Green Rupee 3",
+    "Lake Hylia Child Remake Rupee 5": "HF Child Zora River Waterfall Green Rupee 4",
+    "Lake Hylia Child Remake Rupee 6": "HF Child Zora River Waterfall Green Rupee 5",
+    "Lake Hylia Child Remake Rupee 7": "LH Child Underwater Near Rutos Letter Green Rupee 1",
+    "Lake Hylia Child Remake Rupee 8": "LH Child Underwater Near Rutos Letter Green Rupee 2",
+    "LH Lab Adult Remake Rupee 1": "LH Adult Scarecrow Island Red Rupee",
+    "LH Lab Remake Rupee 2": "LH Lab Pool Red Rupee",
+    "LH Lab Child Remake Rupee 1": "HF Child Zora River Waterfall Green Rupee 6",
+    "LH Lab Child Remake Rupee 2": "HF Child Zora River Waterfall Green Rupee 7",
+    "LH Lab Child Remake Rupee 3": "HF Child Zora River Waterfall Green Rupee 8",
+    "LH Lab Remake Rupee 1": "LH Lab Pool Blue Rupee",
+    "Death Mountain Remake Rupee 1": "DMT Storms Grotto Green Rupee 1",
+    "Death Mountain Remake Rupee 2": "DMT Storms Grotto Green Rupee 2",
+    "Death Mountain Remake Rupee 3": "DMT Storms Grotto Blue Rupee 1",
+    "Death Mountain Remake Rupee 4": "DMT Storms Grotto Blue Rupee 2",
+    "Death Mountain Remake Rupee 5": "DMT Storms Grotto Green Rupee 3",
+    "DMC Central Local Remake Rupee 1": "DMC Fire Temple Entrance Green Rupee 1",
+    "DMC Central Local Remake Rupee 2": "DMC Central Rock Green Rupee 1",
+    "DMC Central Local Remake Rupee 3": "DMC Central Rock Green Rupee 2",
+    "DMC Central Local Remake Rupee 4": "DMC Fire Temple Entrance Green Rupee 2",
+    "DMC Central Local Remake Rupee 5": "DMC Central Rock Green Rupee 3",
+    "DMC Central Local Remake Rupee 6": "DMC Central Rock Purple Rupee",
+    "DMC Central Local Remake Rupee 7": "DMC Fire Temple Entrance Red Rupee",
+    "DMC Central Local Remake Rupee 8": "DMC Central Rock Green Rupee 4",
+    "DMC Central Local Remake Rupee 9": "DMC Central Rock Green Rupee 5",
+    "DMC Central Local Remake Rupee 10": "DMC Central Rock Green Rupee 6",
+    "Zora River Remake Rupee 1": "ZR Riverbed Below Open Grotto Green Rupee 1",
+    "Zora River Remake Rupee 2": "ZR Riverbed Below Open Grotto Green Rupee 2",
+    "Zora River Remake Rupee 3": "ZR Middle Waterfall Green Rupee 1",
+    "Zora River Remake Rupee 4": "ZR Upper Ruins Green Rupee 1",
+    "Zora River Remake Rupee 5": "ZR Upper Ruins Green Rupee 2",
+    "Zora River Remake Rupee 6": "ZR Riverbank Near Bean Salesman Green Rupee 1",
+    "Zora River Remake Rupee 7": "ZR Riverbed Below Heart Piece Pillar Green Rupee 1",
+    "Zora River Remake Rupee 8": "ZR Upper Ruins Green Rupee 3",
+    "Zora River Remake Rupee 9": "ZR Riverbed Below Heart Piece Pillar Green Rupee 2",
+    "Zora River Remake Rupee 10": "ZR Riverbed Below Open Grotto Green Rupee 3",
+    "Zora River Remake Rupee 11": "ZR Upper Ruins Green Rupee 4",
+    "Zora River Remake Rupee 12": "ZR Riverbed Below Open Grotto Green Rupee 4",
+    "Zora River Remake Rupee 13": "ZR Middle Waterfall Green Rupee 2",
+    "Zora River Remake Rupee 14": "ZR Riverbed Below Heart Piece Pillar Green Rupee 3",
+    "Zora River Remake Rupee 15": "ZR Riverbed Below Open Grotto Blue Rupee 1",
+    "Zora River Remake Rupee 16": "ZR Riverbank Near Bean Salesman Green Rupee 2",
+    "Zora River Remake Rupee 17": "ZR Riverbed Below Open Grotto Blue Rupee 2",
+    "Zora River Remake Rupee 18": "ZR Upper Ruins Green Rupee 5",
+    "Zora River Remake Rupee 19": "ZR Riverbed Below Open Grotto Blue Rupee 3",
+    "Zora River Remake Rupee 20": "ZR Riverbed Below Open Grotto Green Rupee 5",
+    "ZF Underwater Adult Remake Rupee 1": "ZF Underwater Green Rupee 1",
+    "ZF Underwater Adult Remake Rupee 2": "ZF Underwater Green Rupee 2",
+    "ZF Underwater Adult Remake Rupee 3": "ZF Underwater Green Rupee 3",
+    "ZF Underwater Adult Remake Rupee 4": "ZF Underwater Green Rupee 4",
+    "ZF Underwater Adult Remake Rupee 5": "ZF Underwater Heart Piece Ring Green Rupee 1",
+    "ZF Underwater Adult Remake Rupee 6": "ZF Underwater Green Rupee 5",
+    "ZF Underwater Adult Remake Rupee 7": "ZF Underwater Heart Piece Ring Green Rupee 2",
+    "ZF Underwater Adult Remake Rupee 8": "ZF Underwater Heart Piece Ring Green Rupee 3",
+    "ZF Underwater Adult Remake Rupee 9": "ZF Underwater Heart Piece Ring Green Rupee 4",
+    "ZF Underwater Adult Remake Rupee 10": "ZF Underwater Heart Piece Ring Green Rupee 5",
+    "ZF Underwater Adult Remake Rupee 11": "ZF Underwater Heart Piece Ring Green Rupee 6",
+    "ZF Underwater Adult Remake Rupee 12": "ZF Underwater Green Rupee 6",
+    "ZF Underwater Adult Remake Rupee 13": "ZF Underwater Heart Piece Ring Green Rupee 7",
+    "ZF Underwater Adult Remake Rupee 14": "ZF Underwater Green Rupee 7",
+    "ZF Underwater Adult Remake Rupee 15": "ZF Underwater Heart Piece Ring Green Rupee 8",
+    "ZF Underwater Adult Remake Rupee 16": "ZF Underwater Green Rupee 8",
+    "Deku Tree Before Boss Remake Heart 2": "Deku Tree Lobby Upper Ledge Recovery Heart 1",
+    "Deku Tree Before Boss Remake Heart 4": "Deku Tree Lobby Upper Ledge Recovery Heart 2",
+    "Deku Tree Before Boss Remake Heart 5": "Deku Tree Lobby Upper Ledge Recovery Heart 3",
+    "Deku Tree Before Boss Remake Heart 1": "Deku Tree Before Boss Pool Recovery Heart 1",
+    "Deku Tree Before Boss Remake Heart 3": "Deku Tree Before Boss Pool Recovery Heart 2",
+    "Deku Tree Before Boss Remake Heart 6": "Deku Tree Before Boss Pool Recovery Heart 3",
+    "Fire Temple Boulder Maze Upper Remake Heart 1": "Fire Temple Boulder Maze Upper Recovery Heart 1",
+    "Fire Temple Boulder Maze Upper Remake Heart 2": "Fire Temple Boulder Maze Upper Recovery Heart 2"
+  };
+  // the hint areas those old names had where the new name's area differs (for an older seed's gossip hints)
+  const OLD9_AREAS = { "LLR GS Rain Shed": "Lon Lon Ranch", "HF Open Grotto Chest": "Hyrule Field", "Hyrule Field Adult Remake Rupee 1": "Hyrule Field", "Lake Hylia Remake Rupee 1": "Lake Hylia", "Lake Hylia Remake Rupee 2": "Lake Hylia", "Lake Hylia Remake Rupee 3": "Lake Hylia", "Lake Hylia Child Remake Rupee 1": "Lake Hylia", "Lake Hylia Child Remake Rupee 2": "Lake Hylia", "Lake Hylia Child Remake Rupee 3": "Lake Hylia", "Lake Hylia Child Remake Rupee 4": "Lake Hylia", "Lake Hylia Child Remake Rupee 5": "Lake Hylia", "Lake Hylia Child Remake Rupee 6": "Lake Hylia", "LH Lab Child Remake Rupee 1": "Lake Hylia", "LH Lab Child Remake Rupee 2": "Lake Hylia", "LH Lab Child Remake Rupee 3": "Lake Hylia" };
+  // 20261123.5 names shop shelves by position (shops.json slots, same order): "<shop> Item i" → "<shop> <i-th here>"
+  const SHELF_NAMES = {
+    "KF Shop": ["Right Side Bottom Left", "Left Side Bottom Left", "Left Side Bottom Right", "Right Side Bottom Right", "Right Side Top Left", "Left Side Top Right", "Right Side Top Right", "Left Side Top Left"],
+    "Market Bazaar": ["Right Side Bottom Left", "Right Side Top Left", "Right Side Top Right", "Left Side Top Left", "Left Side Bottom Right", "Left Side Top Right", "Right Side Bottom Right", "Left Side Bottom Left"],
+    "Kak Bazaar": ["Right Side Bottom Left", "Right Side Top Left", "Right Side Top Right", "Left Side Top Left", "Left Side Bottom Right", "Left Side Top Right", "Right Side Bottom Right", "Left Side Bottom Left"],
+    "Market Potion Shop": ["Left Side Top Right", "Right Side Top Left", "Left Side Top Left", "Left Side Bottom Right", "Left Side Bottom Left", "Right Side Bottom Left", "Right Side Top Right", "Right Side Bottom Right"],
+    "Kak Potion Shop": ["Left Side Bottom Left", "Right Side Bottom Right", "Left Side Top Left", "Left Side Top Right", "Right Side Top Left", "Right Side Bottom Left", "Right Side Top Right", "Left Side Bottom Right"],
+    "Market Bombchu Shop": ["Left Side Bottom Left", "Right Side Top Left", "Left Side Top Left", "Left Side Top Right", "Right Side Bottom Left", "Left Side Bottom Right", "Right Side Top Right", "Right Side Bottom Right"],
+    "GC Shop": ["Right Side Top Left", "Right Side Top Right", "Right Side Bottom Left", "Right Side Bottom Right", "Left Side Bottom Right", "Left Side Top Left", "Left Side Top Right", "Left Side Bottom Left"],
+    "ZD Shop": ["Left Side Bottom Right", "Right Side Top Left", "Left Side Top Right", "Right Side Top Right", "Left Side Bottom Left", "Right Side Bottom Right", "Right Side Bottom Left", "Left Side Top Left"],
+  };
+  const SHOP_RENAMES = Object.fromEntries(Object.entries(SHELF_NAMES).flatMap(([sh, l]) => l.map((p, i) => [`${sh} Item ${i + 1}`, `${sh} ${p}`])));
+  // 0.9.0-nightly.20261130.33 (OOTRR bf7416d "Hideout pots in the right rooms, with the right names and rules"):
+  // six remake pots got their rooms' names (same save keys), and three N64 pots' objects moved one name along: the
+  // object an older seed wrote "Hideout Break Room Pot 2" to is now GF Hideout Hole Pot, "Hideout 4 Torch Jail Pot 1"'s
+  // is now Hideout Break Room Pot 2, and "Hideout 2 Torch Jail Pot 2"'s is now Hideout Kitchen Pot 1 (the two jail
+  // pots are no longer shuffled, so a seed that has them is older).
+  const NIGHTLY33 = "0.9.0-nightly.20261130.33";
+  // 0.9.0-nightly.20261201.36: the Water Temple north door starts unlocked with keys kept in the temple, and own-dungeon
+  // keys no longer make the Water key layout strict
+  const NIGHTLY36 = "0.9.0-nightly.20261201.36";
+  const RENAMES33 = {
+    "Hideout 1 Torch Jail Adult Remake Pot 3": "GF Hideout Hole Entrance Adult Remake Pot 1",
+    "Hideout 2 Torches Jail Adult Remake Pot 1": "Hideout Kitchen Adult Remake Pot 1",
+    "Hideout 4 Torches Jail Adult Remake Pot 2": "Hideout Break Room Adult Remake Pot 1",
+    "Hideout Break Room Adult Remake Flying Pot 1": "GF Hideout Hole Adult Remake Flying Pot 1",
+    "Hideout Break Room Adult Remake Flying Pot 2": "GF Hideout Hole Adult Remake Flying Pot 2",
+    "Hideout Break Room Adult Remake Flying Pot 3": "GF Hideout Hole Adult Remake Flying Pot 3",
+  };
+  const HIDEOUT33 = [["Hideout Break Room Pot 2", "GF Hideout Hole Pot"], ["Hideout 4 Torch Jail Pot 1", "Hideout Break Room Pot 2"], ["Hideout 2 Torch Jail Pot 2", "Hideout Kitchen Pot 1"]];
+  function upgradeHideout(pl) {
+    if (!pl || !("Hideout 4 Torch Jail Pot 1" in pl || "Hideout 2 Torch Jail Pot 2" in pl)) return pl;
+    const out = { ...pl }, moved = HIDEOUT33.map(([o]) => pl[o]);
+    for (const [o] of HIDEOUT33) delete out[o];
+    HIDEOUT33.forEach(([, nw], i) => { if (moved[i] !== undefined) out[nw] = moved[i]; });
+    return out;
+  }
+  function upgradePlacements(pl, data) {
+    if (!pl) return pl;
+    pl = upgradeHideout(pl);
+    const old = (ren) => Object.keys(ren).some((o) => o in pl && !data.checks[o] && data.checks[ren[o]]);
+    const old082 = old(OLD_DATA_RENAMES), oldShops = old(SHOP_RENAMES), old9 = old(RENAMES9), old33 = old(RENAMES33);
+    if (!old082 && !oldShops && !old9 && !old33) return pl;
+    const ren = { ...(old082 ? OLD_DATA_RENAMES : {}), ...(oldShops ? SHOP_RENAMES : {}), ...(old9 ? RENAMES9 : {}), ...(old33 ? RENAMES33 : {}) }, out = {};
+    // a chain of renames is followed to the end (0.8.2's HF Tunnel Ledge Chest → LLR Tunnel → LLR Tower Ledge Chest)
+    for (const [n, it] of Object.entries(pl)) { let m = n; for (let i = 0; i < 4 && ren[m] && !data.checks[m]; i++) m = ren[m]; out[m] = it; }
+    if (old082) for (const [a, b] of OLD_DATA_SWAPS) { const x = out[a], y = out[b]; delete out[a]; delete out[b]; if (x !== undefined) out[b] = x; if (y !== undefined) out[a] = y; }
+    return out;
+  }
+  // the names the seed's generator used, for the hints: a 0.8.2-data seed's stones were written from its own names
+  function generatorNames(pl, gen) {
+    if (!pl || !olderThan(gen, NIGHTLY33)) return pl;
+    const out = { ...pl };
+    // before .33: the Hideout pots' old names (and the hint areas that went with them)
+    for (const [o, nw] of Object.entries(RENAMES33)) if (nw in out && !(o in out)) { out[o] = out[nw]; delete out[nw]; }
+    if (HIDEOUT33.some(([, nw]) => nw in out)) {
+      const moved = HIDEOUT33.map(([, nw]) => out[nw]);
+      for (const [, nw] of HIDEOUT33) delete out[nw];
+      HIDEOUT33.forEach(([o], i) => { if (moved[i] !== undefined) out[o] = moved[i]; });
+    }
+    if (!olderThan(gen, NIGHTLY9)) return out;
+    for (const [o, nw] of Object.entries(RENAMES9)) if (nw in out && !(o in out)) { out[o] = out[nw]; delete out[nw]; }
+    if (!olderThan(gen, NIGHTLY5)) return out;
+    for (const [o, nw] of Object.entries(SHOP_RENAMES)) if (nw in out && !(o in out)) { out[o] = out[nw]; delete out[nw]; }
+    if (!before(gen, [0, 8, 3])) return out;
+    for (const [a, b] of OLD_DATA_SWAPS) { const x = out[a], y = out[b]; delete out[a]; delete out[b]; if (x !== undefined) out[b] = x; if (y !== undefined) out[a] = y; }
+    for (const [o, nw] of Object.entries(OLD_DATA_RENAMES)) if (nw in out && !(o in out)) { out[o] = out[nw]; delete out[nw]; }
+    return out;
+  }
+  // An Archipelago (multiworld) player's .apootrr patch (OOTRR ap/patch.rs Patch): the same seed text, settings string
+  // and placements as a seed file (ap::check builds its SeedFile from them), plus the multiworld parts. Locations that
+  // hold another player's item are "AP: <key>" in placements and described in "foreign"; the tracker shows them as
+  // "Archipelago: <item> (<player>)", which no logic item matches. Items from other worlds ("remote") and AP starting
+  // items ("start") reach the game through the AP client, so the tracker counts them from the save like any item.
+  // There's no generator line: Archipelago support came with OOTRR 0.9.0-nightly.20261125.9, so it reads as that,
+  // unless the patch says which OOTRR built it ("app", from the apworld of nightly .32 on).
+  function fromApPatch(j) {
+    if (j.version !== 1) throw new Error(`Archipelago patch version ${j.version} is newer than this tracker understands`);
+    if (j.game !== "OOTRR") throw new Error("this Archipelago patch is for another game");
+    if (typeof j.settings !== "string" || !j.placements || typeof j.placements !== "object") throw new Error("the Archipelago patch has no settings or placements");
+    const placements = {}, foreign = j.foreign || {};
+    for (const [loc, it] of Object.entries(j.placements)) {
+      const f = foreign[loc];
+      placements[loc] = f && typeof it === "string" && it.startsWith("AP: ") ? `Archipelago: ${f.item || "an item"} (${f.player || "another player"})` : it;
+    }
+    return {
+      format: "ootrr-seed", version: 1, generator: `ootrr-core ${typeof j.app === "string" && /^\d+\.\d+\.\d+/.test(j.app) ? j.app : NIGHTLY9} (Archipelago)`, seed: j.seed, settings: j.settings, game: "",
+      placements, ap: { slot: String(j.slot || ""), player: j.player, seedName: String(j.seed_name || ""), foreign: Object.keys(foreign).length, remote: (j.remote || []).length,
+        // the room's number for each location (Archipelago location ids), for the room connection
+        ids: j.location_ids && typeof j.location_ids === "object" ? j.location_ids : null },
+    };
+  }
   function parseFile(text, data) {
     let j;
     try { j = JSON.parse(text); } catch (e) { throw new Error("this is not a seed file (not JSON)"); }
-    // an Archipelago .apootrr comes from OOTRR's nightly builds (0.9.0 on), whose check names this tracker doesn't have
-    if (j && j.format === "ootrr-ap-patch") throw new Error("Archipelago seeds are made with OOTRR's nightly builds, so they load on the Nightly tracker (br00ty.github.io/ootrr_tracker/nightly, or Switch to Nightly in the app)");
+    if (j && j.format === "ootrr-ap-patch") j = fromApPatch(j);
     if (!j || j.format !== "ootrr-seed") throw new Error("this is not an ootrr seed file");
     if (j.version !== 1) throw new Error(`seed file version ${j.version} is newer than this tracker understands`);
     if (typeof j.settings !== "string" || !j.placements || typeof j.placements !== "object") throw new Error("the seed file has no settings or placements");
     if (tooNew(j.generator)) throw new Error(tooNewText(j.generator));
     const legacy = isLegacy(j.generator);
+    j.placements = upgradePlacements(j.placements, data);
+    if (j.ap && j.ap.ids) j.ap = { ...j.ap, ids: upgradePlacements(j.ap.ids, data) };
     const { vals, warn } = decodeSettings(j.settings, data.schema, legacy, j.generator);
     const sw = withPlacedPatches(logicSwitches(vals, legacy, j.generator), j.placements, data);
     return {
-      seed: String(j.seed || ""), generator: String(j.generator || ""), settingsString: j.settings, game: String(j.game || ""),
+      seed: String(j.seed || ""), generator: String(j.generator || ""), settingsString: j.settings, game: String(j.game || ""), ap: j.ap || null,
       placements: j.placements, shops: j.shops || {}, entrances: j.entrances || {},
-      hints: hintsOf(String(j.seed || ""), j.placements, vals, data),
+      hints: hintsOf(String(j.seed || ""), generatorNames(j.placements, String(j.generator || "")), vals, data, String(j.generator || "")),
       vals, warn: retiredNote(warn, String(j.generator || "")), switches: sw, start: withSkipped(startItems(vals, data.start_items), vals, j.placements), skipped: kakarikoSkip(vals) ? KAKARIKO_LOCATIONS.filter((l) => l in j.placements) : [],
     };
   }
@@ -301,96 +589,57 @@ const Seed = (() => {
     "Kak Anju Trade Pocket Cucco is adult only: OOTRR's rule is the 'Cojiro Access' event, which either age can use once it has happened.",
     "LW Trade Cojiro and LW Trade Odd Potion are adult only: OOTRR's rules are trade events ('Odd Mushroom Access', 'Poachers Saw Access') either age can use once they have happened.",
     "Adult trade quest checks need the trade item you hand in there (Pocket Egg, Cojiro, Odd Mushroom, Odd Potion, Poacher's Saw, Broken Sword, Prescription, Eyeball Frog, Eyedrops), found or marked: OOTRR's logic assumes the chain from the vanilla trades.",
-    "HF Tunnel Ledge Chest (shown as LLR Tower Vines Chest) needs adult Link with the Hookshot: it's up the vines on the Lon Lon Ranch tower, where OOTRR's rule has it child only with nothing needed.",
-    "KF West Ledge Chest can also be reached by adult Link from a magic bean plant, not only with the Hookshot. The chest itself sits on a ledge in the Lost Woods.",
-    "DMC Central Local Remake Rupee 1 and 4 need the Longshot (adult Link); OOTRR has them with no requirement.",
-    "HF East Rupee Grotto Rupee 1-3 (OOTRR: Lake Hylia Remake Rupee 1-3) are in a grotto you open with an explosive or the Megaton Hammer; OOTRR has them with no requirement.",
+    "DMC Fire Temple Entrance Green Rupee 1 needs the Longshot (adult Link); OOTRR has it with no requirement.",
     "Market Bombchu Bowling Bombchus needs nothing: the alley lends you its own Bombchus. OOTRR asks for Bombchus of your own (found_bombchus).",
-    "Graveyard Heart Piece Grave Chest needs no Sun's Song: the chest is already there. OOTRR asks for Sun's Song.",
     "HF Ocarina of Time Item and Song from Ocarina of Time need no Ocarina when Zelda's Escape is Not Required. OOTRR asks for an Ocarina.",
-    "HF GS Tree By KF (OOTRR: LLR GS Rain Shed) can be taken by child or adult Link. OOTRR has it child only.",
-    "Spirit Temple Child Bridge Chest and Spirit Temple GS Metal Fence need the Boomerang (an OOTRR developer's coming fix).",
-    "Spirit Temple Child Early Torches Chest, its room's five silver rupees, the two Bridge Flying Pots and the four Anubis Pots need the Boomerang too: they're all past the Bridge Chest's room.",
+    "HF GS Lone Tree East of LLR can be taken by child or adult Link. OOTRR has it child only.",
     "Spirit Temple Early Adult Right Chest needs Song of Time as well as the room's silver rupees.",
     "Ganons Castle Shadow Trial Front Chest can also be reached with the Bow (OOTRR's coming fix).",
     "GF GS Top Floor needs no Gerudo Membership Card (OOTRR's strict Skulltula rules guess it does).",
-    "Spirit Temple GS Boulder Room needs no Song of Time: it's free once you're in the room.",
     "Bottom of the Well Front Center Bombable Chest needs Zelda's Lullaby, not explosives.",
     "Water Temple Map Chest needs no Zelda's Lullaby.",
+    "Child can go into the HF South Gossip Stone Grotto once adult has opened it (with the Hammer or Bombs).",
     "Death Mountain Summit can't be reached on the Death Mountain bean plant (OOTRR: adult with a planted or pre-planted bean).",
     "Spirit Temple Child Climb North Chest is child only (OOTRR also lets adult take it).",
-    "The five adult rupees on the Lake Hylia lakebed by the Water Temple gate (Hyrule Field Adult Remake Rupee 1, Lake Hylia Adult Remake Rupee 1–4) need the Iron Boots or the Silver Scale.",
-    "LLR GS Back Wall can be taken by both ages: the Boomerang as child, the Hookshot as adult (OOTRR: Boomerang only).",
-    "DMT SoS Grotto Rupee 1-6 (OOTRR: DMT Rock Red Rupee, Death Mountain Remake Rupee 1-5) only appear after playing Song of Storms by the grotto.",
-    "Fire Temple: Hover Boots cross from the first room to the boss door (as in the original randomizer); OOTRR 0.8.2 only reaches it from the top floor with all eight keys.",
+    "HF Rocks Near Cow Grotto Chest can be taken by both ages (OOTRR: adult only).",
+    "LH Adult Lakebed Water Temple Gate Blue Rupee and its four Green Rupees need the Iron Boots or the Silver Scale.",
+    "LLR GS Tower can be taken by both ages: the Boomerang as child, the Hookshot as adult (OOTRR: Boomerang only).",
     "Bottom of the Well Basement Silver Rupee Behind Rocks (OOTRR: ... Ladders Top) is behind rocks you blow up, so it needs explosives. OOTRR has it with no requirement.",
-    "Spirit Temple GS Statue Room (OOTRR: Spirit Temple GS Sun on Floor Room) needs explosives as child.",
-    "HF Present/Past Chest (OOTRR: HF Tektite Grotto Freestanding PoH) is a chest in Hyrule Field that adult Link visits first and child Link then opens; either age can take it (OOTRR: in the Tektite grotto, Golden Scale or Iron Boots).",
-    "ZR GS Tree is past the boulders at the river's entrance, so it needs a way into Zora's River (OOTRR has it in ZR Front, before them).",
   ];
   // rules the tracker uses instead of OOTRR's (confirmed in game)
   const OWN_RULES = {
-    "HF Tunnel Ledge Chest": "can_use(Hookshot)",
-    // confirmed in game: adult can also ride a bean plant up to it (OOTRR: Hookshot only)
-    "KF West Ledge Chest": "can_use(Hookshot) or (is_adult and here(can_plant_bean))",
-    // confirmed in game 2026-11-19: both need the Hookshot (OOTRR: True)
-    "DMC Central Local Remake Rupee 1": "can_use(Longshot)",
-    "DMC Central Local Remake Rupee 4": "can_use(Longshot)",
-    // HF East Rupee Grotto Rupee 1-3: in a grotto blown open with an explosive (confirmed in game 2026-11-19);
-    // same rule as OOTRR's other bombable field grottos (HF Southeast / Near Market / Fairy Grotto). OOTRR: True
-    "Lake Hylia Remake Rupee 1": "can_blast_or_smash",
-    "Lake Hylia Remake Rupee 2": "can_blast_or_smash",
-    "Lake Hylia Remake Rupee 3": "can_blast_or_smash",
+    // (KF West Ledge Chest: 20261123.5 has its own bean route, is_adult and here(can_plant_bean), in the Lost
+    // Woods; the tracker follows OOTRR's updated rule)
+    // confirmed in game 2026-11-19/22: needs the Longshot (OOTRR: True). 0.9.0-nightly.20261125.9 renamed it (was DMC
+    // Central Local Remake Rupee 1) but kept True; its partner (old Rupee 4, now DMC Fire Temple Entrance Green Rupee 2)
+    // got OOTRR's own Hookshot rule, which the tracker follows
+    "DMC Fire Temple Entrance Green Rupee 1": "can_use(Longshot)",
+    // (HF Grotto Near Zora River Green Rupee 1-3, our HF East Rupee Grotto: 0.9.0-nightly.20261125.9 put them in a
+    // grotto region of their own that needs can_open_bomb_grotto, so OOTRR's logic covers the explosive)
     // confirmed in game 2026-11-21: won with the game's rental Bombchus and no Bomb Bag or Bombchus of your own
     // (OOTRR: found_bombchus; in 0.8 the alley is open from the start, the First and Second Prize are already True)
     "Market Bombchu Bowling Bombchus": "True",
-    // confirmed by the user 2026-11-25: the chest in the Heart Piece grave is there without Sun's Song (OOTRR:
-    // can_play(Suns_Song)); getting into the grave keeps OOTRR's rule (adult, or child at night)
-    "Graveyard Heart Piece Grave Chest": "True",
+    // (Graveyard Heart Piece Grave Chest: no Sun's Song, the user 2026-11-25; OOTRR made it True in
+    // 0.9.0-nightly.20261128.27, so ours is dropped)
     // the user, 2026-11-26: with Zelda's Escape Not Required (the Ocarina of Time waiting in the moat from the start),
     // neither needs an Ocarina in hand. OOTRR asks for one either way (open_world.rs: "the Ocarina of Time cutscene
     // needs an ocarina in hand"); its rule stays for the other Zelda's Escape settings
     "HF Ocarina of Time Item": "is_child and (door_of_time_escape == 'moat' or (story_stones and Ocarina))",
     "Song from Ocarina of Time": "is_child and (door_of_time_escape == 'moat' or (story_stones and Ocarina))",
     // the user 2026-11-22: shown as HF GS Tree By KF, a Hyrule Field tree either age can bonk (OOTRR: is_child and can_bonk)
-    "LLR GS Rain Shed": "can_bonk",
-    // an OOTRR developer told the user (2026-11-23) these two now need the Boomerang; not in OOTRR's pushed code
-    // yet (nightly def150e: the child bridge area takes the Boomerang or the Slingshot). Drop these once it is.
-    // 2026-11-23, the user: the DMT rupees by the Song of Storms grotto (shown as DMT SoS Grotto Rupee 1-6) only
-    // appear after playing Song of Storms there
-    "DMT Rock Red Rupee": "can_play(Song_of_Storms)",
-    "Death Mountain Remake Rupee 1": "can_play(Song_of_Storms)",
-    "Death Mountain Remake Rupee 2": "can_play(Song_of_Storms)",
-    "Death Mountain Remake Rupee 3": "can_play(Song_of_Storms)",
-    "Death Mountain Remake Rupee 4": "can_play(Song_of_Storms)",
-    "Death Mountain Remake Rupee 5": "can_play(Song_of_Storms)",
-    "Spirit Temple Child Bridge Chest": "Boomerang",
-    "Spirit Temple GS Metal Fence": "Boomerang",
-    // 2026-11-26, players' reports via the user: the Early Torches room (its chest and its five silver rupees) is
-    // only reached through the Bridge Chest's room, so it needs the Boomerang too (its other door doesn't open
-    // from the lobby side). OOTRR: Sticks or Din's Fire for the chest, True for the rupees
-    "Spirit Temple Child Early Torches Chest": "Boomerang and (Sticks or can_use(Dins_Fire))",
-    "Spirit Temple Child Early Torches Silver Rupee Top Right": "Boomerang",
-    "Spirit Temple Child Early Torches Silver Rupee Bottom Right": "Boomerang",
-    "Spirit Temple Child Early Torches Silver Rupee Bottom Left": "Boomerang",
-    "Spirit Temple Child Early Torches Silver Rupee Top Left": "Boomerang",
-    "Spirit Temple Child Early Torches Silver Rupee Near Torch": "Boomerang",
-    // the user, 2026-11-26: the two flying pots are right by the Bridge Chest, and the Anubis room is the next room on
-    // (OOTRR: True, same region)
-    "Spirit Temple Child Bridge Flying Pot 1": "Boomerang",
-    "Spirit Temple Child Bridge Flying Pot 2": "Boomerang",
-    "Spirit Temple Child Anubis Pot 1": "Boomerang",
-    "Spirit Temple Child Anubis Pot 2": "Boomerang",
-    "Spirit Temple Child Anubis Pot 3": "Boomerang",
-    "Spirit Temple Child Anubis Pot 4": "Boomerang",
+    // (0.9.0-nightly.20261125.9 renamed it from LLR GS Rain Shed and moved it to Hyrule Field, still child only)
+    "HF GS Lone Tree East of LLR": "can_bonk",
+    // (the six DMT rupees by the Song of Storms grotto: 0.9.0-nightly.20261125.9 names them DMT Storms Grotto ... and
+    // puts them in the DMT Storms Grotto region, which needs can_open_storm_grotto, as the user found 2026-11-23)
+    // (Spirit Temple's child area past the metal bridges: OOTRR's 0.9.0-nightly.20261127.23 region rule now needs the
+    // Boomerang or the Early Torches silver rupees, so our Boomerang rules for its checks are dropped)
     // 2026-11-26, players' reports via the user: the chest needs Song of Time as well (OOTRR: the room's five silver
-    // rupees only; its Skulltula already asks for Song of Time)
+    // rupees only)
     "Spirit Temple Early Adult Right Chest": "(Silver_Rupee_Spirit_Temple_Adult_Boulders, 5) and can_play(Song_of_Time)",
     // the user, 2026-11-26: the Bow reaches it too; OOTRR will be fixing it (OOTRR: no Bow). Drop once it lands
     "Ganons Castle Shadow Trial Front Chest": "is_child or can_use(Fire_Arrows) or Hookshot or Hover_Boots or can_play(Song_of_Time) or Bow",
-    // the user, 2026-11-27: free once you're in the room (OOTRR: can_play(Song_of_Time))
-    "Spirit Temple GS Boulder Room": "True",
-    // the user, 2026-11-28: no explosives needed, but Zelda's Lullaby is (OOTRR: has_explosives)
+    // (Spirit Temple GS Boulder Room: free once in the room, the user 2026-11-27; OOTRR made it True in .27)
+    // the user, 2026-11-28: no explosives needed, but Zelda's Lullaby is (OOTRR: Bombs; has_explosives before .29)
     "Bottom of the Well Front Center Bombable Chest": "can_play(Zeldas_Lullaby)",
     // the user, 2026-11-28: taken without Zelda's Lullaby (OOTRR: Raise_Water_Level, which needs it); the way into
     // its region (Iron Boots, Zora Tunic) still applies
@@ -400,34 +649,37 @@ const Seed = (() => {
     "Spirit Temple Child Climb North Chest": "is_child and has_projectile(child) and spirit_keys(5)",
     // the user, 2026-11-28: the lakebed rupees by the Water Temple gate need the Iron Boots or the Silver Scale
     // (OOTRR: is_adult)
-    "Hyrule Field Adult Remake Rupee 1": "is_adult and (can_use(Iron_Boots) or Progressive_Scale)",
-    "Lake Hylia Adult Remake Rupee 1": "is_adult and (can_use(Iron_Boots) or Progressive_Scale)",
-    "Lake Hylia Adult Remake Rupee 2": "is_adult and (can_use(Iron_Boots) or Progressive_Scale)",
-    "Lake Hylia Adult Remake Rupee 3": "is_adult and (can_use(Iron_Boots) or Progressive_Scale)",
-    "Lake Hylia Adult Remake Rupee 4": "is_adult and (can_use(Iron_Boots) or Progressive_Scale)",
+    "LH Adult Lakebed Water Temple Gate Blue Rupee": "is_adult and (can_use(Iron_Boots) or Progressive_Scale)",
+    "LH Adult Lakebed Water Temple Gate Green Rupee 1": "is_adult and (can_use(Iron_Boots) or Progressive_Scale)",
+    "LH Adult Lakebed Water Temple Gate Green Rupee 2": "is_adult and (can_use(Iron_Boots) or Progressive_Scale)",
+    "LH Adult Lakebed Water Temple Gate Green Rupee 3": "is_adult and (can_use(Iron_Boots) or Progressive_Scale)",
+    "LH Adult Lakebed Water Temple Gate Green Rupee 4": "is_adult and (can_use(Iron_Boots) or Progressive_Scale)",
     // the user, 2026-11-27: taken without the Gerudo Membership Card. OOTRR's strict Skulltula rules (on with Skulltulas
     // shuffled, slice/skull_rules.rs) add the card as a guess ("the spot may sit behind the fortress gate"); its base rule:
-    "GF GS Top Floor": "is_adult and (at_night or gold_skulls_ignore_daytime)",
+    "GF GS Top Floor": "is_adult and can_get_night_gs",
     // the user, 2026-11-27: both ages can take it (adult with the Hookshot); OOTRR: the Boomerang only, so child only
-    "LLR GS Back Wall": "(can_use(Boomerang) or can_use(Hookshot)) and (at_night or gold_skulls_ignore_daytime)",
+    "LLR GS Tower": "(can_use(Boomerang) or can_use(Hookshot)) and can_get_night_gs",
     // 2026-11-21, the user: this silver rupee is behind rocks that need an explosive (shown as ... Behind Rocks)
-    "Bottom of the Well Basement Silver Rupee Ladders Top": "has_explosives",
-    // 2026-11-21, the user: adult Link visits the chest first, then child Link can open it (no diving); 2026-11-28, the
-    // user: it shows for both ages
-    "HF Tektite Grotto Freestanding PoH": "True",
+    "Bottom of the Well Basement Silver Rupee Ladders Top": "Bombs",
+    // (HF Tektite Grotto Freestanding PoH: the 0.8.3 nightly has its own rule now, is_adult in Hyrule Field; the
+    // tracker followed OOTRR's updated logic, the user's call 2026-11-22)
+    // 2026-11-28, the user: it shows for both ages (OOTRR: is_adult)
+    "HF Rocks Near Cow Grotto Chest": "True",
   };
   // ways between regions the tracker adds to OOTRR's (an existing way gets "or" the new rule)
   const EXTRA_EXITS = {
-    // 2026-11-22, confirmed by the user: Volvagia showed out of logic with the Boss Key, Hammer, Goron Tunic and Hover Boots
-    // in hand. OOTRR 0.8.2's rebuilt Fire Temple reaches the boss door only from the top floor (all 8 keys, then
-    // the Hammer pillar); the original randomizer also lets Hover Boots cross from the first room to the boss door.
-    "Fire Temple Near Boss": { "Fire Temple Before Boss": "can_use(Hover_Boots)" },
+    // (Fire Temple Near Boss → boss door with the Hover Boots, the user 2026-11-22: OOTRR added its own way in .27,
+    // Fire Temple Near Boss → Volvagia Boss Room with the Boss Key, adult and the Hover Boots, so ours is dropped)
+    // 2026-11-29, the user: a grotto opened as adult (the Hammer) stays open, so child walks in later. OOTRR's
+    // HF GS South Gossip Stone Grotto Crate needs adult to break the crate and child to attack in that grotto; with
+    // OOTRR's way in (can_open_bomb_grotto for the age going in) child needed Bombs of its own
+    "Hyrule Field": { "HF South Gossip Stone Grotto": "at('Hyrule Field', is_adult and can_open_bomb_grotto)" },
   };
   // ways between regions that need something more (added to OOTRR's rule with "and")
   const EXIT_AND = {
     // 2026-11-27, the user: child Link can't get past the enemy blocking the door into the area beyond the metal
     // bridges without blowing it up. Bombs (or bombchus where they count), not the Hammer: this is the child side
-    "Spirit Temple Lobby": { "Child Spirit Temple Beyond Metal Bridges": "has_explosives" },
+    "Spirit Temple Lobby": { "Child Spirit Temple Beyond Metal Bridges": "Bombs" },
     // 2026-11-29, the user (adult, pre-planted beans, on the plant): the Death Mountain bean plant doesn't take you
     // up to the summit. OOTRR also climbs with the bean (planted, or plant_beans); only blasting the boulders or the
     // Hover Boots trick are left
@@ -435,11 +687,8 @@ const Seed = (() => {
   };
   // checks the tracker puts in another region than OOTRR (the rule is kept, read there)
   const MOVE_REGION = {
-    // 2026-11-21, the user: the tree is in Zora's River past the boulders at its entrance, so it needs a way into
-    // Zora River itself (OOTRR: ZR Front, before the boulders, which is open from Hyrule Field)
-    "ZR GS Tree": "Zora River",
-    // 2026-11-21, the user: shown as HF Present/Past Chest, a chest out in Hyrule Field (not in the Tektite grotto)
-    "HF Tektite Grotto Freestanding PoH": "Hyrule Field",
+    // (ZR GS Tree: 20261123.5 moved it to Zora River itself, past the boulders, as the user found 2026-11-21)
+    // (HF Tektite Grotto Freestanding PoH: the 0.8.3 nightly has it in Hyrule Field itself)
   };
   // checks that need something more for one age (added to OOTRR's rule)
   const AGE_EXTRA = {
@@ -455,8 +704,8 @@ const Seed = (() => {
     "ZD Trade Prescription": "Prescription",
     "LH Trade Eyeball Frog": "Eyeball_Frog",
     "DMT Trade Eyedrops": "Eyedrops",
-    // 2026-11-21, the user: as child this Skulltula (shown as Spirit Temple GS Statue Room) needs explosives
-    "Spirit Temple GS Sun on Floor Room": "(is_adult or has_explosives)",
+    // (Spirit Temple GS Sun on Floor Room: in the 0.8.3 nightly child Spirit itself needs explosives, so OOTRR's
+    // updated logic covers it)
   };
   // checks only one age can collect, though OOTRR's rule is an event either age could use once it happened
   const AGE_ONLY = {
@@ -528,11 +777,13 @@ const Seed = (() => {
   // a seed stored by an older tracker: recompute what newer versions derive from it
   function refresh(sd, data) {
     if (!sd || !sd.vals || !sd.placements) return sd;
+    sd = { ...sd, placements: upgradePlacements(sd.placements, data) };
+    if (sd.ap && sd.ap.ids) sd = { ...sd, ap: { ...sd.ap, ids: upgradePlacements(sd.ap.ids, data) } };
     // read the settings string again with this version's schema (a stored seed keeps the values its
     // tracker version read, which can use choices OOTRR has since renamed)
     const legacy = isLegacy(sd.generator);
     if (sd.settingsString) try { sd = { ...sd, vals: decodeSettings(sd.settingsString, data.schema, legacy, sd.generator).vals }; } catch (e) { /* keep the stored values */ }
-    return { ...sd, hints: hintsOf(sd.seed, sd.placements, sd.vals, data), switches: withPlacedPatches(logicSwitches(sd.vals, legacy, sd.generator), sd.placements, data), start: withSkipped(startItems(sd.vals, data.start_items), sd.vals, sd.placements), skipped: kakarikoSkip(sd.vals) ? KAKARIKO_LOCATIONS.filter((l) => l in sd.placements) : [] };
+    return { ...sd, hints: hintsOf(sd.seed, generatorNames(sd.placements, sd.generator), sd.vals, data, sd.generator), switches: withPlacedPatches(logicSwitches(sd.vals, legacy, sd.generator), sd.placements, data), start: withSkipped(startItems(sd.vals, data.start_items), sd.vals, sd.placements), skipped: kakarikoSkip(sd.vals) ? KAKARIKO_LOCATIONS.filter((l) => l in sd.placements) : [] };
   }
 
   // The locations a seed with these settings shuffles, without a seed: OOTRR's default pool, changed by what
@@ -624,14 +875,17 @@ const Seed = (() => {
     return { shuffle(v) { let i = v.length; while (i > 1) { const j = below(i); i--; [v[i], v[j]] = [v[j], v[i]]; } } };
   }
   const byteOrder = (a, b) => { const x = new TextEncoder().encode(a), y = new TextEncoder().encode(b); for (let i = 0; i < Math.min(x.length, y.length); i++) if (x[i] !== y[i]) return x[i] - y[i]; return x.length - y.length; };
-  function hintsOf(seedId, placements, vals, data) {
+  // the items a hint could name before 0.8.3-nightly.20261123.5 made the two shields advancement items
+  const PRE5_UNHINTED = ["Deku Shield", "Hylian Shield"];
+  function hintsOf(seedId, placements, vals, data, gen) {
     const H = data.hints;
     if (!H || !placements || (vals && vals.gossip_hints === false)) return [];
     const can = new Set(H.items), seen = new Set(), all = [];
+    if (olderThan(gen, NIGHTLY5)) for (const i of PRE5_UNHINTED) can.delete(i);
     for (const loc of Object.keys(placements).sort(byteOrder)) {
       const item = placements[loc];
       if (!can.has(item)) continue;
-      let place = H.areas[loc];
+      let place = H.areas[loc] ?? OLD9_AREAS[loc] ?? (RENAMES9[loc] !== undefined ? H.areas[RENAMES9[loc]] : undefined);
       if (place === undefined) { const p = H.prefixes.find(([pre]) => loc.startsWith(pre)); if (!p) continue; place = p[1]; }
       const key = `${item}\u0000${place}`;
       if (seen.has(key)) continue;
@@ -659,6 +913,6 @@ const Seed = (() => {
     }
     return out.length ? out : null;
   }
-  return { enabled, poolOf, hintsFromGame, kakarikoSkip, isLegacy, before, tooNew, tooNewText, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, applyEntrances, withFixes, FIXES, hintsOf };
+  return { followsStable, tooNew, tooNewText, enabled, poolOf, hintsFromGame, tradeShuffle, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, applyEntrances, withFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9, RENAMES33 };
 })();
 if (typeof module !== "undefined") module.exports = Seed;

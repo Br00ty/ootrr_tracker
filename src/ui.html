@@ -1,14 +1,15 @@
 <!DOCTYPE html>
 <!--
   OOTRR Tracker. Logic, settings decoding and save reading are ported from OOTRR (https://github.com/ootrando/ootrr),
-  and its data files are embedded (0.8.2). OOTRR is licensed GPL-3.0-or-later, so this tracker is too:
+  and its data files are embedded ({{OOTRR}}). One source builds both trackers: src/channel.json says which (nightly or stable)
+  and which OOTRR it follows; tools/assemble.py fills in the {{...}} marks. OOTRR is licensed GPL-3.0-or-later, so this tracker is too:
   GNU General Public License v3 or later, https://www.gnu.org/licenses/gpl-3.0.html. Logic parts follow the OoT Randomizer's design (MIT).
 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OOTRR Tracker</title>
+<title>{{TITLE}}</title>
 <style>
 :root{
   --bg:#14130f; --panel:#1d1b16; --panel2:#262319; --line:#3a3528; --ink:#ece4cf; --dim:#9a917b; --faint:#6b6452;
@@ -89,6 +90,12 @@ h2{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--dim);
 .pills{display:flex;gap:3px}
 .tilehelp{position:relative;top:-2px;width:15px;height:15px;border-radius:50%;border:1px solid var(--faint);color:var(--faint);font-size:10px;line-height:13px;text-align:center;cursor:pointer;text-transform:none;letter-spacing:0;font-weight:700}
 .tilehelp:hover{color:var(--gold);border-color:var(--gold)}
+/* a location in this world hinted in the Archipelago room (another player's item, or yours), not checked yet */
+.ck.aphint{background:#2a1f33;box-shadow:inset 3px 0 0 #c77dff}
+.ck .aph{font-size:10px;font-weight:700;color:#111;background:#c77dff;border-radius:4px;padding:0 5px;white-space:nowrap}
+.aphline{display:block;font-size:11px;color:#d9b3ff;margin-top:1px}
+.pin.aphint{box-shadow:0 0 0 3px #c77dff,0 0 10px 2px #c77dffaa}
+.pill.aph{background:#c77dff}
 /* the Tracker Settings menu under its button */
 .menuwrap{position:relative;display:inline-flex}
 .menu{position:absolute;right:0;top:calc(100% + 6px);z-index:60;display:flex;flex-direction:column;gap:6px;min-width:170px;padding:8px;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px #0008}
@@ -265,7 +272,7 @@ body.popout #mapview{display:flex;grid-column:1/-1}
 body.drag::after{content:"Drop a .ootrr seed, a save folder or progress.sav";position:fixed;inset:12px;border:2px dashed var(--gold);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;color:var(--gold);background:#000a;pointer-events:none}
 /* titles and names in The Wild Breath of Zelda by Chequered Ink ("Free to use for anything"; the user, 2026-11-30).
    Numbers stay in the normal font: its 5 reads as an S. The font is its own file (fonts/, beside each page):
-   built into the page as base64 it got the app's zip flagged as Trojan:Script/Wacatac.B!ml (2026-11-30). */
+   built into the page as base64 it got the app's zip flagged by Windows Defender (2026-11-30). */
 @font-face{font-family:"WildBreath";src:url(fonts/wild-breath.ttf) format("truetype");font-display:swap}
 header h1{font-family:"WildBreath",serif;font-size:24px;font-weight:400;letter-spacing:.04em}
 header h1 small{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -280,7 +287,7 @@ h2 .tilehelp{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
 </head>
 <body>
 <header>
-  <h1>OOTRR TRACKER<small>OoT Remake randomizer</small></h1>
+  <h1>OOTRR TRACKER{{BADGE}}<small>OoT Remake randomizer · OOTRR {{OOTRR}}</small></h1>
   <div class="stats" id="stats"></div>
   <div class="mode" id="modeBox" title="Switch between the list of locations and the game's maps"></div>
   <div class="spacer"></div>
@@ -321,78 +328,32 @@ h2 .tilehelp{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
 <script>const DATA = /*DATA*/;</script>
 <script>
 "use strict";
-const KEY = "ootrr-tracker-v1";
+// The nightly page (the nightly branch, served at /nightly/) keeps its own progress, settings and seed, so it never
+// touches the main tracker's (same website, same browser storage).
+const CHANNEL = "{{CHANNEL}}", NIGHTLY_PAGE = CHANNEL === "nightly";
+const KEY = NIGHTLY_PAGE ? "ootrr-tracker-nightly-v1" : "ootrr-tracker-v1";
+Seed.followsStable(NIGHTLY_PAGE ? null : "{{OOTRR}}");
 // ---------- tracker-only renames ----------
 // Checks the tracker shows under another name or area than OOTRR/OoTR give them, because in the
 // remake they are somewhere else. Only the label and the list they sit in change: the logic, the seed's
 // placements, the save detection and everything read from OOTRR keep the original name (the key here).
 // When updating from a new OOTRR release, search for the original name: it is still the real one.
 const RENAMES = {
-  // The remake's hidden hole in Lake Hylia (save flag LakeHylia_secretHole_appearTreasureBox) holds the
-  // chest OOTRR's catalog pins to this name (IsTreasureBoxOpen.6900843020594897860).
-  "HF Open Grotto Chest": { name: "LH Open Grotto Chest", area: "Lake Hylia" },
-  // A remake-only chest that a Poe guards on the Lake Hylia shore (IsTreasureBoxOpen.17023457248274633121).
-  "HF Lake Poe Chest": { name: "LH Poe Chest", area: "Lake Hylia" },
   // 2026-11-21, the user: the fifth basement silver rupee is behind rocks you blow up, not at the top of the ladders
   "Bottom of the Well Basement Silver Rupee Ladders Top": { name: "Bottom of the Well Basement Silver Rupee Behind Rocks" },
   // 2026-11-21, the user: the Skulltula is in the statue room, and child needs explosives for it
   "Spirit Temple GS Sun on Floor Room": { name: "Spirit Temple GS Statue Room" },
-  // 2026-11-21, the user: a Hyrule Field chest you visit as adult, which child can then open (not in the
-  // Tektite grotto: OOTRR's object is in HyruleField_Adult_Dynamic / HyruleField_Child_Static)
-  "HF Tektite Grotto Freestanding PoH": { name: "HF Present/Past Chest" },
-  // 2026-11-22, the user: the Skulltula is in the push block room, behind a bombable wall
-  "Dodongos Cavern GS Alcove Above Stairs": { name: "Dodongos Cavern GS Bombable Wall Push Block Room" },
-  // A Gold Skulltula in the Hyrule Field grotto near the Lake Hylia entrance (key 12007978132755687032).
-  // OOTRR's skull_names gives it this name only as a "tour" placeholder; its catalog had pooled it with
-  // LH GS Small Island. It stays in Hyrule Field; only the name changes.
-  "HF GS Cow Grotto": { name: "HF GS Grotto Near Lake Entrance" },
-  // OOTRR's catalog puts these two names the other way round from the spots in the game (its own tracker
-  // targets agree with the game): key 13584527502619061465 is the skulltula behind the tent, which the catalog
-  // and the seed's placements call GV GS Pillar. Only the labels swap, so each one still shows the item that
-  // drops there; both have the same rule.
-  // A Gold Skulltula in a Hyrule Field tree near the Kokiri Forest entrance, which OOTRR's data names as Lon Lon
-  // Ranch's rain shed skulltula (its object and save key are in Hyrule Field)
-  "LLR GS Rain Shed": { name: "HF GS Tree By KF", area: "Hyrule Field" },
-  "GV GS Pillar": { name: "GV GS Behind Tent" },
-  "GV GS Behind Tent": { name: "GV GS Pillar" },
-  // Kakariko: OOTRR's names for three child Skulltulas are rotated from the game's (confirmed in game
-  // 2026-11-16: the tree skulltula sets key 7677963516305772491, and the game's object positions agree).
-  // Only the labels move; each keeps its OOTRR name's item and rule.
-  "Kak GS House Under Construction": { name: "Kak GS Tree" },        // key 7677963516305772491, on the tree
-  "Kak GS Tree": { name: "Kak GS Near Gate Guard" },                 // key 11629189455828560791, by the gate guard
+  // Kakariko: OOTRR's names for two child Skulltulas are swapped from the game's (confirmed in game 2026-11-16 and
+  // by the game's object positions; the 0.8.3 nightly fixed the third, Kak GS Tree). Only the labels move.
+  "Kak GS House Under Construction": { name: "Kak GS Near Gate Guard" },  // key 11629189455828560791, by the gate guard
   "Kak GS Near Gate Guard": { name: "Kak GS House Under Construction" },  // key 14107117960174262321, at the house
-  // up the vines on the Lon Lon Ranch tower, adult with the Hookshot (confirmed in game 2026-11-18; the rule
-  // is in Seed.withFixes). OOTRR has it in Hyrule Field, child only.
-  "HF Tunnel Ledge Chest": { name: "LLR Tower Vines Chest", area: "Lon Lon Ranch" },
-  // a green rupee in the middle of Lake Hylia's Adult Remake Rupees 1-4 (key 4525337806931267688, pinned on the
-  // Lake Hylia map in the game's own data; confirmed in game 2026-11-18). OOTRR files it under Hyrule Field.
-  "Hyrule Field Adult Remake Rupee 1": { name: "Lake Hylia Adult Remake Rupee 5", area: "Lake Hylia" },
-  // a ring of eight child rupees round one in the middle by a Hyrule Field fairy pond (all 9 objects are in
-  // HyruleField_Child_Dynamic; confirmed in game 2026-11-18, 7 picked up). OOTRR files them under Lake Hylia and
-  // the LH Lab with guessed names. Numbered clockwise from the north, the middle one last.
-  "LH Lab Child Remake Rupee 3": { name: "HF Fairy Pond Rupee 1", area: "Hyrule Field" },  // north
-  "Lake Hylia Child Remake Rupee 5": { name: "HF Fairy Pond Rupee 2", area: "Hyrule Field" },  // northeast
-  "LH Lab Child Remake Rupee 2": { name: "HF Fairy Pond Rupee 3", area: "Hyrule Field" },  // east
-  "LH Lab Child Remake Rupee 1": { name: "HF Fairy Pond Rupee 4", area: "Hyrule Field" },  // southeast
-  "Lake Hylia Child Remake Rupee 3": { name: "HF Fairy Pond Rupee 5", area: "Hyrule Field" },  // south
-  "Lake Hylia Child Remake Rupee 6": { name: "HF Fairy Pond Rupee 6", area: "Hyrule Field" },  // southwest
-  "Lake Hylia Child Remake Rupee 4": { name: "HF Fairy Pond Rupee 7", area: "Hyrule Field" },  // west
-  "Lake Hylia Child Remake Rupee 1": { name: "HF Fairy Pond Rupee 8", area: "Hyrule Field" },  // northwest
-  "Lake Hylia Child Remake Rupee 2": { name: "HF Fairy Pond Rupee 9", area: "Hyrule Field" },  // middle
-  // three of a cluster of seven rupees in Hyrule Field, by the east rupee grotto (objects and pins are in Hyrule
-  // Field; confirmed in game 2026-11-18). OOTRR files them under Lake Hylia; the other four (keys 16437715071442568790,
-  // 2314514470754031061, 13785854691967032815, 5620885265123329978) are in its unmatched_remake list, so never shuffled.
-  // 2026-11-23, the user: the six rupees by the Death Mountain Trail Song of Storms grotto only appear with Song of
-  // Storms. Numbered clockwise from the north (picked up together, child, nightly seed)
-  "DMT Rock Red Rupee": { name: "DMT SoS Grotto Rupee 1" },            // key 991975198297951915
-  "Death Mountain Remake Rupee 1": { name: "DMT SoS Grotto Rupee 2" },  // key 5008999164523690598
-  "Death Mountain Remake Rupee 4": { name: "DMT SoS Grotto Rupee 3" },  // key 12472730518306029279
-  "Death Mountain Remake Rupee 5": { name: "DMT SoS Grotto Rupee 4" },  // key 17286901874670360605
-  "Death Mountain Remake Rupee 3": { name: "DMT SoS Grotto Rupee 5" },  // key 9972535766636368278
-  "Death Mountain Remake Rupee 2": { name: "DMT SoS Grotto Rupee 6" },  // key 6307624256587354938
-  "Lake Hylia Remake Rupee 3": { name: "HF East Rupee Grotto Rupee 1", area: "Hyrule Field" },  // key 15135356131305809944, northeast
-  "Lake Hylia Remake Rupee 2": { name: "HF East Rupee Grotto Rupee 2", area: "Hyrule Field" },  // key 14398093248612909712, southeast
-  "Lake Hylia Remake Rupee 1": { name: "HF East Rupee Grotto Rupee 3", area: "Hyrule Field" },  // key 7268667473541116466, middle
+  // 0.9.0-nightly.20261125.9 renamed the checks the tracker used to relabel itself, and the tracker now shows OOTRR's
+  // names (the user's call 2026-11-22): HF Open Grotto Chest → LH Gravestone Grotto Torches Chest, HF Tektite Grotto
+  // Freestanding PoH (our HF Present/Past Chest) → HF Rocks Near Cow Grotto Chest, HF GS Cow Grotto → HF GS Grotto
+  // South of LLR Tower, LLR GS Rain Shed (our HF GS Tree By KF) → HF GS Lone Tree East of LLR, Hyrule Field Adult
+  // Remake Rupee 1 → LH Adult Lakebed Water Temple Gate Blue Rupee, our HF Fairy Pond Rupee 1-9 → HF Child Zora River
+  // Waterfall ..., our DMT SoS Grotto Rupee 1-6 → DMT Storms Grotto ..., our HF East Rupee Grotto Rupee 1-3 → HF
+  // Grotto Near Zora River Green Rupee 1-3. It also fixed the GV GS Pillar / Behind Tent swap.
 };
 for (const [n, r] of Object.entries(RENAMES)) if (DATA.checks[n] && r.area) DATA.checks[n] = [r.area, ...DATA.checks[n].slice(1)];
 // The remake calls OoTR's Gerudo Training Ground the Gerudo Proving Ground. OOTRR keeps the old name
@@ -500,6 +461,8 @@ const DEFAULT = {
   showLogic: false,
   focus: false,  // "Hide all but Map/Locations": only the map, or only the location lists  // every check shows its logic under it (the "Show logic" button)
   shopSeen: {},  // shops whose shelves the player has looked at: { "Market Bazaar": 1 } (the item and price show then)
+  castLayout: "classic",  // Broadcast view layout: "classic" (every tile) or "card" (the Compact layout)
+  lastFound: null,  // the newest item found at a check, for the Compact layout: { item, area }
   cats: { chest: true, npc: true, song: true, boss: false, gs: false, other: false },
 };
 let S = load();
@@ -511,7 +474,10 @@ const POP_OWN = ["view", "focus", "area", "mapAge", "floor", "pinEdit"];
 const POP_CH = typeof BroadcastChannel === "function" ? new BroadcastChannel(`ootrr-popout:${KEY}`) : null;
 if (POP) { S.view = "map"; S.focus = false; S.pinEdit = false; document.body.classList.add("popout"); document.title = `${document.title} · Map`; }
 // checks OOTRR renamed: progress, hand-placed pins and notes saved under the old name carry over
-const OLD_NAMES = { "Market 10 Big Poes": "Market 5 Big Poes", "Market 10 Big Poes Hint": "Market 5 Big Poes Hint" };  // OOTRR 0.6.2
+const OLD_NAMES = { "Market 10 Big Poes": "Market 5 Big Poes", "Market 10 Big Poes Hint": "Market 5 Big Poes Hint",  // OOTRR 0.6.2
+  "HF Lake Poe Chest": "LH Poe Chest", "HF Tunnel Ledge Chest": "LLR Tower Ledge Chest",  // OOTRR 0.8.3 nightly (and 0.9.0)
+  ...Seed.SHOP_RENAMES,  // 0.8.3-nightly.20261123.5: shop shelves named by position
+  ...Seed.RENAMES9, ...Seed.RENAMES33 };  // 0.9.0-nightly.20261125.9: the remake's rupees, hearts and grotto checks got real names
 // Saria's gift used to be detected by a flag OOTRR sets on every new game, so it could be ticked from the save
 // without the gift. Clear that tick (and any untick made because of it) once; the save ticks it again for real.
 if (!S.fixes) S.fixes = {};
@@ -545,19 +511,23 @@ if (S.settings) {
   if (v.open_kakariko === "zelda") v.open_kakariko = "closed";
   if (v.open_door_of_time === true) { v.open_door_of_time = false; v.door_of_time_condition = "open"; }
   delete v.trials_random;
+  // OOTRR 0.8.3 nightly: the Starting Wallet price range became Cheap (0 to 95 rupees)
+  if (v.shopsanity_prices === "starting") v.shopsanity_prices = "cheap";
 }
 for (const m of [S.done, S.auto && S.auto.done, S.ignore, S.pinFix]) if (m) for (const [o, n] of Object.entries(OLD_NAMES)) if (o in m) { if (!(n in m)) m[n] = m[o]; delete m[o]; }
+// the stable tracker follows one OOTRR release: a seed from a newer OOTRR (a later nightly) has settings and logic it
+// doesn't know, so it is dropped (progress stays) with a note to load it on the Nightly tracker
+let tooNewNote = "";
+if (S.seed && Seed.tooNew(S.seed.generator)) { tooNewNote = Seed.tooNewText(S.seed.generator); S.seed = null; }
 function tellTooNew() {
   if (!tooNewNote) return;
   const show = () => { $("#dlgBody").replaceChildren(h("h3", {}, "Seed removed"), h("p", {}, `Your loaded seed was removed: ${tooNewNote}.`), h("p", { style: "color:var(--dim)" }, "Your ticked checks and items are kept."),
     h("div", { class: "foot" }, h("a", { class: "btn", href: "https://br00ty.github.io/ootrr_tracker/nightly/" }, "Open the Nightly tracker"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); tooNewNote = ""; };
   if ($("#dlg").open) $("#dlg").addEventListener("close", () => setTimeout(show, 50), { once: true }); else show();
 }
-// a nightly seed loaded before the stable tracker turned them away: its settings were read wrong, so it is dropped
-// (progress stays) with a note to load it on the Nightly tracker
-let tooNewNote = "";
-if (S.seed && Seed.tooNew(S.seed.generator)) { tooNewNote = Seed.tooNewText(S.seed.generator); S.seed = null; }
 if (S.seed) S.seed = Seed.refresh(S.seed, DATA);
+// nightly .30 dropped setting 53 (the old trade checks, now part of "Adult trade quest checks"): not a manual setting any more
+if (S.settings) delete S.settings.shuffle_trade_checks;
 // 2026-11-22: the Mirror Shield became the Shield (Deku -> Hylian -> Mirror), a marked Mirror Shield is its 3rd tier
 if (S.items && S.items["Mirror Shield"]) { S.items["Progressive Shield"] = Math.max(S.items["Progressive Shield"] || 0, 3); delete S.items["Mirror Shield"]; }
 function load() {
@@ -598,8 +568,13 @@ const startOf = (n) => startTable()[n] || 0;
 const silverShuffled = () => (S.seed ? S.seed.vals : manualVals()).shuffle_silver_rupees === true;
 // Bomb Bag: a user's report (2026-11-25): picking up a bomb in game ticked the Bomb Bag. With a seed, the save's bag
 // counts only as far as the Bomb Bags in done checks (and starting items) go; the three bags are all that raise it
-const autoItem = (n) => (n === "Bomb Bag" && S.seed ? Math.min(S.auto.items[n] || 0, startOf(n) + gotFromChecks(n)) : S.auto.items[n] || 0);
-const have = (n) => SHIELDS.includes(n) ? +(shieldTier() > SHIELDS.indexOf(n)) : Math.max(S.items[n] || 0, autoItem(n), startOf(n), keysFound(n), itemsFound(n), n === "Progressive Shield" ? shieldStart() : 0);
+// (not in Archipelago: a Bomb Bag sent from another world is in no check of this seed, the user's AP game 2026-11-27,
+// and the save's IsGet.Item_BombBag_Small was set)
+const autoItem = (n) => (n === "Bomb Bag" && S.seed && !S.seed.ap ? Math.min(S.auto.items[n] || 0, startOf(n) + gotFromChecks(n)) : S.auto.items[n] || 0);
+const have = (n) => SHIELDS.includes(n) ? +(shieldTier() > SHIELDS.indexOf(n)) : Math.max(S.items[n] || 0, autoItem(n), startOf(n), keysFound(n), itemsFound(n), n === "Progressive Shield" ? shieldStart() : 0, roomItem(n));
+// items the Archipelago room has sent this slot (apReceived): some leave no mark in the save (the Gerudo Membership
+// Card handed over by OOTRR's AP client sets no IsGet row, seen in the user's saves 2026-11-29)
+const roomItem = (n) => (S.apItems && S.apItems[n]) || 0;
 // The shields are one tracker item that goes Deku Shield -> Hylian Shield -> Mirror Shield (the user's choice,
 // 2026-11-22): its tier counts as having that shield and the ones before it, in the logic and for drop checks.
 const SHIELDS = ["Deku Shield", "Hylian Shield", "Mirror Shield"];
@@ -829,6 +804,7 @@ function render() {
   if (typeof paintSeed === "function") paintSeed();
   renderStats(); renderItems(); renderMode();
   if (S.view === "map") renderMap(); else { renderAreas(); renderChecks(); }
+  noteFound();
   renderBroadcast();
   $("main").classList.toggle("focus", !!S.focus);
   // with a seed its settings are fixed (the seed's name in the top bar still shows them)
@@ -1160,21 +1136,63 @@ body:hover .opts{opacity:1}
 .t.on img{filter:none;opacity:1}
 .t .n{position:absolute;right:3px;bottom:1px;font-size:13px;font-weight:800;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,1px 1px 0 #000}
 .t .n.max{color:#7ee08c}
+.tip{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);max-width:calc(100% - 24px);background:#1f2c40;border:1px solid #d9b45a;color:#ece4cf;font-size:12px;font-weight:600;padding:7px 12px;border-radius:8px;box-shadow:0 4px 14px #000a;text-align:center;z-index:6;animation:tipin .3s ease-out}
+@keyframes tipin{from{opacity:0;transform:translate(-50%,8px)}}
+body:hover .tip{display:none}
+/* Compact layout */
+.card{margin:0 auto;display:flex;flex-direction:column;gap:12px;background:rgba(12,16,24,.92);border:1px solid #d9b45a88;border-radius:16px;padding:16px 18px}
+.card .hd{display:flex;align-items:center;justify-content:center;gap:10px}
+.card .stats{display:flex;gap:22px;font-size:13px;font-weight:700}.card .stats i{font-style:normal;font-weight:500;color:#a7a08c;margin-right:3px}
+.card .grid{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
+.card .t{border-radius:8px}
+.card .split{display:grid;grid-template-columns:1fr 1fr;padding:0}
+.card .split>div{height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer}
+.card .split>div.on{background:#1f2c40}
+.card .split img{width:auto;max-width:none;height:84%;filter:grayscale(1) brightness(.75);opacity:.32;pointer-events:none}
+.card .split>div.on img{filter:none;opacity:1}
+.card .songs{display:grid;grid-template-columns:repeat(12,1fr);gap:3px}
+.card .rews{display:grid;grid-template-columns:repeat(3,1fr) 10px repeat(6,1fr);gap:4px;align-items:center}
+.card .songs .t,.card .rews .t{background:none;border:none}
+.card .rews .dv{width:1px;height:60%;background:#2a3142;justify-self:center}
+.card .found{display:flex;align-items:baseline;gap:8px;padding-top:10px;border-top:1px solid #232b3a;font-size:13px;font-weight:600}
+.card .found b{font-size:10px;letter-spacing:.12em;color:#d9b45a}.card .found span{color:#7d7767;font-weight:500}
+body.key .card .split img{opacity:1;filter:grayscale(1) brightness(.45) drop-shadow(.5px 0 0 #000) drop-shadow(-.5px 0 0 #000) drop-shadow(0 .5px 0 #000) drop-shadow(0 -.5px 0 #000)}
+body.key .card .split>div.on img{filter:drop-shadow(.5px 0 0 #000) drop-shadow(-.5px 0 0 #000) drop-shadow(0 .5px 0 #000) drop-shadow(0 -.5px 0 #000)}
+.card .keys{display:grid;grid-template-columns:repeat(9,1fr);gap:4px}
+.card .dk{background:#0f1520;border:1px solid #2c3a52;border-radius:7px;padding:3px 1px 4px;display:flex;flex-direction:column;align-items:center;gap:1px;user-select:none;min-width:0}
+.card .dk.on{border-color:#d9b45a88}
+.card .dk .nm{font-size:9.5px;font-weight:600;color:#a7a08c;white-space:nowrap;overflow:hidden;max-width:100%}
+.card .dk .k{display:flex;align-items:center;gap:1px;font-weight:800;font-size:12px;cursor:pointer;color:#59627a}
+.card .dk .k.some{color:#ece4cf}.card .dk .k.all{color:#7ee08c}
+.card .dk .k i{font-style:normal;font-weight:500;font-size:9px;color:#59627a}
+.card .dk .k img{height:14px;width:auto;opacity:.45}.card .dk .k.some img{opacity:1}
+.card .dk .bk{height:17px;cursor:pointer;display:flex;align-items:center;font-size:9px;font-weight:800;color:#59627a}
+.card .dk .bk img{height:17px;width:auto;filter:grayscale(1) brightness(.75);opacity:.32}
+.card .dk .bk.on img{filter:none;opacity:1}.card .dk .bk.on{color:#d9b45a}
+body.key .card .dk{background:var(--key);border-color:transparent}
+body.key .card .dk .k img{opacity:1;filter:drop-shadow(.5px 0 0 #000) drop-shadow(-.5px 0 0 #000) drop-shadow(0 .5px 0 #000) drop-shadow(0 -.5px 0 #000)}
+body.key .card .dk .bk img{opacity:1;filter:grayscale(1) brightness(.45) drop-shadow(.5px 0 0 #000) drop-shadow(-.5px 0 0 #000) drop-shadow(0 .5px 0 #000) drop-shadow(0 -.5px 0 #000)}
+body.key .card .dk .bk.on img{filter:drop-shadow(.5px 0 0 #000) drop-shadow(-.5px 0 0 #000) drop-shadow(0 .5px 0 #000) drop-shadow(0 -.5px 0 #000)}
+body.key .card{background:var(--key)}body.key .card .split>div{background:var(--key)}
 .t .lb{position:absolute;left:0;right:0;top:1px;font-size:8.5px;font-weight:700;color:#e9d7a6;text-shadow:0 0 3px #000,0 0 3px #000;letter-spacing:.02em}
 `;
 const CAST_SHORT = { "Forest Temple": "Forest", "Fire Temple": "Fire", "Water Temple": "Water", "Shadow Temple": "Shadow", "Spirit Temple": "Spirit",
   "Bottom of the Well": "Well", "Gerudo Proving Ground": "GPG", "Thieves' Hideout": "Hideout", "Ganon's Castle": "Ganon" };
 function openBroadcast() {
   if (BW && !BW.closed) { BW.focus(); return; }
-  BW = window.open("", "ootrr-broadcast", "popup=yes,width=430,height=760");
+  BW = window.open("", NIGHTLY_PAGE ? "ootrr-broadcast-nightly" : "ootrr-broadcast", "popup=yes,width=430,height=760");
   if (!BW) { $("#dlgBody").replaceChildren(h("h3", {}, "Broadcast view"), h("p", {}, "The browser blocked the new window. Allow pop-ups for this page (the icon at the right end of the address bar), then click Broadcast view again."), h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); return; }
   const d = BW.document;
-  d.title = "OOTRR Tracker · Broadcast";
+  d.title = "{{TITLE}} · Broadcast";
   d.head.replaceChildren(Object.assign(d.createElement("style"), { textContent: CAST_CSS }));
   d.body.replaceChildren();
   BW.addEventListener("beforeunload", () => { BW = null; });
+  // a tip about the hover options for the first 10 seconds every time the window opens (in case they forget);
+  // hovering hides it at once
+  castTipUntil = Date.now() + 10000; setTimeout(() => renderBroadcast(), 10100);
   renderBroadcast();
 }
+let castTipUntil = 0;
 function castTile(name, label, max, opts = {}) {
   const v = have(name), pic = opts.pic !== undefined ? opts.pic : picOf(name, Math.max(1, v));
   const tiers = TIERS[name], on = opts.on !== undefined ? opts.on : v > 0;
@@ -1187,6 +1205,54 @@ function castTile(name, label, max, opts = {}) {
     opts.label ? h("span", { class: "lb" }, opts.label) : null, opts.extra || null,
     count != null && count !== "" ? h("span", { class: `n ${max > 1 && v >= max ? "max" : ""}` }, String(count)) : null);
 }
+// The Compact layout (designed with the user, 2026-11-26): Items and Equipment in one grid, a row per group (weapons,
+// with the arrows beside the Bow; explosives and tools; magic and quest items; gear and upgrades), the songs, the
+// stones and medallions, a few numbers, and the newest item found.
+const CARD_ROWS = [
+  ["Kokiri Sword", "Biggoron Sword", "Progressive Shield", "Slingshot", "Bow", "ARROWS", "Light Arrows", "Boomerang"],
+  ["Deku Stick Drop", "Deku Nut Drop", "Bomb Bag", "Bombchus", "Progressive Hookshot", "Megaton Hammer", "Magic Bean", "Lens of Truth"],
+  ["Magic Meter", "Dins Fire", "Farores Wind", "Nayrus Love", "Ocarina", "Bottle", "Rutos Letter", "Stone of Agony"],
+  ["Goron Tunic", "Zora Tunic", "Iron Boots", "Hover Boots", "Progressive Strength Upgrade", "Progressive Scale", "Progressive Wallet", "Gerudo Membership Card"]];
+const CARD_DEFS = Object.fromEntries([...INV, ...GEAR, ...ARROWS].map(([n, l, m]) => [n, [l, m]]));
+function castCard() {
+  const tile = (n) => { const [l, m] = CARD_DEFS[n] || [n, 1]; return castTile(n, l, m); };
+  // Fire and Ice Arrows share one tile, half each
+  const half = (n) => { const v = have(n), pic = picOf(n, 1);
+    return h("div", { class: v ? "on" : "", title: n, onclick: () => bump(n, 1, v ? -1 : 1), oncontextmenu: (e) => { e.preventDefault(); bump(n, 1, -1); } },
+      pic ? h("img", { src: pic, alt: n }) : n.split(" ")[0]); };
+  const grid = CARD_ROWS.flat().map((n) => n === "ARROWS" ? h("div", { class: `t split ${have("Fire Arrows") || have("Ice Arrows") ? "on" : ""}` }, half("Fire Arrows"), half("Ice Arrows")) : tile(n));
+  const t = tally(R.values()), hearts = 3 + shownCount("Heart Container") + Math.floor(shownCount("Piece of Heart") / 4);
+  const f = S.lastFound;
+  return h("div", { class: "card" },
+    h("div", { class: "hd" },
+      h("div", { class: "stats" }, h("span", {}, h("i", {}, "Checks"), `${t.done}/${R.size}`), h("span", {}, h("i", {}, "Skulls"), String(shownCount("Gold Skulltula Token"))), h("span", {}, h("i", {}, "Hearts"), String(hearts)))),
+    h("div", { class: "grid" }, grid),
+    h("div", { class: "songs" }, SONGS.map(([n, l, m]) => castTile(n, l, m))),
+    h("div", { class: "rews" }, REWARDS.filter((r) => r[3] === "stone").map(([n, l, m]) => castTile(n, l, m)), h("div", { class: "dv" }),
+      REWARDS.filter((r) => r[3] === "med").map(([n, l, m]) => castTile(n, l, m))),
+    // each dungeon's small keys (found / in it) and its boss key; click to add, right-click to take one away
+    h("div", { class: "keys" }, DUNGEONS.map(([dn, sk, m, bk]) => {
+      const v = have(sk), b = bk ? have(bk) : 0, kp = PICS.Item_Dungeon_SmallKey, bp = PICS.Item_Dungeon_BossKey;
+      return h("div", { class: `dk ${v || b ? "on" : ""}`, title: `${dn}: ${v}/${m} small keys${bk ? `, boss key ${b ? "found" : "not found"}` : ""}` },
+        h("div", { class: "nm" }, CAST_SHORT[dn] || dn),
+        h("div", { class: `k ${v >= m ? "all" : v ? "some" : ""}`, onclick: () => bump(sk, m, 1), oncontextmenu: (e) => { e.preventDefault(); bump(sk, m, -1); } },
+          kp ? h("img", { src: kp, alt: "" }) : null, String(v), h("i", {}, `/${m}`)),
+        bk ? h("div", { class: `bk ${b ? "on" : ""}`, onclick: () => bump(bk, 1, b ? -1 : 1), oncontextmenu: (e) => { e.preventDefault(); bump(bk, 1, -1); } },
+          bp ? h("img", { src: bp, alt: "Boss key" }) : "BK") : h("div", { class: "bk" }));
+    })),
+    f ? h("div", { class: "found" }, h("b", {}, "JUST FOUND"), f.item, h("span", {}, `· ${f.area}`)) : null);
+}
+// the newest item found at a check (for the Compact layout): checks that turn done since the last look, with a seed
+const JUNK_FIND = /^(Rupees?\b|Recovery Heart|Arrows|Bombs? \(|Deku (Nuts|Sticks?|Seeds) \(|Bombchus \(|Ice Trap|Nothing|Magic Jar)/;
+let seenDone = null;
+function noteFound() {
+  const now = new Set(Object.keys(S.done).concat(Object.keys(S.auto.done || {})).filter(isDone));
+  if (seenDone && S.seed) for (const n of now) if (!seenDone.has(n)) {
+    const it = S.seed.placements[n];
+    if (it && !JUNK_FIND.test(it) && DATA.checks[n]) S.lastFound = { item: it, area: DATA.checks[n][0] };
+  }
+  seenDone = now;
+}
 function renderBroadcast() {
   if (!BW) return;
   if (BW.closed) { BW = null; return; }
@@ -1196,7 +1262,7 @@ function renderBroadcast() {
   const keys = DUNGEONS.map(([dn, sk, m, bk]) => { const v = have(sk);
     return castTile(sk, `${CAST_SHORT[dn]} keys`, m, { pic: PICS.Item_Dungeon_SmallKey || null, on: v > 0, count: v, label: CAST_SHORT[dn] || dn, title: `${dn} small keys` }); });
   const bosses = DUNGEONS.map(([dn, , , bk]) => bk ? castTile(bk, `${CAST_SHORT[dn]} boss key`, 1, { pic: PICS.Item_Dungeon_BossKey || null, title: `${dn} boss key` }) : h("div"));
-  const panel = h("div", { class: "panel" },
+  const panel = S.castLayout === "card" ? castCard() : h("div", { class: "panel" },
     row("g6", INV.map(([n, l, m]) => castTile(n, l, m))),
     row("g6", [...ARROWS, ...REWARDS.filter((r) => r[3] === "stone")].map(([n, l, m]) => castTile(n, l, m))),
     sep(), row("g6", GEAR.map(([n, l, m]) => castTile(n, l, m))),
@@ -1211,12 +1277,14 @@ function renderBroadcast() {
   const key = S.castKey === true ? "green" : S.castKey || "";
   const KEYS = { magenta: "#ff00ff", green: "#00ff00" };
   const btn = (v, label, tip) => h("button", { class: key === v ? "on" : "", title: tip || "", onclick: () => { S.castKey = v || false; render(); } }, label);
-  const opts = h("div", { class: "opts" }, btn("", "Dark background"),
+  const lay = (v, label) => h("button", { class: (S.castLayout || "classic") === v ? "on" : "", onclick: () => { S.castLayout = v; render(); } }, label);
+  const opts = h("div", { class: "opts" }, lay("classic", "Classic"), lay("card", "Compact"), h("span", { style: "width:10px" }), btn("", "Dark background"),
     btn("magenta", "Magenta", "A magenta background behind everything but the pictures, numbers, border and dividers. In OBS, add a Chroma Key filter to the window capture, set Key Color Type to Magenta, and the video shows through."),
     btn("green", "Green", "The same with green, OBS's default key colour. Green also takes some green out of the Forest Medallion, Minuet of Forest, Farore's Wind and the Kokiri Emerald."));
   d.body.classList.toggle("key", !!key);
   d.body.style.setProperty("--key", KEYS[key] || "transparent");
-  d.body.replaceChildren(d.adoptNode(panel), d.adoptNode(opts));
+  const tip = Date.now() < castTipUntil ? h("div", { class: "tip" }, "Hover over this window for layouts and see-through backgrounds") : null;
+  d.body.replaceChildren(d.adoptNode(panel), d.adoptNode(opts), ...(tip ? [d.adoptNode(tip)] : []));
   // fit the window: the tiles follow its width; when that makes the panel taller than the window, shrink it
   // fit the window: the tiles are square, so a panel taller than the window is made narrower (and centred)
   const fit = () => {
@@ -1437,7 +1505,7 @@ const PIN_FIXES = {
   "Song from Saria": { place: "SacredForestMeadow", u: 0.5354, v: 0.1575 },
   // Hyrule Field, placed in game by the player (2026-11-16)
   "HF Cow Grotto Cow": { place: "HyruleField", u: 0.178, v: 0.4199 },
-  "HF GS Near Kak Grotto": { place: "HyruleField", u: 0.5867, v: 0.7525 },
+  "HF GS South Gossip Stone Grotto Crate": { place: "HyruleField", u: 0.5867, v: 0.7525 },
   "HF Ocarina of Time Item": { place: "HyruleField", u: 0.5554, v: 0.2249 }, // placed by the user in game 2026-11-22
   "HF South Poe Chest": { place: "HyruleField", u: 0.5309, v: 0.8927 },
   "Song from Ocarina of Time": { place: "HyruleField", u: 0.5568, v: 0.2207 },
@@ -1448,31 +1516,31 @@ const PIN_FIXES = {
   "Song from Malon": { place: "LonLonRanch", u: 0.4962, v: 0.5715 },
   // Market (and the Temple of Time, which uses its map), placed in game by the player (2026-11-16)
   "Market 5 Big Poes": { place: "Market", u: 0.5732, v: 0.8362 },  // "Market 10 Big Poes" before OOTRR 0.6.2
-  "Market Bazaar Item 1": { place: "Market", u: 0.5928, v: 0.5918 },
-  "Market Bazaar Item 4": { place: "Market", u: 0.5882, v: 0.5918 },
+  "Market Bazaar Right Side Bottom Left": { place: "Market", u: 0.5928, v: 0.5918 },
+  "Market Bazaar Left Side Top Left": { place: "Market", u: 0.5882, v: 0.5918 },
   "Market Bombchu Bowling Bombchus": { place: "Market", u: 0.3906, v: 0.524 },
   "Market Bombchu Bowling First Prize": { place: "Market", u: 0.3876, v: 0.533 },
   "Market Bombchu Bowling Second Prize": { place: "Market", u: 0.3922, v: 0.524 },
-  "Market Bombchu Shop Item 3": { place: "Market", u: 0.3861, v: 0.6575 },
+  "Market Bombchu Shop Left Side Top Left": { place: "Market", u: 0.3861, v: 0.6575 },
   "Market Lost Dog": { place: "Market", u: 0.5113, v: 0.6665 },
   "Market Potion Shop Free Bottle": { place: "Market", u: 0.5958, v: 0.5127 },
   "Market Potion Shop Red Potion": { place: "Market", u: 0.5943, v: 0.5149 },
-  "Market Potion Shop Item 1": { place: "Market", u: 0.597, v: 0.5158 },
-  "Market Potion Shop Item 2": { place: "Market", u: 0.597, v: 0.5158 },
-  "Market Potion Shop Item 3": { place: "Market", u: 0.597, v: 0.5158 },
-  "Market Potion Shop Item 4": { place: "Market", u: 0.597, v: 0.5158 },
-  "Market Potion Shop Item 5": { place: "Market", u: 0.597, v: 0.5158 },
-  "Market Potion Shop Item 6": { place: "Market", u: 0.597, v: 0.5158 },
-  "Market Potion Shop Item 7": { place: "Market", u: 0.597, v: 0.5158 },
-  "Market Potion Shop Item 8": { place: "Market", u: 0.597, v: 0.5158 },
-  "Kak Potion Shop Item 1": { place: "KakarikoVillage", u: 0.5512, v: 0.3059 },
-  "Kak Potion Shop Item 2": { place: "KakarikoVillage", u: 0.5512, v: 0.3059 },
-  "Kak Potion Shop Item 3": { place: "KakarikoVillage", u: 0.5512, v: 0.3059 },
-  "Kak Potion Shop Item 4": { place: "KakarikoVillage", u: 0.5512, v: 0.3059 },
-  "Kak Potion Shop Item 5": { place: "KakarikoVillage", u: 0.5512, v: 0.3059 },
-  "Kak Potion Shop Item 6": { place: "KakarikoVillage", u: 0.5512, v: 0.3059 },
-  "Kak Potion Shop Item 7": { place: "KakarikoVillage", u: 0.5512, v: 0.3059 },
-  "Kak Potion Shop Item 8": { place: "KakarikoVillage", u: 0.5512, v: 0.3059 },
+  "Market Potion Shop Left Side Top Right": { place: "Market", u: 0.597, v: 0.5158 },
+  "Market Potion Shop Right Side Top Left": { place: "Market", u: 0.597, v: 0.5158 },
+  "Market Potion Shop Left Side Top Left": { place: "Market", u: 0.597, v: 0.5158 },
+  "Market Potion Shop Left Side Bottom Right": { place: "Market", u: 0.597, v: 0.5158 },
+  "Market Potion Shop Left Side Bottom Left": { place: "Market", u: 0.597, v: 0.5158 },
+  "Market Potion Shop Right Side Bottom Left": { place: "Market", u: 0.597, v: 0.5158 },
+  "Market Potion Shop Right Side Top Right": { place: "Market", u: 0.597, v: 0.5158 },
+  "Market Potion Shop Right Side Bottom Right": { place: "Market", u: 0.597, v: 0.5158 },
+  "Kak Potion Shop Left Side Bottom Left": { place: "KakarikoVillage", u: 0.5512, v: 0.3059 },
+  "Kak Potion Shop Right Side Bottom Right": { place: "KakarikoVillage", u: 0.5512, v: 0.3059 },
+  "Kak Potion Shop Left Side Top Left": { place: "KakarikoVillage", u: 0.5512, v: 0.3059 },
+  "Kak Potion Shop Left Side Top Right": { place: "KakarikoVillage", u: 0.5512, v: 0.3059 },
+  "Kak Potion Shop Right Side Top Left": { place: "KakarikoVillage", u: 0.5512, v: 0.3059 },
+  "Kak Potion Shop Right Side Bottom Left": { place: "KakarikoVillage", u: 0.5512, v: 0.3059 },
+  "Kak Potion Shop Right Side Top Right": { place: "KakarikoVillage", u: 0.5512, v: 0.3059 },
+  "Kak Potion Shop Left Side Bottom Right": { place: "KakarikoVillage", u: 0.5512, v: 0.3059 },
   // placed by the user in game 2026-11-21
   "Bottom of the Well GS West Inner Room": { place: "BottomOfTheWell_B1", u: 0.5734, v: 0.5095 },
   "Market Shooting Gallery Reward": { place: "Market", u: 0.4359, v: 0.4041 },
@@ -1498,12 +1566,12 @@ const PIN_FIXES = {
   "Kak Anju Trade Pocket Cucco": { place: "KakarikoVillage", u: 0.4118, v: 0.6823 },
   "Kak Anju as Adult": { place: "KakarikoVillage", u: 0.4148, v: 0.6846 },
   "Kak Anju as Child": { place: "KakarikoVillage", u: 0.4087, v: 0.6823 },
-  "Kak Bazaar Item 1": { place: "KakarikoVillage", u: 0.4087, v: 0.3 },
+  "Kak Bazaar Right Side Bottom Left": { place: "KakarikoVillage", u: 0.4087, v: 0.3 },
   "Kak GS Above Impas House": { place: "KakarikoVillage", u: 0.5551, v: 0.8927 },
-  "Kak GS House Under Construction": { place: "KakarikoVillage", u: 0.4057, v: 0.5059 },  // shown as Kak GS Tree
+  "Kak GS Tree": { place: "KakarikoVillage", u: 0.4057, v: 0.5059 },  // key 7677963516305772491, on the tree
   "Kak GS Near Gate Guard": { place: "KakarikoVillage", u: 0.4585, v: 0.6122 },  // shown as Kak GS House Under Construction
   "Kak GS Skulltula House": { place: "KakarikoVillage", u: 0.5928, v: 0.6032 },
-  "Kak GS Tree": { place: "KakarikoVillage", u: 0.3937, v: 0.2728 },  // shown as Kak GS Near Gate Guard
+  "Kak GS House Under Construction": { place: "KakarikoVillage", u: 0.3937, v: 0.2728 },  // key 11629189455828560791, shown as Kak GS Near Gate Guard
   "Kak Granny Trade Odd Mushroom": { place: "KakarikoVillage", u: 0.5943, v: 0.4244 },
   "Kak Impas House Cow": { place: "KakarikoVillage", u: 0.5038, v: 0.9041 },
   "Kak Impas House Freestanding PoH": { place: "KakarikoVillage", u: 0.5279, v: 0.895 },
@@ -1523,13 +1591,13 @@ const PIN_FIXES = {
   // pins cover each other. Each pile keeps its real centre and in-game layout, spread just enough to click each one.
   // the seven beehives in the bombable hole (Kak Hole): one spot, placed by the user in game, so the map shows one pin
   // (the user's call 2026-11-19: they're right next to each other)
-  // DMT SoS Grotto Rupee 1-6 share one pin, at the middle of the six (the user's choice, 2026-11-23)
-  "DMT Rock Red Rupee": { place: "DeathMountainTrail", u: 0.5403, v: 0.4855 },
-  "Death Mountain Remake Rupee 1": { place: "DeathMountainTrail", u: 0.5403, v: 0.4855 },
-  "Death Mountain Remake Rupee 2": { place: "DeathMountainTrail", u: 0.5403, v: 0.4855 },
-  "Death Mountain Remake Rupee 3": { place: "DeathMountainTrail", u: 0.5403, v: 0.4855 },
-  "Death Mountain Remake Rupee 4": { place: "DeathMountainTrail", u: 0.5403, v: 0.4855 },
-  "Death Mountain Remake Rupee 5": { place: "DeathMountainTrail", u: 0.5403, v: 0.4855 },
+  // the six DMT Storms Grotto rupees (by the Song of Storms grotto) share one pin, at the middle of the six (the user's choice, 2026-11-23)
+  "DMT Storms Grotto Red Rupee": { place: "DeathMountainTrail", u: 0.5403, v: 0.4855 },
+  "DMT Storms Grotto Green Rupee 1": { place: "DeathMountainTrail", u: 0.5403, v: 0.4855 },
+  "DMT Storms Grotto Green Rupee 2": { place: "DeathMountainTrail", u: 0.5403, v: 0.4855 },
+  "DMT Storms Grotto Blue Rupee 1": { place: "DeathMountainTrail", u: 0.5403, v: 0.4855 },
+  "DMT Storms Grotto Blue Rupee 2": { place: "DeathMountainTrail", u: 0.5403, v: 0.4855 },
+  "DMT Storms Grotto Green Rupee 3": { place: "DeathMountainTrail", u: 0.5403, v: 0.4855 },
   "Kak Hole Beehive 1": { place: "KakarikoVillage", u: 0.6272, v: 0.6413 },
   "Kak Hole Beehive 2": { place: "KakarikoVillage", u: 0.6272, v: 0.6413 },
   "Kak Hole Beehive 3": { place: "KakarikoVillage", u: 0.6272, v: 0.6413 },
@@ -1566,14 +1634,14 @@ const PIN_FIXES = {
   "Graveyard Shield Grave Chest": { place: "Graveyard", u: 0.5239, v: 0.5284 },
   "Song from Royal Familys Tomb": { place: "Graveyard", u: 0.7149, v: 0.447 },
   // Kokiri Forest: the Kokiri Shop, placed in game by the player (2026-11-16)
-  "KF Shop Item 1": { place: "KokiriForest", u: 0.5098, v: 0.4516 },
-  "KF Shop Item 2": { place: "KokiriForest", u: 0.5098, v: 0.4516 },
-  "KF Shop Item 3": { place: "KokiriForest", u: 0.5098, v: 0.4516 },
-  "KF Shop Item 4": { place: "KokiriForest", u: 0.5098, v: 0.4516 },
-  "KF Shop Item 5": { place: "KokiriForest", u: 0.5098, v: 0.4516 },
-  "KF Shop Item 6": { place: "KokiriForest", u: 0.5098, v: 0.4516 },
-  "KF Shop Item 7": { place: "KokiriForest", u: 0.5098, v: 0.4516 },
-  "KF Shop Item 8": { place: "KokiriForest", u: 0.5098, v: 0.4516 },
+  "KF Shop Right Side Bottom Left": { place: "KokiriForest", u: 0.5098, v: 0.4516 },
+  "KF Shop Left Side Bottom Left": { place: "KokiriForest", u: 0.5098, v: 0.4516 },
+  "KF Shop Left Side Bottom Right": { place: "KokiriForest", u: 0.5098, v: 0.4516 },
+  "KF Shop Right Side Bottom Right": { place: "KokiriForest", u: 0.5098, v: 0.4516 },
+  "KF Shop Right Side Top Left": { place: "KokiriForest", u: 0.5098, v: 0.4516 },
+  "KF Shop Left Side Top Right": { place: "KokiriForest", u: 0.5098, v: 0.4516 },
+  "KF Shop Right Side Top Right": { place: "KokiriForest", u: 0.5098, v: 0.4516 },
+  "KF Shop Left Side Top Left": { place: "KokiriForest", u: 0.5098, v: 0.4516 },
   // Death Mountain Trail, placed in game by the player (2026-11-16)
   "DMT Chest": { place: "DeathMountainTrail", u: 0.4615, v: 0.7728 },
   "DMT Cow Grotto Cow": { place: "DeathMountainTrail", u: 0.5279, v: 0.6009 },
@@ -1586,14 +1654,14 @@ const PIN_FIXES = {
   "GC Medigoron": { place: "GoronCity", u: 0.7632, v: 0.5873 },
   "GC Rolling Goron as Adult": { place: "GoronCity", u: 0.5294, v: 0.2774 },
   "GC Rolling Goron as Child": { place: "GoronCity", u: 0.5294, v: 0.2819 },
-  "GC Shop Item 1": { place: "GoronCity", u: 0.4284, v: 0.3203 },
-  "GC Shop Item 2": { place: "GoronCity", u: 0.4284, v: 0.3203 },
-  "GC Shop Item 3": { place: "GoronCity", u: 0.4284, v: 0.3203 },
-  "GC Shop Item 4": { place: "GoronCity", u: 0.4284, v: 0.3203 },
-  "GC Shop Item 5": { place: "GoronCity", u: 0.4284, v: 0.3203 },
-  "GC Shop Item 6": { place: "GoronCity", u: 0.4284, v: 0.3203 },
-  "GC Shop Item 7": { place: "GoronCity", u: 0.4284, v: 0.3203 },
-  "GC Shop Item 8": { place: "GoronCity", u: 0.4284, v: 0.3203 },
+  "GC Shop Right Side Top Left": { place: "GoronCity", u: 0.4284, v: 0.3203 },
+  "GC Shop Right Side Top Right": { place: "GoronCity", u: 0.4284, v: 0.3203 },
+  "GC Shop Right Side Bottom Left": { place: "GoronCity", u: 0.4284, v: 0.3203 },
+  "GC Shop Right Side Bottom Right": { place: "GoronCity", u: 0.4284, v: 0.3203 },
+  "GC Shop Left Side Bottom Right": { place: "GoronCity", u: 0.4284, v: 0.3203 },
+  "GC Shop Left Side Top Left": { place: "GoronCity", u: 0.4284, v: 0.3203 },
+  "GC Shop Left Side Top Right": { place: "GoronCity", u: 0.4284, v: 0.3203 },
+  "GC Shop Left Side Bottom Left": { place: "GoronCity", u: 0.4284, v: 0.3203 },
   // Death Mountain Crater, placed in game by the player (2026-11-16)
   "DMC Deku Scrub": { place: "DeathMountainCrater", u: 0.4495, v: 0.6642 },
   "DMC Great Fairy Reward": { place: "DeathMountainCrater", u: 0.368, v: 0.5896 },
@@ -1617,30 +1685,31 @@ const PIN_FIXES = {
   "ZD Diving Minigame": { place: "ZoraDomain", u: 0.4781, v: 0.5783 },
   "ZD GS Frozen Waterfall": { place: "ZoraDomain", u: 0.4598, v: 0.6653 }, // placed by the user in game 2026-11-22
   "ZD King Zora Thawed": { place: "ZoraDomain", u: 0.7436, v: 0.7683 },
-  "ZD Shop Item 1": { place: "ZoraDomain", u: 0.1176, v: 0.8 },
-  "ZD Shop Item 2": { place: "ZoraDomain", u: 0.1176, v: 0.8 },
-  "ZD Shop Item 3": { place: "ZoraDomain", u: 0.1176, v: 0.8 },
-  "ZD Shop Item 4": { place: "ZoraDomain", u: 0.1176, v: 0.8 },
-  "ZD Shop Item 5": { place: "ZoraDomain", u: 0.1176, v: 0.8 },
-  "ZD Shop Item 6": { place: "ZoraDomain", u: 0.1176, v: 0.8 },
-  "ZD Shop Item 7": { place: "ZoraDomain", u: 0.1176, v: 0.8 },
-  "ZD Shop Item 8": { place: "ZoraDomain", u: 0.1176, v: 0.8 },
+  "ZD Shop Left Side Bottom Right": { place: "ZoraDomain", u: 0.1176, v: 0.8 },
+  "ZD Shop Right Side Top Left": { place: "ZoraDomain", u: 0.1176, v: 0.8 },
+  "ZD Shop Left Side Top Right": { place: "ZoraDomain", u: 0.1176, v: 0.8 },
+  "ZD Shop Right Side Top Right": { place: "ZoraDomain", u: 0.1176, v: 0.8 },
+  "ZD Shop Left Side Bottom Left": { place: "ZoraDomain", u: 0.1176, v: 0.8 },
+  "ZD Shop Right Side Bottom Right": { place: "ZoraDomain", u: 0.1176, v: 0.8 },
+  "ZD Shop Right Side Bottom Left": { place: "ZoraDomain", u: 0.1176, v: 0.8 },
+  "ZD Shop Left Side Top Left": { place: "ZoraDomain", u: 0.1176, v: 0.8 },
   "ZD Trade Prescription": { place: "ZoraDomain", u: 0.7436, v: 0.7706 },
   // Zora's Fountain, placed in game by the player (2026-11-16)
   "ZF GS Hidden Cave": { place: "ZoraFountain", u: 0.7376, v: 0.6054 },
   "ZF Great Fairy Reward": { place: "ZoraFountain", u: 0.6621, v: 0.9199 },
   // Lake Hylia, placed in game by the player (2026-11-16)
-  "HF Open Grotto Chest": { place: "LakeHylia", u: 0.4857, v: 0.3814 },
+  "LH Gravestone Grotto Torches Chest": { place: "LakeHylia", u: 0.4857, v: 0.3814 },
   "LH Adult Fishing": { place: "LakeHylia", u: 0.7979, v: 0.5624 },
   "LH Child Fishing": { place: "LakeHylia", u: 0.7979, v: 0.5602 },
   "LH GS Lab Crate": { place: "LakeHylia", u: 0.549, v: 0.2457 },
   "LH Lab Dive": { place: "LakeHylia", u: 0.549, v: 0.2479 },
   // inside the lab: in one pin with the LH GS Lab Crate (the user's call, 2026-11-23)
-  "LH Lab Remake Rupee 1": { place: "LakeHylia", u: 0.549, v: 0.2457 },
-  "LH Lab Remake Rupee 2": { place: "LakeHylia", u: 0.549, v: 0.2457 },
+  "LH Lab Pool Blue Rupee": { place: "LakeHylia", u: 0.549, v: 0.2457 },
+  "LH Lab Pool Red Rupee": { place: "LakeHylia", u: 0.549, v: 0.2457 },
   "LH Trade Eyeball Frog": { place: "LakeHylia", u: 0.5475, v: 0.2479 },
-  // Gerudo Valley (GV GS Pillar is the one shown as GV GS Behind Tent), placed in game by the player (2026-11-16)
-  "GV GS Pillar": { place: "GerudoValley", u: 0.3228, v: 0.3565 },
+  // Gerudo Valley: the Skulltula behind the tent (key 13584527502619061465; OOTRR's name for it until 0.9.0 was GV GS
+  // Pillar), placed in game by the player (2026-11-16)
+  "GV GS Behind Tent": { place: "GerudoValley", u: 0.3228, v: 0.3565 },
   "GV Octorok Grotto Chest": { place: "GerudoValley", u: 0.543, v: 0.7955 },
   "GV Storms Grotto Chest": { place: "GerudoValley", u: 0.3062, v: 0.4018 },
   "GV Storms Grotto Lens Chest": { place: "GerudoValley", u: 0.3092, v: 0.4041 },
@@ -1804,23 +1873,26 @@ function ageOf(n) {
 }
 // Edit pins: moving or placing one shelf of a shop moves every shelf of that shop with it (they're all on the
 // same counter, and share one pin that lists each shelf)
+// a shop shelf's shop and its other shelves ("KF Shop Item 3" before 0.8.3-nightly.20261123.5, "KF Shop Left Side
+// Top Right" since)
+const SHELF = / (?:Item \d+|(?:Left|Right) Side (?:Top|Bottom) (?:Left|Right))$/;
+function otherShelves(n) {
+  const m = SHELF.exec(n);
+  if (!m || !DATA.checks[n] || DATA.checks[n][1] !== "shop") return [];
+  const shop = n.slice(0, m.index);
+  return Object.keys(DATA.checks).filter((o) => o !== n && DATA.checks[o][1] === "shop" && o.slice(0, shop.length + 1) === `${shop} ` && SHELF.test(o) && SHELF.exec(o).index === shop.length);
+}
 function setPin(n, f) {
   S.pinFix[n] = f;
-  const m = / Item \d+$/.exec(n);
-  if (m && DATA.checks[n] && DATA.checks[n][1] === "shop") {
-    const shop = n.slice(0, m.index);
-    for (let i = 1; i <= 8; i++) { const o = `${shop} Item ${i}`; if (o !== n && DATA.checks[o]) S.pinFix[o] = { ...f }; }
-  }
+  for (const o of otherShelves(n)) S.pinFix[o] = { ...f };
 }
 // A shop shelf without a spot of its own goes where another shelf of the same shop is pinned: they're all
 // on the same counter.
 function pinOf(n, mapKey, shelf = true) {
   const own = pinOwn(n, mapKey);
   if (own || !shelf) return own;
-  const m = / Item \d+$/.exec(n);
-  if (!m || !DATA.checks[n] || DATA.checks[n][1] !== "shop" || fixOf(n) !== undefined) return null;
-  const shop = n.slice(0, m.index);
-  for (let i = 1; i <= 8; i++) { const o = `${shop} Item ${i}`; if (o !== n && DATA.checks[o]) { const p = pinOwn(o, mapKey); if (p) return p; } }
+  if (fixOf(n) !== undefined) return null;
+  for (const o of otherShelves(n)) { const p = pinOwn(o, mapKey); if (p) return p; }
   return null;
 }
 // the floor a dungeon check is pinned on (OOTRR's floor label, or a hand-placed pin's floor)
@@ -2170,8 +2242,8 @@ function mapWithPins(area, key, list) {
   for (const g of groups) {
     const n = g.cs.length, open = pinOpen === g.id;
     fit.append(h("div", {
-      class: `pin ${g.st} ${n > 1 ? "many" : ""} ${g.pie ? "pie" : ""} ${open ? "sel" : ""}`, style: `left:${g.u * 100}%;top:${g.v * 100}%${g.pie ? `;background:${g.pie}` : ""}`,
-      title: g.cs.map((c) => shownName(c.n) + (c.vanilla ? ` (${c.vanilla})` : "")).join("\n") + (n === 1 ? "\nDouble-click to mark it done" : ""),
+      class: `pin ${g.st} ${n > 1 ? "many" : ""} ${g.pie ? "pie" : ""} ${open ? "sel" : ""} ${g.cs.some((c) => apHintOf(c.n)) ? "aphint" : ""}`, style: `left:${g.u * 100}%;top:${g.v * 100}%${g.pie ? `;background:${g.pie}` : ""}`,
+      title: g.cs.map((c) => shownName(c.n) + (c.vanilla ? ` (${c.vanilla})` : "") + (apHintOf(c.n) ? `\n  ${apHintText(c.n)}` : "")).join("\n") + (n === 1 ? "\nDouble-click to mark it done" : ""),
       onclick: (e) => { e.stopPropagation(); clearTimeout(clickTimer); const id = g.id; clickTimer = setTimeout(() => { pinOpen = pinOpen === id ? null : id; openCheck = null; renderMap(); }, 230); },
       ondblclick: (e) => { e.stopPropagation(); clearTimeout(clickTimer); if (n === 1) toggleDone(g.cs[0].n); },
     }, n > 1 && left(g.cs) ? String(left(g.cs)) : ""));
@@ -2372,7 +2444,7 @@ function openStones() {
 }
 const WIDE = window.matchMedia("(min-width:1500px)");
 WIDE.addEventListener("change", () => render());
-const ITEMS_HELP = "Click an item to add it, right-click to take one away. Logic, settings and data come from OOTRR 0.8.2 (GPL-3.0-or-later), and so this tracker is GPL-3.0-or-later too.";
+const ITEMS_HELP = "Click an item to add it, right-click to take one away. Logic, settings and data come from OOTRR {{OOTRR}} (GPL-3.0-or-later), and so this tracker is GPL-3.0-or-later too.";
 function renderItems() {
   const el = $("#items"), el2 = $("#items2"); const top = el.scrollTop, top2 = el2.scrollTop;
   const wide = WIDE.matches;
@@ -2438,7 +2510,7 @@ function areaRow(name, also = [], onMap = false) {
   }
   return h("div", { class: `area ${S.area === name || also.includes(S.area) ? "sel" : ""} ${t.done === list.length ? "done" : ""}`, title: entranceTip, onclick: () => { S.area = name; render(); } },
     h("span", { class: "nm" }, name, door),
-    h("span", { class: "pills" }, t.g ? h("span", { class: "pill g" }, t.g) : null, t.y ? h("span", { class: "pill y" }, t.y) : null, t.r && !t.g && !t.y ? h("span", { class: "pill r" }, t.r) : null, !t.g && !t.y && !t.r ? h("span", { style: "color:var(--faint);font-size:11px" }, "✓") : null));
+    h("span", { class: "pills" }, list.some((c) => apHintOf(c.n)) ? h("span", { class: "pill aph", title: list.filter((c) => apHintOf(c.n)).map((c) => `${shownName(c.n)}: ${apHintText(c.n)}`).join("\n") }, `${list.filter((c) => apHintOf(c.n)).length} AP`) : null, t.g ? h("span", { class: "pill g" }, t.g) : null, t.y ? h("span", { class: "pill y" }, t.y) : null, t.r && !t.g && !t.y ? h("span", { class: "pill r" }, t.r) : null, !t.g && !t.y && !t.r ? h("span", { style: "color:var(--faint);font-size:11px" }, "✓") : null));
 }
 // the Map Tracker's squeezed area list: the same rows (and counts) as the Location Tracker's columns
 function mapAreas() {
@@ -2593,15 +2665,6 @@ function describe(n, logic = true) {
 }
 
 const dealPrice = (n) => { const sh = S.seed && S.seed.shops && S.seed.shops[n]; return sh && sh.deal && S.seed.placements[n] ? sh.price : null; };
-// shop shelves: "KF Shop Item 3" (OOTRR 0.8.2), "KF Shop Left Side Top Right" (later nightlies), and a shelf's
-// shop-mates
-const SHELF = / (?:Item \d+|(?:Left|Right) Side (?:Top|Bottom) (?:Left|Right))$/;
-function otherShelves(n) {
-  const m = SHELF.exec(n);
-  if (!m || !DATA.checks[n] || DATA.checks[n][1] !== "shop") return [];
-  const shop = n.slice(0, m.index);
-  return Object.keys(DATA.checks).filter((o) => o !== n && DATA.checks[o][1] === "shop" && o.slice(0, shop.length + 1) === `${shop} ` && SHELF.test(o) && SHELF.exec(o).index === shop.length);
-}
 // A shop shelf's shop ("Market Bazaar" for "Market Bazaar Right Side Top Left"). What's on its shelves and the prices
 // stay hidden until you've looked in the shop (the user's call, 2026-11-26: showing them earlier spoils the seed):
 // click "?" on any of its shelves once you've been in, and buying from it counts too.
@@ -2628,7 +2691,7 @@ const KIND = { chest: "chest", npc: "npc", song: "song", boss: "boss", gs: "skul
 // one check's row (and its description when open); again() redraws the list it sits in
 function ckRow(c, again, open = false) {
   return [h("div", {
-    class: `ck st-${c.st} ${openCheck === c.n ? "open" : ""}`, title: "Double-click to mark it done (Show logic, at the top, shows each check's logic)",
+    class: `ck st-${c.st} ${openCheck === c.n ? "open" : ""} ${apHintOf(c.n) ? "aphint" : ""}`, title: "Double-click to mark it done (Show logic, at the top, shows each check's logic)",
     // one click opens the description; a double click marks the check done and cancels the pending click
     onclick: () => { clearTimeout(clickTimer); clickTimer = setTimeout(() => { openCheck = openCheck === c.n ? null : c.n; again(); }, 230); },
     ondblclick: () => { clearTimeout(clickTimer); toggleDone(c.n); },
@@ -2641,7 +2704,9 @@ function ckRow(c, again, open = false) {
     crossNotes(c.n).slice(0, 1).map((x) => h("span", { class: "xa", title: x.text }, `${x.first === "child" ? "C" : "A"}→${x.then === "child" ? "C" : "A"}`)),
     // a shop shelf you haven't looked in yet: "?" (its item and price then go under the name)
     shopTag(c.n),
+    apHintOf(c.n) ? h("span", { class: "aph", title: apHintText(c.n) }, "AP hint") : null,
     h("span", { class: "kind" }, KIND[c.k])),
+    apHintOf(c.n) ? h("div", { class: "aphline", style: "padding:0 16px 4px 34px" }, apHintText(c.n)) : null,
     // Show logic on: every check's logic. Off: no logic anywhere; a click shows only its notes (OOTRR's name, age order)
     S.showLogic ? describe(c.n) : openCheck === c.n ? describe(c.n, false) : null];
 }
@@ -2806,7 +2871,7 @@ function seedSummary() {
 }
 function openSettings() {
   const body = $("#dlgBody");
-  // where the tracker's logic knowingly differs from OOTRR 0.8.2's (Seed.withFixes)
+  // where the tracker's logic knowingly differs from OOTRR 0.8.3-nightly's (Seed.withFixes)
   const fixes = h("details", { style: "margin-top:12px;color:var(--dim);font-size:12px" },
     h("summary", { style: "cursor:pointer" }, "Logic corrections"),
     h("p", { style: "margin:6px 0 4px" }, "The tracker follows OOTRR's logic, except where that logic lets you do something the game doesn't:"),
@@ -2816,7 +2881,7 @@ function openSettings() {
     const sd = S.seed;
     body.replaceChildren(...K(
       h("h3", {}, "Settings from your seed"),
-      h("div", { style: "color:var(--dim);font-size:12px" }, `Seed ${sd.seed} · ${sd.generator} · ${Object.keys(sd.placements).length} shuffled locations`),
+      h("div", { style: "color:var(--dim);font-size:12px" }, sd.ap ? `Archipelago slot ${sd.ap.slot} (player ${sd.ap.player}) · seed ${sd.ap.seedName} · ${Object.keys(sd.placements).length} shuffled locations, ${sd.ap.foreign} with other players' items` : `Seed ${sd.seed} · ${sd.generator} · ${Object.keys(sd.placements).length} shuffled locations`),
       h("div", { style: "font-family:ui-monospace,monospace;font-size:11px;color:var(--faint);word-break:break-all;margin-top:4px" }, sd.settingsString, " ",
         h("button", { class: "btn", style: "padding:1px 8px;font-family:inherit;font-size:11px", title: "Copy the settings string, for example for a bug report",
           onclick: async (e) => { const b = e.currentTarget; try { await navigator.clipboard.writeText(`Seed: ${sd.seed}\nSettings: ${sd.settingsString}`); b.textContent = "Copied"; } catch (x) { b.textContent = "Select the text to copy it"; } } }, "Copy")),
@@ -2855,11 +2920,11 @@ $("#aboutBtn").onclick = () => {
           : ["It runs in your browser with nothing to install. There's also a ", a("https://github.com/Br00ty/ootrr_tracker/releases/latest", "desktop app for Windows"), " that reads Longshot by itself, with no helper window, and has both the stable and nightly trackers."]),
       h("p", { style: "border-left:3px solid var(--gold);padding-left:10px;color:var(--dim)" }, h("b", { style: "color:var(--ink)" }, "AI disclosure: "),
         "this tracker was built with the help of AI (Claude, by Anthropic). Every feature has been tested by people, in real playthroughs of the game with OOTRR seeds, and pin spots and auto-tracking were checked in game. If you find something wrong, please use Report a bug."),
-      h("p", { style: "color:var(--dim);font-size:12px" }, "Logic, settings and data come from OOTRR 0.8.2 (GPL-3.0-or-later), so this tracker is GPL-3.0-or-later too. No game files are included. Source: ",
+      h("p", { style: "color:var(--dim);font-size:12px" }, "Logic, settings and data come from OOTRR {{OOTRR}} (GPL-3.0-or-later), so this tracker is GPL-3.0-or-later too. No game files are included. Source: ",
         a("https://github.com/Br00ty/ootrr_tracker", "github.com/Br00ty/ootrr_tracker"), "."),
       h("p", { style: "color:var(--dim);font-size:12px" }, "Title font: ", a("https://www.fontspace.com/chequered-ink/the-wild-breath-of-zelda", "The Wild Breath of Zelda"), " by Chequered Ink (free to use)."),
       APP ? h("p", { style: "color:var(--faint);font-size:12px" }, `OOTRR Tracker app ${APP.version} `,
-        h("button", { class: "btn", style: "margin-left:6px", onclick: () => { try { window.chrome.webview.postMessage("update:check"); } catch (e) {} } }, "Check for updates")) : null),
+        h("button", { class: "btn", style: "margin-left:6px", onclick: () => { if (APP.linux) { linuxUpdate(false); return; } try { window.chrome.webview.postMessage("update:check"); } catch (e) {} } }, "Check for updates")) : null),
     h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "Close"))));
   $("#dlg").showModal();
 };
@@ -2888,7 +2953,7 @@ $("#resetBtn").onclick = (e) => {
   const b = e.currentTarget;
   if (!armed) { b.textContent = "Click again to clear"; b.style.borderColor = "var(--red)"; armed = setTimeout(() => { armed = 0; b.textContent = "Reset progress"; b.style.borderColor = ""; }, 3000); return; }
   clearTimeout(armed); armed = 0; b.textContent = "Reset progress"; b.style.borderColor = "";
-  S.items = {}; S.done = {}; S.auto = { items: {}, done: {} }; S.ignore = {}; S.heard = {}; S.shopSeen = {}; lastSig = ""; lastMap = ""; lastFloor = ""; LIVE.saveSig = ""; render();
+  S.items = {}; S.done = {}; S.auto = { items: {}, done: {} }; S.ignore = {}; S.heard = {}; S.shopSeen = {}; S.lastFound = null; seenDone = null; lastSig = ""; lastMap = ""; lastFloor = ""; LIVE.saveSig = ""; render();
 };
 
 
@@ -2941,10 +3006,11 @@ function useSeed(sd) {
   if (!fresh && S.seed.gameHints) sd = { ...sd, gameHints: S.seed.gameHints, gameHintsSig: S.seed.gameHintsSig };
   S.seed = sd;
   if (fresh) {  // a different seed is a new run
-    S.items = {}; S.done = {}; S.auto = { items: {}, done: {} }; S.ignore = {}; S.reveal = {}; S.heard = {}; S.shopSeen = {}; lastSig = ""; lastMap = ""; lastFloor = ""; LIVE.saveSig = "";
+    S.items = {}; S.done = {}; S.auto = { items: {}, done: {} }; S.ignore = {}; S.reveal = {}; S.heard = {}; S.shopSeen = {}; S.apHints = {}; S.apItems = {}; S.lastFound = null; seenDone = null; lastSig = ""; lastMap = ""; lastFloor = ""; LIVE.saveSig = "";
   }
   W.err = "";
   render();
+  apAuto(fresh);
   if (fresh) tellExperimental(sd);
 }
 // OOTRR's Experimental sanities (2026-11-27): their pins haven't been gone over yet, so a seed using any of them gets a note
@@ -2964,11 +3030,13 @@ $("#seedFile").onchange = (e) => { loadSeedFile(e.target.files[0]); e.target.val
 function paintSeed() {
   const box = $("#seedBox");
   if (S.seed) {
-    box.replaceChildren(h("span", { class: "seed", title: `${S.seed.settingsString}\nClick to see the seed's settings`, onclick: openSettings }, `Seed ${S.seed.seed}`),
+    box.replaceChildren(h("span", { class: "seed", title: `${S.seed.settingsString}\nClick to see the seed's settings`, onclick: openSettings }, S.seed.ap ? `Archipelago: ${S.seed.ap.slot}` : `Seed ${S.seed.seed}`),
       h("button", { class: "btn", onclick: () => $("#seedFile").click(), title: "Load a different .ootrr seed file (or an Archipelago .apootrr)" }, "Load seed"));
   } else {
     box.replaceChildren(h("button", { class: "btn", onclick: () => $("#seedFile").click(), title: "Load the .ootrr file OOTRR generated, or your Archipelago .apootrr: the tracker takes its settings and shuffled locations" }, "Load seed"));
   }
+  // Archipelago: always offered (nightly)
+  box.append(apChip());
   // what a seed asks for that the tracker cannot model yet
   const notes = [];
   if (S.seed) {
@@ -2979,7 +3047,7 @@ function paintSeed() {
       h("a", { href: "#", style: "color:var(--gold)", onclick: (e) => { e.preventDefault(); const all = DUNGEON_AREAS.filter((d) => POOL.has(d)); const open = all.every((d) => S.reveal[d]); all.forEach((d) => (S.reveal[d] = !open)); render(); } }, "show or hide them all"), "."));
     if (v.shuffle_shops && v.shuffle_shops !== "off") notes.push("Shop shelves are shuffled in this seed. Once you've looked in a shop, click \"?\" on one of its shelves to show what's on them and the prices.");
     if (S.seed.warn.length) notes.push("Settings notes: " + S.seed.warn.join("; "));
-    if (Seed.isLegacy(S.seed.generator)) notes.push(`This seed was made with ${S.seed.generator}. The tracker reads its settings as that version did, but works out logic with OOTRR 0.8.2's rules, so a few checks 0.8 changed can show differently (child boss fights need the Kokiri Sword, Bombchu Bowling and the Bombchu Shop are open from the start).`);
+    if (Seed.isLegacy(S.seed.generator)) notes.push(`This seed was made with ${S.seed.generator}. The tracker reads its settings as that version did, but works out logic with OOTRR {{OOTRR}}'s rules, so a few checks 0.8 changed can show differently (child boss fights need the Kokiri Sword, Bombchu Bowling and the Bombchu Shop are open from the start).`);
   }
   // the X closes the notes for this seed; another seed (or other notes) brings them back
   const b = $("#banner");
@@ -3028,6 +3096,10 @@ const OWN_FLAGS = {
   // the child one, and touching the bottom
   "LH Lab Dive": ["HavePlayedEvent.Npc_Hylia_045_AdultDivingChallenge", "HavePlayedEvent.Npc_Hylia_045_ChildDivingChallenge",
     "Npc_Hylia_045_DivingChallenge_IsOncedTouchtheBottom_Adult", "Npc_Hylia_045_DivingChallenge_IsOncedTouchtheBottom_Child"],
+  // 0.8.3-nightly.20261123.5 shuffles both (flow_extra/sun.rs, goron_pot.rs), and OOTRR's data has no tracker
+  // target for either: the sun shot's sub event finishing, and the Goron pot's own Heart Piece flag (its TAKEN)
+  "LH Sun": ["SubEvent_GetFireArrow_IsCompleted_Exp", "HavePlayedEvent.GetFireArrow_FireArrowAppear"],
+  "GC Pot Freestanding PoH": ["GoronLargePot_IsGetHeartPiece"],
   "LH Child Fishing": ["MiniGame_Fishing_GetHeartPiece"],
   "LH Adult Fishing": ["MiniGame_Fishing_GetGoldScale"],
   // confirmed in a real save: set when Anju hands over the prize for her cuccos
@@ -3037,6 +3109,17 @@ const OWN_FLAGS = {
   // Egg, she gives only her placed item) and can't be read when that item is another Archipelago player's: the user's
   // AP save 2026-11-27 had the quest at Step07 and no Pocket Egg event
   "Kak Anju as Adult": ANJU_ADULT,
+  // The six trap chests, made into real chests when the seed shuffles them (OOTRR slice/trap_chests.rs, nightly .18+):
+  // the game has no IsTreasureBoxOpen row for them, so each gets a spare TestField flag (chest_slot::spares, taken in
+  // order of the chests' hashes). Worked out from the game's GameDataList and confirmed by the user's save
+  // (2026-11-27: the Water Trial Left Chest set TestField DungeonRoom004 ClearAutoSave; OOTRR's own target, the
+  // chest's IsTreasureBoxOpen flag, never fires, so neither the tracker nor the Archipelago client saw it)
+  "Spirit Temple First Mirror Left Chest": ["DungeonRoomStep.TestField.DungeonRoom001.BeenInTheRoom"],
+  "Ganons Castle Water Trial Left Chest": ["DungeonRoomStep.TestField.DungeonRoom004.ClearAutoSave"],
+  "Ganons Castle Light Trial First Right Chest": ["DungeonRoomStep.TestField.DungeonRoom003.ClearRoom"],
+  "Gerudo Training Ground Heavy Block Fourth Chest": ["DungeonRoomStep.TestField.DungeonRoom002.BeenInTheRoom"],
+  "Ganons Castle Light Trial Third Right Chest": ["DungeonRoomStep.TestField.DungeonRoom000.ClearAutoSave"],
+  "Ganons Castle Light Trial Second Left Chest": ["DungeonRoomStep.TestField.DungeonRoom000.BeenInTheRoom"],
   // confirmed in a real save: the Deku Theater elders' scene the first time each mask is shown, which hands over
   // the prize (OOTRR's rule, the get event of the placed item, misses an item placed more than once, e.g. a wallet)
   "Deku Theater Skull Mask": ["HavePlayedEvent.LostWood_ScrubForestStageElder_SkullMaskFirst"],
@@ -3129,6 +3212,7 @@ const EXTRA_FLAGS = {
   "ZD Trade Prescription": ["GetSwordBigGoron_IsAfterFirstShowPrescription_KingZora"],
   "LH Trade Eyeball Frog": ["GetSwordBigGoron_IsAfterFirstShowFrog_Npc_Hylia_045_Adult"],
   "DMT Trade Eyedrops": ["GetSwordBigGoron_IsAfterFirstShowEyeDrop_Npc_BigGoron", "HavePlayedEvent.SubEvent_GetSwordBigGoron_Step10"],
+  "Graveyard Dampe Race Freestanding PoH": ["IsTreasureBoxOpen.5534919361313859554"],
   // NPC gifts that OOTRR's data only knows by the vanilla item's get event: with a seed file that becomes the placed
   // item's event, but from a settings string the placed item isn't known (a user's report, 2026-11-24). Each
   // NPC's own "done" flag as well (from the game's flag list; not yet seen set in a real save):
@@ -3209,14 +3293,16 @@ const DROP_FLAGS = {
 };
 // Pools: checks whose save keys OOTRR knows only as a group (locations.json "pool"), so they tick by count:
 // Rupee i is ticked once any i of the keys are set. Confirmed in game 2026-11-18 (all 8 race rupees, one race).
-const POOL_KEYS = {
-  "Graveyard Dampe Race Rupee": ["12976212884789503099", "17177665557365847615", "1718356088455579946", "2669035957658688527",
-    "3236392495739397075", "4184471392680640567", "8404733154085657768", "8987278980043647768"],
-};
+// (Graveyard Dampe Race Rupee 1-8 counted the race's 8 keys this way until 0.9.0-nightly.20261125.9 gave each rupee
+// its own key; the tracker now follows OOTRR's)
+const POOL_KEYS = {};
 const OWN_KEYS = {
   // confirmed 2026-11-22: picking up Bongo Bongo's Heart (a Gold Skulltula Token there) set this key, which OOTRR's
   // data doesn't know; its tracker target (17599164808183510748) stayed unset. Both are kept.
   "Shadow Temple Bongo Bongo Heart": ["9305840402089458269", "17599164808183510748"],
+  // 0.8.3-nightly.20261123.5 moved the Dampe race Heart Piece to the ground (locations.json: a heart actor,
+  // 7277816997830770001); OOTRR's tracker target is still the old chest (kept in EXTRA_FLAGS)
+  "Graveyard Dampe Race Freestanding PoH": ["7277816997830770001"],
   // the bottle under the lake: with anything but Ruto's Letter there, OOTRR swaps in the placed item's pickup and adds
   // a saved row for the spot's hash (slice/pickups.rs NEW_ROWS / ALWAYS), so the letter's flag (OWN_FLAGS) stays unset.
   // A player's report 2026-11-27 (desktop app): picked up and not ticked
@@ -3251,6 +3337,10 @@ function detectMap() {
 // hand in still gives its vanilla trade item and then the shuffled item once. The vanilla item's get event is the
 // tracker target and still fires (seen 2026-11-21: Anju as Adult gave the Pocket Egg and the seed's Rupees (5)),
 // so these keep OOTRR's rule instead of looking for the placed item.
+// nightly 20261124.7 "Shuffle adult trade items" (open_world/trade_shuffle.rs): the trade items are found anywhere and
+// the ten hand ins give only their shuffled item, so the vanilla trade item's event no longer fires there; they go by
+// the placed item like any gift
+const tradeItemsShuffled = () => !!(S.seed && Seed.tradeShuffle(S.seed.vals));
 const TRADE_KEEP = new Set(["Kak Anju as Adult", "Kak Anju Trade Pocket Cucco", "LW Trade Cojiro", "Kak Granny Trade Odd Mushroom",
   "LW Trade Odd Potion", "GV Trade Poachers Saw", "DMT Trade Broken Sword", "ZD Trade Prescription", "LH Trade Eyeball Frog", "DMT Trade Eyedrops"]);
 function detectMapBase() {
@@ -3268,7 +3358,7 @@ function detectMapBase() {
   for (const [n, rules] of Object.entries(DATA.detect)) {
     out[n] = rules.map((r) => {
       const item = placed[n];
-      if (!item || !(r.g || r.c) || TRADE_KEEP.has(n)) return r;
+      if (!item || !(r.g || r.c) || (TRADE_KEEP.has(n) && !tradeItemsShuffled())) return r;
       // a shuffled cow: its own one-time event, unless it still gives Milk (tracker/seed.rs cow_rule)
       if (DATA.cow_flags[n]) return item === "Milk" ? r : { f: [DATA.cow_flags[n]] };
       if (!r.g) return r;
@@ -3722,7 +3812,64 @@ function appSetSaves(dir) {
   appSaves = dir.trim();
   try { localStorage.setItem(APP_SAVES_KEY, appSaves); } catch (e) {}
   try { window.chrome.webview.postMessage("saves:" + appSaves); } catch (e) {}
+  if (APP && APP.linux) appCall("saves", { dir: appSaves });
   LIVE.saveSig = "";
+}
+// ---------- the Linux app (linux/, which sets OOTRR_APP.linux): it serves this page on 127.0.0.1:47811 and takes
+// the page's requests there (the Windows app gets them as WebView2 messages). X-OOTRR marks them as ours.
+async function appCall(what, args = {}) {
+  const q = new URLSearchParams(args).toString();
+  try { const r = await fetch(`${LIVE_URL}/app/${what}${q ? "?" + q : ""}`, { cache: "no-store", headers: { "X-OOTRR": "1" } }); return await r.json(); }
+  catch (e) { return { ok: false, why: e.message }; }
+}
+// updates, as the Windows app does them: the newest published release with the Linux download and a version tag;
+// quiet (the check at start) only speaks up when there is one
+const RELEASES_API = "https://api.github.com/repos/Br00ty/ootrr_tracker/releases?per_page=20";
+const verNum = (v) => String(v || "").replace(/^v/i, "").split(".").map((x) => parseInt(x, 10) || 0);
+const verNewer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
+async function linuxUpdate(quiet) {
+  const say = (title, ...body) => { $("#dlgBody").replaceChildren(h("h3", {}, title), ...body); if (!$("#dlg").open) $("#dlg").showModal(); };
+  const ok = () => h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"));
+  let best = null;
+  try {
+    const r = await fetch(RELEASES_API, { headers: { Accept: "application/vnd.github+json" } });
+    if (!r.ok) throw new Error(`GitHub answered ${r.status}`);
+    for (const rel of await r.json()) {
+      if (rel.draft || rel.prerelease || !/^v?\d+\.\d+\.\d+$/i.test(rel.tag_name || "")) continue;
+      const a = (rel.assets || []).find((x) => /linux/i.test(x.name) && /\.tar\.gz$/i.test(x.name));
+      if (a && (!best || verNewer(rel.tag_name, best.tag))) best = { tag: rel.tag_name, url: a.browser_download_url, page: rel.html_url, notes: (rel.body || "").trim() };
+    }
+  } catch (e) { if (!quiet) say("Updates", h("p", {}, `Couldn't check for updates: ${e.message}`), ok()); return; }
+  const cur = APP.version;
+  if (!best || !verNewer(best.tag, cur)) { if (!quiet) say("Updates", h("p", {}, `You have the newest version (${cur}).`), ok()); return; }
+  const v = best.tag.replace(/^v/i, ""), notes = best.notes.length > 700 ? best.notes.slice(0, 700).trimEnd() + "…" : best.notes;
+  say("OOTRR Tracker update", h("p", {}, `OOTRR Tracker ${v} is out (you have ${cur}).`),
+    notes ? h("div", {}, h("b", {}, "What's new:"), h("pre", { style: "white-space:pre-wrap;max-height:260px;overflow:auto;font:inherit;color:var(--dim)" }, notes)) : null,
+    h("p", {}, "Update now? The tracker restarts when it's done, and your progress is kept."),
+    h("div", { class: "foot" }, h("span"),
+      h("button", { class: "btn", onclick: () => $("#dlg").close() }, "Later"),
+      h("button", { class: "btn", style: "border-color:var(--gold)", onclick: async () => {
+        save();
+        say("Updating…", h("p", {}, "Downloading the new version. The tracker reloads by itself when it's done."));
+        const res = await appCall("update", { url: best.url });
+        if (!res.ok) {
+          say("OOTRR Tracker update", h("p", {}, `The update couldn't be installed: ${res.why || "unknown error"}`), h("p", {}, "Open the download page to update by hand?"),
+            h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "No"),
+              h("a", { class: "btn", href: best.page, target: "_blank", rel: "noopener", onclick: () => $("#dlg").close() }, "Open the download page")));
+          return;
+        }
+        // the app restarts into the new file: wait for it to answer with the new version, then reload
+        for (let i = 0; i < 60; i++) {
+          await new Promise((r) => setTimeout(r, 500));
+          try { const t = await (await fetch(`${LIVE_URL}/app/ping`, { cache: "no-store" })).text(); if (t && t !== cur) break; } catch (e) {}
+        }
+        location.reload();
+      } }, "Update now")));
+}
+if (APP && APP.linux) {
+  // the app stops when nothing has asked it anything for two minutes (an ordinary browser tab doesn't say when it closes)
+  every(30000, () => { fetch(`${LIVE_URL}/app/ping`, { cache: "no-store" }).catch(() => {}); });
+  setTimeout(() => linuxUpdate(true), 3000);
 }
 async function livePoll() {
   if (!LIVE.on || LIVE.busy) return;
@@ -3829,6 +3976,296 @@ function modSeedProblem(ms, why) {
     $("#dlg").showModal(); };
   if ($("#dlg").open) $("#dlg").addEventListener("close", () => setTimeout(show, 50), { once: true }); else show();
 }
+// ---------- Archipelago room ----------
+// The user's idea (2026-11-28): when another player does !collect (or this player does !release), the room marks
+// locations in this world as checked, but nothing changes in the game or the save, so only the room knows. The
+// tracker joins the room as a read-only Archipelago tracker (tag "Tracker", items_handling 0: it receives no items
+// and sends no checks), reads checked_locations from Connected and each RoomUpdate, and ticks them.
+// Always offered, with or without an .apootrr (the user, 2026-11-28: OOTRR's AP builds now put a .ootrr in the mod,
+// so the patch may not be loaded): the player names their slot, and the location and item names come from the
+// room's data package (GetDataPackage). A loaded .apootrr fills in the slot and its location_ids too.
+const AP = { ws: null, state: "off", why: "", done: new Set(), want: false, timer: 0, tries: 0, ids: null, items: null, games: null, wait: [] };
+// one room for the tracker (saved with S); a room saved per .apootrr before this is still used
+function apRoom() {
+  if (S.apRoom) return S.apRoom;
+  const k = S.seed && S.seed.ap ? S.seed.ap.seedName || S.seed.seed : "";
+  return (S.apRooms || {})[k] || null;
+}
+const apSlot = () => { const r = apRoom(); return (r && r.slot) || (S.seed && S.seed.ap && S.seed.ap.slot) || ""; };
+function apUuid() {
+  try { let u = localStorage.getItem("ootrr-ap-uuid"); if (!u) { u = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)); localStorage.setItem("ootrr-ap-uuid", u); } return u; }
+  catch (e) { return "ootrr-tracker"; }
+}
+// "archipelago.gg:38281" → wss://. A room hosted by the player (MultiServer) is plain ws://: on this PC it works
+// from the https site too; on another computer of the network only in the desktop app (a bug report, 2026-11-30: a
+// local room didn't connect). MultiServer's window says "0.0.0.0:<port>" (all of this PC's addresses): that's this PC.
+const apHostOf = (addr) => addr.replace(/^wss?:\/\//i, "").replace(/\/.*$/, "").replace(/:\d+$/, "").replace(/^\[|\]$/g, "").toLowerCase();
+const apIsLocal = (host) => /^(localhost|127(\.\d+){3}|::1|0\.0\.0\.0|::)$/.test(host);
+const apIsLan = (host) => /^(10(\.\d+){3}|192\.168(\.\d+){2}|172\.(1[6-9]|2\d|3[01])(\.\d+){2}|169\.254(\.\d+){2}|[a-z0-9-]+|[a-z0-9.-]+\.(local|lan|home|internal))$/.test(host);
+function apUrls(addr) {
+  addr = addr.trim().replace(/\/+$/, "");
+  const scheme = /^(wss?):\/\//i.exec(addr);
+  let rest = addr.replace(/^wss?:\/\//i, "");
+  if (!/:\d+$/.test(rest)) rest += ":38281";
+  // 0.0.0.0 / [::] are where MultiServer listens, not addresses to connect to: this PC
+  rest = rest.replace(/^(0\.0\.0\.0|\[::\]|::)(?=:)/, "127.0.0.1");
+  if (scheme) return [`${scheme[1].toLowerCase()}://${rest}`];
+  const host = apHostOf(rest);
+  // a room on another PC of the player's network is plain ws://, which this https page may not open: the helper
+  // on this PC (built into the app; the Longshot helper on the website) passes it on, through ws:// to this PC
+  if (apIsLan(host) && !apIsLocal(host) && location.protocol === "https:") return [`ws://127.0.0.1:47811/ap?to=${encodeURIComponent(rest)}`, `wss://${rest}`];
+  if (apIsLocal(host) || apIsLan(host)) return [`ws://${rest}`, `wss://${rest}`];
+  return location.protocol !== "https:" ? [`wss://${rest}`, `ws://${rest}`] : [`wss://${rest}`];
+}
+function apStop() {
+  AP.want = false; clearTimeout(AP.timer);
+  const ws = AP.ws; AP.ws = null; if (ws) try { ws.close(); } catch (e) {}
+  AP.state = "off"; AP.why = ""; apPaint();
+}
+function apRetry() {
+  if (!AP.want) return;
+  clearTimeout(AP.timer);
+  AP.timer = setTimeout(apConnect, Math.min(60, 5 * 2 ** Math.min(AP.tries++, 4)) * 1000);
+}
+function apConnect() {
+  clearTimeout(AP.timer);
+  if (AP.ws) { const w = AP.ws; AP.ws = null; try { w.close(); } catch (e) {} }
+  const room = apRoom(), slot = apSlot();
+  if (!room || !room.addr || !slot) { AP.state = "off"; apPaint(); return; }
+  AP.want = true; AP.wait = []; AP.items = null; AP.games = null; AP.verified = false; AP.match = null;
+  // the loaded .apootrr's location numbers, until the room's data package comes
+  const ids = S.seed && S.seed.ap && S.seed.ap.ids;
+  AP.ids = ids ? new Map(Object.entries(ids).map(([n, id]) => [+id, n])) : null;
+  const urls = apUrls(room.addr);
+  let i = 0, blocked = false;
+  const next = () => {
+    if (!AP.want) return;
+    if (i >= urls.length) {
+      const host = apHostOf(room.addr);
+      AP.state = "err";
+      AP.why = blocked
+        ? `The tracker can't open a plain ws:// connection to another computer (${room.addr}): it's only allowed to this PC. Open the tracker on the PC that hosts the room and use localhost:<port>.`
+        : apIsLan(host) && !apIsLocal(host) && location.protocol === "https:" && !window.OOTRR_APP && !LIVE.on
+        ? `A room on another PC (${room.addr}) is plain ws://, which the website can only reach through the Longshot helper: start it (the Longshot button), or use the desktop app. Trying again shortly.`
+        : apIsLocal(host) || apIsLan(host)
+        ? `Couldn't reach the room at ${room.addr}. Is the Archipelago server running? Its window shows the port ("Hosting game at …:<port>"); on the PC that hosts it, use localhost:<port>. Trying again shortly.`
+        : `Couldn't reach the room at ${room.addr}. Check the address and port (they change when a room is reopened); trying again shortly.`;
+      apPaint(); apRetry(); return;
+    }
+    let ws, opened = false;
+    // an https page may refuse ws:// to another computer outright (mixed content)
+    try { ws = new WebSocket(urls[i++]); } catch (e) { blocked = true; next(); return; }
+    AP.ws = ws; AP.state = "connecting"; apPaint();
+    // a wss:// try at a plain ws:// room can hang in the TLS handshake: give each try a few seconds
+    const slow = setTimeout(() => { if (!opened) try { ws.close(); } catch (e) {} }, 6000);
+    ws.onopen = () => { opened = true; clearTimeout(slow); };
+    ws.onmessage = (e) => { let msgs; try { msgs = JSON.parse(e.data); } catch (x) { return; } if (Array.isArray(msgs)) for (const m of msgs) apMessage(ws, m, room, slot); };
+    ws.onclose = () => {
+      clearTimeout(slow);
+      if (AP.ws !== ws) return;
+      AP.ws = null;
+      if (!opened) { next(); return; }
+      if (AP.state !== "refused") { AP.state = "err"; AP.why = "The room closed the connection; trying again shortly."; apRetry(); }
+      apPaint();
+    };
+  };
+  next();
+}
+const AP_REFUSED = { InvalidSlot: (s) => `The room has no player named "${s}". Check your slot name (it's your name in the room's player list).`, InvalidGame: () => "The room says this slot plays another game.",
+  IncompatibleVersion: () => "The room's Archipelago version doesn't accept this tracker.", InvalidPassword: () => "Wrong password (or the room needs one).", InvalidItemsHandling: () => "The room refused the tracker's connection settings." };
+// what needs the names (checked locations, hints) waits for the data package, and for the check that the room is
+// the loaded seed's (apVerify)
+const apReady = () => !!AP.items && AP.verified;
+function apLater(f) { if (apReady()) f(); else AP.wait.push(f); }
+function apMessage(ws, m, room, slot) {
+  if (m.cmd === "RoomInfo") {
+    // an .apootrr says which multiworld it's for: don't tick another room's locations
+    const sn = S.seed && S.seed.ap && S.seed.ap.seedName;
+    if (sn && m.seed_name && m.seed_name !== sn) {
+      AP.state = "refused"; AP.want = false; AP.why = `This room is for another multiworld (seed ${m.seed_name}) than your loaded seed (${sn}). Check the address, or load this room's seed.`;
+      try { ws.close(); } catch (e) {} apPaint(); return;
+    }
+    ws.send(JSON.stringify([{ cmd: "GetDataPackage", games: Array.isArray(m.games) && m.games.length ? m.games : ["OOTRR"] },
+      { cmd: "Connect", password: room.pass || "", game: "OOTRR", name: slot, uuid: apUuid(),
+        version: { major: 0, minor: 6, build: 7, class: "Version" }, items_handling: 7, tags: ["Tracker"], slot_data: false }]));
+  } else if (m.cmd === "DataPackage" && m.data && m.data.games) {
+    const g = m.data.games, own = g.OOTRR;
+    AP.items = new Map(Object.entries(g).map(([name, d]) => [name, new Map(Object.entries(d.item_name_to_id || {}).map(([n, id]) => [+id, n]))]));
+    if (own && own.location_name_to_id) {
+      const ids = AP.ids || new Map();
+      for (const [n, id] of Object.entries(own.location_name_to_id)) ids.set(+id, n);
+      AP.ids = ids;
+    }
+    apRun();
+  } else if (m.cmd === "LocationInfo" && Array.isArray(m.locations)) {
+    apVerify(ws, m.locations, slot);
+  } else if (m.cmd === "Connected") {
+    AP.state = "on"; AP.tries = 0; AP.why = ""; AP.done = new Set(); AP.team = m.team; AP.slot = m.slot;
+    AP.names = new Map((m.players || []).map((p) => [p.slot, p.alias || p.name]));
+    AP.games = new Map(Object.entries(m.slot_info || {}).map(([k, v]) => [+k, v && v.game]));
+    const own = AP.games.get(m.slot);
+    if (own && own !== "OOTRR") { AP.state = "refused"; AP.want = false; AP.why = `"${slot}" plays ${own} in this room, not OOTRR. Check your slot name.`; try { ws.close(); } catch (e) {} apPaint(); return; }
+    // the room's hints that involve this slot: read once, then sent again each time one is added or found
+    const key = `_read_hints_${m.team}_${m.slot}`;
+    ws.send(JSON.stringify([{ cmd: "Get", keys: [key] }, { cmd: "SetNotify", keys: [key] }]));
+    const list = m.checked_locations;
+    // Is this room the loaded seed's? The room doesn't share the settings string, but it does say which item is at
+    // each of this world's locations (a LocationScouts without hints changes nothing in the room): those must be the
+    // seed's own placements. No seed loaded: nothing to compare.
+    const all = [...(m.checked_locations || []), ...(m.missing_locations || [])];
+    if (S.seed && S.seed.placements && all.length) ws.send(JSON.stringify([{ cmd: "LocationScouts", locations: all, create_as_hint: 0 }]));
+    else { AP.verified = true; apRun(); }
+    apPaint(); apLater(() => apChecked(list));
+  } else if (m.cmd === "Retrieved" && m.keys) {
+    for (const [k, v] of Object.entries(m.keys)) if (k.startsWith("_read_hints_")) apLater(() => apHints(v, true));
+  } else if (m.cmd === "SetReply" && typeof m.key === "string" && m.key.startsWith("_read_hints_")) {
+    apLater(() => apHints(m.value, true));
+  } else if (m.cmd === "PrintJSON" && m.type === "Hint" && m.item) {
+    // older rooms without the hint list: the hint message itself
+    apLater(() => apHints([{ finding_player: m.item.player, receiving_player: m.receiving, location: m.item.location, item: m.item.item, found: !!m.found }], false));
+  } else if (m.cmd === "ReceivedItems" && Array.isArray(m.items)) {
+    // every item the room has given this slot (items_handling 7: from other worlds, its own world and the start),
+    // in order: index 0 is the whole list, later packets add to it. Receiving them changes nothing in the room.
+    apLater(() => apReceived(m.index | 0, m.items));
+  } else if (m.cmd === "RoomUpdate" && Array.isArray(m.checked_locations)) {
+    apLater(() => apChecked(m.checked_locations));
+  } else if (m.cmd === "ConnectionRefused") {
+    AP.state = "refused"; AP.want = false;
+    AP.why = (m.errors || []).map((x) => (AP_REFUSED[x] ? AP_REFUSED[x](slot) : x)).join(" ") || "The room refused the connection.";
+    try { ws.close(); } catch (e) {}
+    apPaint();
+  }
+}
+function apRun() { if (!apReady()) return; const w = AP.wait; AP.wait = []; w.forEach((f) => f()); }
+// the room's items at this world's locations against the loaded seed's placements (waits for the data package)
+function apVerify(ws, locs, slot) {
+  if (!AP.items) { setTimeout(() => apVerify(ws, locs, slot), 200); return; }
+  if (AP.ws !== ws) return;
+  const names = AP.items.get("OOTRR"), pl = S.seed.placements;
+  let same = 0, diff = 0;
+  for (const x of locs) {
+    const n = AP.ids && AP.ids.get(+x.location);
+    if (!n || !(n in pl)) continue;
+    const here = String(pl[n]), foreignHere = /^(AP: |Archipelago: )/.test(here);
+    const ok = x.player === AP.slot ? !foreignHere && names && names.get(+x.item) === here : foreignHere;
+    if (ok) same++; else diff++;
+  }
+  AP.match = { same, diff };
+  // a few differences are allowed (a renamed item between OOTRR versions); not a different seed
+  if (same === 0 || diff > Math.max(3, (same + diff) * 0.05)) {
+    AP.state = "refused"; AP.want = false;
+    AP.why = same === 0 && diff === 0 ? "None of this room's locations for your slot are in your loaded seed. Is it the right room and slot, and the seed from this room's mod?"
+      : `This room doesn't match your loaded seed: ${diff} of your ${same + diff} locations hold different items in the room. Check the address and slot name, or load this room's seed (the Seed.ootrr in your mod).`;
+    try { ws.close(); } catch (e) {}
+    AP.wait = []; apPaint(); return;
+  }
+  AP.verified = true; apRun(); apPaint();
+}
+function apReceived(index, items) {
+  if (index === 0 || !AP.recv) AP.recv = [];
+  if (index !== AP.recv.length) { AP.recv = AP.recv.slice(0, index); }
+  AP.recv.push(...items);
+  const names = AP.items && AP.items.get("OOTRR"), counts = {};
+  for (const x of AP.recv) { const n = names && names.get(+x.item); if (n) counts[n] = (counts[n] || 0) + 1; }
+  if (JSON.stringify(counts) !== JSON.stringify(S.apItems || {})) { S.apItems = counts; render(); }
+}
+function apChecked(list) {
+  let changed = false;
+  for (const id of list || []) {
+    const n = AP.ids && AP.ids.get(+id);
+    if (!n) continue;
+    AP.done.add(n);
+    if (!S.auto.done[n]) { S.auto.done[n] = 1; if (S.auto.pend) delete S.auto.pend[n]; changed = true; }
+  }
+  if (changed) render();
+  apPaint();
+}
+// Hints from the room (the user, 2026-11-28): a hint naming a location in this world (someone's !hint for an item
+// that's here, or this player's own) marks that location until it's checked, on the list, the map and the area
+// list. Kept in S.apHints (name → { to: receiving player's name, item }) so they show while not connected too.
+function apHints(list, all) {
+  if (!Array.isArray(list) || !AP.ids) return;
+  const hs = all ? {} : { ...(S.apHints || {}) };
+  for (const x of list) {
+    if (!x || x.finding_player !== AP.slot || x.found || x.status === 40) continue;
+    const n = AP.ids.get(+x.location);
+    if (!n) continue;
+    const pl = (S.seed && S.seed.placements || {})[n] || "", ap = /^Archipelago: (.*) \((.*)\)$/.exec(pl);
+    const to = x.receiving_player === AP.slot ? "you" : (AP.names && AP.names.get(x.receiving_player)) || (ap ? ap[2] : `player ${x.receiving_player}`);
+    // the item's name from the receiving player's game, in the room's data package
+    const game = AP.games && AP.games.get(x.receiving_player), names = game && AP.items && AP.items.get(game);
+    const item = (names && x.item !== undefined && names.get(+x.item)) || (ap ? ap[1] : pl) || "an item";
+    hs[n] = { to, item };
+  }
+  if (JSON.stringify(hs) !== JSON.stringify(S.apHints || {})) { S.apHints = hs; render(); }
+  apPaint();
+}
+const apHintOf = (n) => (S.apHints && S.apHints[n] && !isDone(n) ? S.apHints[n] : null);
+function apHintText(n) { const x = S.apHints[n]; return x.to === "you" ? `Hinted in Archipelago: your ${x.item}` : `Hinted in Archipelago: ${x.to}'s ${x.item}`; }
+// connect by itself when the room was connected last time; a new seed reads the room again (its ticks were cleared)
+function apAuto(fresh) { const r = apRoom(); if (r && r.auto) { if (!AP.want || fresh) apConnect(); } else if (AP.want || AP.ws) apStop(); }
+function apLabel() {
+  const nh = Object.keys(S.apHints || {}).filter((n) => apHintOf(n) && R.has(n)).length;
+  return AP.state === "on" ? `Archipelago: connected · ${AP.done.size} checked${nh ? ` · ${nh} hinted` : ""}` : AP.state === "connecting" ? "Archipelago: connecting…" : AP.state === "off" ? "Connect to Archipelago" : "Archipelago: not connected";
+}
+function apChip() {
+  return h("button", { id: "apChip", class: "btn", onclick: openApRoom, title: "Connect to your Archipelago room (read-only), so locations the room marks as checked (a !collect, a !release) tick here, and hinted locations are marked",
+    style: AP.state === "on" ? "border-color:var(--green);color:var(--green)" : AP.state === "err" || AP.state === "refused" ? "border-color:var(--gold);color:var(--gold)" : "" }, apLabel());
+}
+function apStatus() {
+  return h("p", { id: "apStatus", style: `color:var(--${AP.state === "on" ? "green" : AP.state === "off" ? "dim" : "gold"})` },
+    AP.state === "on" && !AP.verified ? "Connected; checking that the room matches your loaded seed…"
+      : AP.state === "on" ? `Connected as ${apSlot()}${AP.match ? `, and the room matches your loaded seed (${AP.match.same} locations compared)` : ""}. The room has ${AP.done.size} of your world's locations checked; they're ticked here.`
+      : AP.state === "connecting" ? "Connecting…" : AP.state === "off" ? "Not connected." : AP.why);
+}
+function apPaint() {
+  const c = $("#apChip"); if (c) c.replaceWith(apChip());
+  const st = $("#apStatus"); if (st) st.replaceWith(apStatus());
+  const b = $("#apButtons"); if (b) b.replaceWith(apButtons());
+  const hl = $("#apHintList"); if (hl) hl.replaceWith(apHintList());
+}
+// the room's hints for locations in this world, not checked yet: click one to go to its area
+function apHintList() {
+  const hs = Object.keys(S.apHints || {}).filter((n) => apHintOf(n) && R.has(n));
+  if (!hs.length) return h("div", { id: "apHintList" });
+  return h("div", { id: "apHintList", style: "margin-top:6px" }, h("b", {}, "Hinted locations in your world"),
+    h("div", { style: "max-height:220px;overflow:auto;margin-top:4px" }, hs.map((n) => h("div", { class: "ck aphint", style: "padding:4px 8px", title: "Show its area",
+      onclick: () => { S.area = R.get(n).a; openCheck = n; $("#dlg").close(); render(); } },
+      h("span", { class: "nm" }, shownName(n), h("span", { class: "aphline" }, apHintText(n)), h("span", { class: "aphline", style: "color:var(--dim)" }, R.get(n).a))))));
+}
+let apForm = null;
+function apButtons() {
+  return h("div", { id: "apButtons", class: "foot" }, h("span"),
+    h("button", { class: "btn", onclick: () => $("#dlg").close() }, "Close"),
+    AP.want ? h("button", { class: "btn", onclick: () => { const r = apRoom(); if (r) { S.apRoom = { ...r, auto: false }; save(); } apStop(); } }, "Disconnect")
+      : h("button", { class: "btn", style: "border-color:var(--gold)", onclick: () => {
+        const addr = apForm.addr.value.trim(), slot = apForm.slot.value.trim();
+        if (!addr) { apForm.addr.focus(); return; }
+        if (!slot) { apForm.slot.focus(); return; }
+        S.apRoom = { addr, slot, pass: apForm.pass.value, auto: true, seedName: (S.seed && S.seed.ap && S.seed.ap.seedName) || "" }; save();
+        AP.tries = 0; apConnect();
+      } }, "Connect"));
+}
+function openApRoom() {
+  const r = apRoom() || {}, box = "width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:4px 8px";
+  // an .apootrr container names its room's server: offered unless the room saved for this seed's multiworld says otherwise
+  const ap = S.seed && S.seed.ap, srv = ap && ap.server && !(r.addr && r.seedName === ap.seedName) ? ap.server : r.addr;
+  apForm = { addr: h("input", { type: "text", value: srv || "", placeholder: "e.g. archipelago.gg:38281", style: box }),
+    slot: h("input", { type: "text", value: apSlot(), placeholder: "your name in the room's player list", style: box }),
+    pass: h("input", { type: "password", value: r.pass || "", placeholder: "only if the room has one", style: box }) };
+  $("#dlgBody").replaceChildren(h("h3", {}, "Archipelago"),
+    h("div", { style: "max-width:560px;line-height:1.55" },
+      h("p", {}, "Playing in an Archipelago multiworld? Connect the tracker to your room. When someone does ", h("b", {}, "!collect"), " (or you do ", h("b", {}, "!release"), "), the room marks locations in your world as checked, but nothing changes in your game or save: connected, the tracker ticks those too, and any check the save reading missed. Locations in your world that someone hints are marked in purple."),
+      h("p", { style: "color:var(--dim)" }, "The tracker joins as a read-only tracker for your slot: it reads the items the room has sent you (some, like the Gerudo Membership Card, leave no mark in your save), but it doesn't send checks or chat, so it doesn't change anything in the room, and it can stay connected next to your Archipelago client. Locations ticked by the room only tick: untick one here and it stays unticked."),
+      h("label", { style: "display:block;margin-top:8px" }, "Room address and port (from the room page)", apForm.addr),
+      h("label", { style: "display:block;margin-top:8px" }, "Slot name", apForm.slot),
+      h("label", { style: "display:block;margin-top:8px" }, "Password", apForm.pass),
+      h("p", { style: "color:var(--faint);font-size:11px" }, "Saved in this browser, and reconnected by itself next time. The port changes when a room is reopened after sleeping: update it here. Load your seed (the .ootrr in your mod) as usual: the room only adds what it knows."),
+      apStatus(),
+      apHintList()),
+    apButtons());
+  $("#dlg").showModal();
+}
 function liveStart() {
   // one source at a time: stop watching a save folder
   stopEvery(W.timer); W.timer = 0; W.dir = null; W.mode = "live";
@@ -3851,22 +4288,42 @@ function liveStatus() {
     LIVE.on && st && st.save && st.save.path ? h("p", { style: "color:var(--faint);font-size:11px;margin-top:0;word-break:break-all" }, "Save: ", st.save.path) : null);
 }
 // the Longshot window in the desktop app: no helper to start, just the connection and the save folder
+// Linux: most systems only let a program read another one's memory when it started it (ptrace_scope 1), so the
+// app can start Longshot itself, now or each time the tracker opens
+function linuxLongshotBox() {
+  const wrap = h("details", { style: "margin-top:10px" }, h("summary", { style: "cursor:pointer" }, h("b", {}, "Start Longshot from the tracker")), h("div", { style: "color:var(--dim);margin-top:6px" }, "…"));
+  appCall("longshot").then((ls) => {
+    if (ls.scope >= 1 && !(LIVE.state && LIVE.state.ok)) wrap.open = true;
+    const box = h("input", { type: "text", value: ls.path || "", placeholder: "e.g. ~/Applications/Longshot.AppImage", style: "width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:4px 8px" });
+    const msg = h("span", { style: "margin-left:8px" });
+    const auto = h("input", { type: "checkbox", checked: !!ls.auto, onchange: (e) => appCall("longshot", { auto: e.target.checked ? "1" : "0" }) });
+    wrap.lastChild.replaceChildren(
+      h("p", { style: "margin:0 0 6px" }, "Linux usually only lets the tracker read Longshot's memory when the tracker started it. If live tracking says it isn't allowed, close Longshot and start it from here. Put the path to your Longshot AppImage (or Longshot's program) here; an AppImage beside the tracker is found by itself."),
+      box,
+      h("div", { style: "display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap" },
+        h("button", { class: "btn", style: "border-color:var(--gold)", onclick: async () => { msg.textContent = "Starting…"; const r = await appCall("launch", { path: box.value.trim() }); msg.textContent = r.ok ? "Started: live tracking connects once your save is loaded." : (r.why || "Couldn't start it."); } }, ls.running ? "Start another Longshot" : "Start Longshot"),
+        h("label", { style: "display:flex;gap:6px;align-items:center" }, auto, "Start Longshot whenever the tracker opens"), msg),
+      h("p", { style: "margin:6px 0 0;font-size:12px" }, "Or allow it once, so Longshot can be started any way: run ", h("code", { class: "q", style: "word-break:break-all" }, `sudo setcap cap_sys_ptrace=eip "${ls.self || "OOTRR-Tracker"}"`), " in a terminal (needed again after each update)."));
+  });
+  return wrap;
+}
 function openLongshotApp() {
   const st = LIVE.state, noSave = LIVE.on && st && st.ok && !st.save;
-  const box = h("input", { type: "text", value: appSaves, placeholder: "e.g. D:\\Games\\Longshot\\user", style: "width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:4px 8px" });
+  const box = h("input", { type: "text", value: appSaves, placeholder: APP.linux ? "e.g. ~/Games/Longshot/user" : "e.g. D:\\Games\\Longshot\\user", style: "width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:4px 8px" });
   $("#dlgBody").replaceChildren(...K(
     h("h3", {}, "Longshot: live tracking"),
     h("div", { style: "max-width:600px;line-height:1.55" },
       h("p", {}, h("b", {}, "Your seed loads by itself: "), "OOTRR puts the seed file (Seed.ootrr) inside the mod it builds, and when you connect, ", "the app", " looks in your Longshot mods folder for it (an installed or a portable Longshot). No seed loaded yet: it's loaded for you. A different one: you're asked first. If your seed file is somewhere else, ", h("b", {}, "Load seed"), " still works as before."),
       h("p", {}, "The app reads the game's memory while you play, so checks tick the moment you get them and the map follows Link from area to area and floor to floor. Items come from your newest save, which the app finds by itself. Works with ", h("b", {}, "Longshot"), " (and Hookshot) and with emulators like ", h("b", {}, "Lichii"), ". It only reads: it never changes the game or your files."),
       liveStatus(),
+      APP.linux ? linuxLongshotBox() : null,
       h("div", { style: "margin-top:8px" },
         LIVE.on ? h("button", { class: "btn", onclick: () => { liveStop(); openLongshotApp(); } }, "Pause live tracking")
           : h("button", { class: "btn", style: "border-color:var(--gold)", onclick: () => { liveStart(); openLongshotApp(); } }, "Resume live tracking")),
       h("details", { open: noSave || !!appSaves, style: "margin-top:10px" },
         h("summary", { style: "cursor:pointer" }, h("b", {}, "Portable Longshot, or saves somewhere else?")),
         h("div", { style: "color:var(--dim);margin-top:6px" },
-          h("p", { style: "margin:0 0 6px" }, "The app looks in ", h("code", { class: "q" }, "%APPDATA%\\Longshot\\save"), " and, for a portable Longshot, beside the running game (its ", h("code", { class: "q" }, "user"), " folder or the launcher's ", h("code", { class: "q" }, "LongshotLauncher-data"), "). If it still says no save was found, find the folder that holds ", h("code", { class: "q" }, "slot_00"), ", ", h("code", { class: "q" }, "slot_01"), " … (search your Longshot folder for ", h("code", { class: "q" }, "progress.sav"), ") and paste it, or any folder above it, here:"),
+          h("p", { style: "margin:0 0 6px" }, "The app looks in ", h("code", { class: "q" }, APP.linux ? "~/.local/share/Longshot/save" : "%APPDATA%\\Longshot\\save"), " and, for a portable Longshot, beside the running game (its ", h("code", { class: "q" }, "user"), " folder or the launcher's ", h("code", { class: "q" }, "LongshotLauncher-data"), "). If it still says no save was found, find the folder that holds ", h("code", { class: "q" }, "slot_00"), ", ", h("code", { class: "q" }, "slot_01"), " … (search your Longshot folder for ", h("code", { class: "q" }, "progress.sav"), ") and paste it, or any folder above it, here:"),
           box,
           h("div", { style: "display:flex;gap:8px;margin-top:6px" },
             h("button", { class: "btn", onclick: () => { appSetSaves(box.value); openLongshotApp(); } }, "Use this folder"),
@@ -3945,7 +4402,7 @@ if (POP_CH) POP_CH.onmessage = (e) => {
   else if (d.t === "link" && POP) { followLink(...d.a); render(); }
   else if (d.t === "maps") { for (const u of MAP_URL.values()) URL.revokeObjectURL(u); MAP_URL.clear(); mapsLoad(); }
 };
-try { render(); if (POP) { mapsLoad(); if (POP_CH) POP_CH.postMessage({ t: "hello" }); } else { if (APP) { if (appSaves) appSetSaves(appSaves); if (S.live !== false) liveStart(); } else if (S.live) liveStart(); else restoreFolder(); restoreIcons(); mapsLoad(); tellTooNew(); } } catch (e) { document.body.append(h("div", { class: "err" }, "Tracker failed to start: " + e.message)); console.error(e); }
+try { render(); tellTooNew(); if (POP) { mapsLoad(); if (POP_CH) POP_CH.postMessage({ t: "hello" }); } else { if (APP) { if (appSaves) appSetSaves(appSaves); if (S.live !== false) liveStart(); } else if (S.live) liveStart(); else restoreFolder(); restoreIcons(); mapsLoad(); apAuto(); } } catch (e) { document.body.append(h("div", { class: "err" }, "Tracker failed to start: " + e.message)); console.error(e); }
 </script>
 </body>
 </html>

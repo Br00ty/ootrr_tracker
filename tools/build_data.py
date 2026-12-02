@@ -115,7 +115,9 @@ for n, rn in seen.items():
         noarea.append(n); a = 'Other'
     # area, kind, logic region, and the location's own logic rule (for the check's description)
     k = kind_of.get(base_n) or guess_kind(base_n)
-    if ' Bazaar Item ' in n: k = 'shop'  # the bazaars' shelves are shops too (OOTRR's catalog files them as NPCs)
+    # the bazaars' shelves are shops too (OOTRR's catalog files them as NPCs), and since 0.8.3-nightly.20261123.5 every
+    # shelf is named by its position ("KF Shop Left Side Top Right"), which the catalog doesn't know
+    if ' Bazaar Item ' in n or re.search(r'(Shop|Bazaar) (Left|Right) Side (Top|Bottom) (Left|Right)$', n): k = 'shop'
     checks[n] = [a, k, rn, ' '.join(rules[n].split())]
 print('catalog', len(checks), 'no area', len(noarea), noarea[:20], file=sys.stderr)
 print(collections.Counter(k for _, k, *_ in checks.values()), file=sys.stderr)
@@ -267,7 +269,10 @@ if POOLS:
     # 0.8: shops with one keeper (the potion shops, "once") take deals from their own room first (shops/layout.rs)
     POOLS['deals'] = {'order': [[k, n] for k, si, n in _order], 'once': sorted({n for k, si, n in _order if _sh['shops'][si].get('once')})}
     if os.path.exists('tools/out/deal_room.json'): POOLS['deals'] |= json.load(open('tools/out/deal_room.json'))
-schema = [{k: s[k] for k in ('num', 'id', 'kind', 'default', 'wire', 'deps', 'min', 'max', 'step', 'times', 'max_by', 'disabled', 'label', 'group', 'tag') if k in s} | ({'choices': [c['id'] for c in s['choices']]} if 'choices' in s else {}) for s in SCH['settings']]
+    # nightly (0.8.3): shops/rules.rs room() keeps every deal slot of the level, so the room is unlimited
+    # (no deal_room.json: delete it when the OOTRR in use has no deal room)
+    else: POOLS['deals'] |= {'base': 9999, 'delta': {}}
+schema = [{k: s[k] for k in ('num', 'id', 'kind', 'default', 'wire', 'deps', 'min', 'max', 'step', 'times', 'max_by', 'disabled', 'legacy', 'label', 'group', 'tag') if k in s} | ({'choices': [c['id'] for c in s['choices']]} if 'choices' in s else {}) for s in SCH['settings']]
 items = [[n, a] for n, a in L['items']]
 # Map pins: OOTRR's map index, cut down to what the Map Tracker uses ({pins: hash -> [[map, u, v, floor, tray,
 # x, z]], caps: map -> [x, z, size], floors: map -> {min, ys}}), so players don't need OOTRR's folder for them.
@@ -316,6 +321,14 @@ for _p in _fp:
         _set = re.search(r'pub const SETTING: &str = "([^"]+)"', _t).group(1)
         _list = re.search(r'pub const PICKUPS: \[&str; \d+\] = \[(.*?)\];', _t, re.S).group(1)
         START_FLAGS.append([_set, 'true', ['HavePlayedGetEvent.' + x for x in re.findall(r'"([^"]+)"', _list)]])
+# 0.8.3 nightly area_intros.rs: Skip area intros marks each intro scene played and its area visited at new game
+_ai = os.path.join(D, '..', 'randomizer', 'core', 'src', 'area_intros.rs')
+if os.path.exists(_ai):
+    _t = open(_ai).read()
+    _set = re.search(r'pub const SETTING: &str = "([^"]+)"', _t).group(1)
+    _rows = re.findall(r'\("([^"]+)", (?:Some\("([^"]+)"\)|None)\)', re.search(r'pub const INTROS.*?\];', _t, re.S).group(0))
+    _fl = ['HavePlayedEvent.' + sc for sc, a in _rows] + sorted({'IsVisitLocation.' + a for sc, a in _rows if a})
+    START_FLAGS.append([_set, 'true', _fl])
 if len(sys.argv) > 2: MAP_INDEX = map_index(sys.argv[2])
 else:
     try: MAP_INDEX = json.load(open(os.path.join(os.path.dirname(__file__), '..', 'data', 'data.json'))).get('map_index')
