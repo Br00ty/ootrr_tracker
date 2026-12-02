@@ -149,11 +149,15 @@ const Seed = (() => {
     if (["any_dungeon", "keysanity", "overworld", "regional"].includes(sk) || (!pre5 && sk === "remove"))
       for (const k of ["fire_key_layout", "water_key_layout", "spirit_key_layout"]) out.push([k, "shuffled"]);
     // 20261123.5: own-dungeon keys keep Water and Spirit strict when dungeon chests are shuffled, and the Fire
-    // Temple's loop door starts open (FIRE_LOOP)
+    // Temple's loop door starts open (FIRE_LOOP). 0.9.0-nightly.20261201.36: only Spirit stays strict (OWN_STRICT)
     else if (!pre5 && sk === "dungeon") {
-      if (["dungeons", "all"].includes(v.shuffle_chests)) for (const k of ["water_key_layout", "spirit_key_layout"]) out.push([k, "shuffled"]);
+      if (["dungeons", "all"].includes(v.shuffle_chests))
+        for (const k of olderThan(gen, NIGHTLY36) ? ["water_key_layout", "spirit_key_layout"] : ["spirit_key_layout"]) out.push([k, "shuffled"]);
       out.push(["fire_loop_door", "open"]);
     }
+    // 0.9.0-nightly.20261201.36 (WATER_NORTH): with keys that stay in the temple (own dungeon or vanilla) the Water
+    // Temple's north door, to the Boss Key, starts unlocked; it still takes the Longshot to reach
+    if (!olderThan(gen, NIGHTLY36) && (sk === "dungeon" || sk === "vanilla")) out.push(["water_north_door", "open"]);
     // 0.9.0-nightly.20261125.9 slice/bombchus.rs: Bombchus in logic is forced off for everyone (old strings still load)
     if (v.bombchus_in_logic === true && olderThan(gen, NIGHTLY9)) out.push(["free_bombchu_drops", "true"]);
     // support.rs Plan::logic: the gate (open, or opened by Skip Zelda Meeting), then the skip itself
@@ -440,6 +444,9 @@ const Seed = (() => {
   // is now Hideout Break Room Pot 2, and "Hideout 2 Torch Jail Pot 2"'s is now Hideout Kitchen Pot 1 (the two jail
   // pots are no longer shuffled, so a seed that has them is older).
   const NIGHTLY33 = "0.9.0-nightly.20261130.33";
+  // 0.9.0-nightly.20261201.36: the Water Temple north door starts unlocked with keys kept in the temple, and own-dungeon
+  // keys no longer make the Water key layout strict
+  const NIGHTLY36 = "0.9.0-nightly.20261201.36";
   const RENAMES33 = {
     "Hideout 1 Torch Jail Adult Remake Pot 3": "GF Hideout Hole Entrance Adult Remake Pot 1",
     "Hideout 2 Torches Jail Adult Remake Pot 1": "Hideout Kitchen Adult Remake Pot 1",

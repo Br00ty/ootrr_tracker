@@ -1,7 +1,7 @@
 {
   "format": "ootrr-seed",
   "version": 1,
-  "generator": "ootrr-core 0.9.0-nightly.20261130.35",
+  "generator": "ootrr-core 0.9.0-nightly.20261202.38",
   "seed": "7",
   "settings": "OOTRR1-BYAQMDYBAYIACAISAEECMAIBE4AQCMYBAFHACATJAEAIOAIBABXTI",
   "game": "oot-remake:4d51612e6228acca",
@@ -34,7 +34,7 @@
     "Deku Tree Basement Chest": "Piece of Heart",
     "Deku Tree Compass Chest": "Small Key (Forest Temple)",
     "Deku Tree Compass Room Side Chest": "Zeldas Letter",
-    "Deku Tree Map Chest": "Piece of Heart",
+    "Deku Tree Map Chest": "Rupee (1)",
     "Deku Tree Queen Gohma Heart": "Small Key (Forest Temple)",
     "Deku Tree Slingshot Chest": "Boomerang",
     "Deku Tree Slingshot Room Side Chest": "Business Scrub Seed",
@@ -155,7 +155,7 @@
     "Jabu Jabus Belly Compass Chest": "Rupees (5)",
     "Jabu Jabus Belly Map Chest": "Small Key (Spirit Temple)",
     "KF Midos Bottom Left Chest": "Small Key (Shadow Temple)",
-    "KF Midos Bottom Right Chest": "Rupee (1)",
+    "KF Midos Bottom Right Chest": "Small Key (Water Temple)",
     "KF Midos Top Left Chest": "Small Key (Fire Temple)",
     "KF Midos Top Right Chest": "Piece of Heart",
     "KF Storms Grotto Chest": "Boss Key (Spirit Temple)",
@@ -215,7 +215,7 @@
     "Spirit Temple Boss Key Chest": "Piece of Heart",
     "Spirit Temple Child Bridge Chest": "Rupees (20)",
     "Spirit Temple Child Climb North Chest": "Rupees (20)",
-    "Spirit Temple Child Early Torches Chest": "Small Key (Water Temple)",
+    "Spirit Temple Child Early Torches Chest": "Piece of Heart",
     "Spirit Temple Compass Chest": "Small Key (Bottom of the Well)",
     "Spirit Temple Early Adult Right Chest": "Rupees (20)",
     "Spirit Temple First Mirror Right Chest": "Rupees (20)",
@@ -253,5 +253,5 @@
     "ZR Near Open Grotto Freestanding PoH": "Deku Shield",
     "ZR Open Grotto Chest": "Deku Shield"
   },
-  "checksum": "a567f4fd8deb9b78af0c439c56390333f61143eec53387e41984a28919ce89d0"
+  "checksum": "392e787b10fe254d49976ff0b56edfcbad5856afc567b0d5461a3616c9e1703e"
 }
