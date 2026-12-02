@@ -2954,10 +2954,13 @@ $("#aboutBtn").onclick = () => {
 // Popout Map Tracker (the user, 2026-11-30, in place of "Hide all but Map"): the map in a window of its own,
 // to put on a second screen while the main window keeps everything else
 let PW = null;
+// The popout's address carries this page's build ({{BUILD}}, from tools/assemble.py), so a browser never shows it
+// from a copy it kept of an older page (2026-12-02: the popout kept its side columns after an update), and the
+// button always (re)loads it: an open popout from an older page is brought up to date too.
 function openPopout() {
-  if (PW && !PW.closed) { PW.focus(); return; }
-  const u = new URL(location.href); u.search = "?popout"; u.hash = "";
+  const u = new URL(location.href); u.search = "?popout&v={{BUILD}}"; u.hash = "";
   PW = window.open(u.href, "ootrr-popout-map", "popup=yes,width=1000,height=800");
+  if (PW) try { PW.focus(); } catch (e) {}
   if (!PW) { $("#dlgBody").replaceChildren(h("h3", {}, "Popout Map Tracker"), h("p", {}, "The browser blocked the new window. Allow pop-ups for this page (the icon at the right end of the address bar), then click Popout Map Tracker again."), h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); }
 }
 function popoutButton() {
