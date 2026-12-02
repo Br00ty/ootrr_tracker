@@ -237,6 +237,7 @@ const Seed = (() => {
   // the stable tracker turns it away towards the Nightly tracker.
   let STABLE = null;
   function followsStable(v) { STABLE = v || null; }
+  function stableVersion() { return STABLE; }
   function tooNew(generator) { return !!STABLE && !!genKey(generator) && olderThan(`ootrr-core ${STABLE}`, generator); }
   function tooNewText(generator) {
     const v = (/(\d+\.\d+\.\d+\S*)/.exec(String(generator || "")) || [])[1] || "a newer OOTRR";
@@ -913,6 +914,6 @@ const Seed = (() => {
     }
     return out.length ? out : null;
   }
-  return { followsStable, tooNew, tooNewText, enabled, poolOf, hintsFromGame, tradeShuffle, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, applyEntrances, withFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9, RENAMES33 };
+  return { followsStable, stableVersion, tooNew, tooNewText, enabled, poolOf, hintsFromGame, tradeShuffle, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, applyEntrances, withFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9, RENAMES33 };
 })();
 if (typeof module !== "undefined") module.exports = Seed;
