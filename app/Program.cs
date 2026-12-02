@@ -51,7 +51,10 @@ namespace OotrrTracker
         readonly string placeFile = Path.Combine(Program.Data, "window.txt");
         // which tracker was open last: "stable" (web\index.html, OOTRR's latest release) or "nightly"
         // (web\nightly\index.html, OOTRR's nightly builds); the page's Switch button moves between them
-        readonly string channelFile = Path.Combine(Program.Data, "channel.txt");
+        // channel-0.9.txt (was channel.txt): when the stable tracker moved to OOTRR 0.9, which holds every nightly so far,
+        // the first start of that app opens the stable tracker once, whatever was open before; after that the choice
+        // is remembered again
+        readonly string channelFile = Path.Combine(Program.Data, "channel-0.9.txt");
         bool updateChecked;
 
         public MainForm()
