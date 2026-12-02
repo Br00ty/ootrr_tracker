@@ -515,6 +515,27 @@ if (S.settings) {
   if (v.shopsanity_prices === "starting") v.shopsanity_prices = "cheap";
 }
 for (const m of [S.done, S.auto && S.auto.done, S.ignore, S.pinFix]) if (m) for (const [o, n] of Object.entries(OLD_NAMES)) if (o in m) { if (!(n in m)) m[n] = m[o]; delete m[o]; }
+// When the stable tracker moved to OOTRR 0.9 (which holds every nightly so far), the app and players were sent back to
+// it, but each tracker keeps its own progress: a player who tracked a run on the Nightly tracker is offered, once,
+// that seed and progress here. The Nightly tracker keeps its copy.
+const MOVED_KEY = "ootrr-tracker-moved-0.9";
+function offerNightly() {
+  if (NIGHTLY_PAGE || POP) return;
+  let n = null;
+  try { if (localStorage.getItem(MOVED_KEY)) return; n = JSON.parse(localStorage.getItem("ootrr-tracker-nightly-v1") || "null"); } catch (e) { return; }
+  const settle = () => { try { localStorage.setItem(MOVED_KEY, "1"); } catch (e) {} };
+  if (!n || !n.seed || Seed.tooNew(n.seed.generator) || (S.seed && S.seed.seed === n.seed.seed && S.seed.settingsString === n.seed.settingsString)) return settle();
+  const ticked = new Set([...Object.keys(n.done || {}), ...Object.keys((n.auto && n.auto.done) || {})]).size;
+  const show = () => {
+    $("#dlgBody").replaceChildren(h("h3", {}, "Bring your Nightly run over?"),
+      h("p", {}, `The stable tracker now follows OOTRR ${Seed.stableVersion()}, which has everything the nightly builds had. Your Nightly tracker has seed ${n.seed.seed} (${ticked} checks done). Bring that seed and its progress here?`),
+      h("p", { style: "color:var(--dim)" }, S.seed ? `This replaces the stable tracker's seed ${S.seed.seed} and its progress. ` : "", "The Nightly tracker keeps its own copy either way."),
+      h("div", { class: "foot" }, h("button", { class: "btn", onclick: () => { settle(); $("#dlg").close(); } }, "Keep this one"),
+        h("button", { class: "btn on", onclick: () => { settle(); try { localStorage.setItem(KEY, JSON.stringify(n)); } catch (e) {} location.reload(); } }, "Bring it over")));
+    $("#dlg").showModal();
+  };
+  if ($("#dlg").open) $("#dlg").addEventListener("close", () => setTimeout(show, 50), { once: true }); else show();
+}
 // the stable tracker follows one OOTRR release: a seed from a newer OOTRR (a later nightly) has settings and logic it
 // doesn't know, so it is dropped (progress stays) with a note to load it on the Nightly tracker
 let tooNewNote = "";
@@ -4402,7 +4423,7 @@ if (POP_CH) POP_CH.onmessage = (e) => {
   else if (d.t === "link" && POP) { followLink(...d.a); render(); }
   else if (d.t === "maps") { for (const u of MAP_URL.values()) URL.revokeObjectURL(u); MAP_URL.clear(); mapsLoad(); }
 };
-try { render(); tellTooNew(); if (POP) { mapsLoad(); if (POP_CH) POP_CH.postMessage({ t: "hello" }); } else { if (APP) { if (appSaves) appSetSaves(appSaves); if (S.live !== false) liveStart(); } else if (S.live) liveStart(); else restoreFolder(); restoreIcons(); mapsLoad(); apAuto(); } } catch (e) { document.body.append(h("div", { class: "err" }, "Tracker failed to start: " + e.message)); console.error(e); }
+try { render(); tellTooNew(); offerNightly(); if (POP) { mapsLoad(); if (POP_CH) POP_CH.postMessage({ t: "hello" }); } else { if (APP) { if (appSaves) appSetSaves(appSaves); if (S.live !== false) liveStart(); } else if (S.live) liveStart(); else restoreFolder(); restoreIcons(); mapsLoad(); apAuto(); } } catch (e) { document.body.append(h("div", { class: "err" }, "Tracker failed to start: " + e.message)); console.error(e); }
 </script>
 </body>
 </html>
