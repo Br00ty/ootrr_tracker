@@ -226,6 +226,8 @@ main.focus #mapview{grid-column:1/-1}
 body.popout header,body.popout .banner,body.popout main>section:not(#mapview){display:none!important}
 body.popout main,body.popout main.focus{grid-template-columns:1fr}
 body.popout #mapview{display:flex;grid-column:1/-1}
+/* the popout is the map and its pins only: no area list, no "checks on other floors" column (the user, 2026-12-02) */
+body.popout .mapareas,body.popout .mapside{display:none!important}
 .mapbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--line)}
 .mapbar select{background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:4px 6px}
 .mapbar .seg,.ckhead .seg{display:inline-flex;border:1px solid var(--line);border-radius:5px;overflow:hidden}
