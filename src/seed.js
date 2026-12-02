@@ -232,6 +232,16 @@ const Seed = (() => {
     const m = /(\d+)\.(\d+)\.(\d+)(?:-nightly\.(\d+)\.(\d+))?/.exec(String(g || ""));
     return m ? [+m[1], +m[2], +m[3], m[4] ? +m[4] : 1e9, m[5] ? +m[5] : 0] : null;
   }
+  // The stable tracker follows one OOTRR release (src/channel.json); the nightly tracker follows the latest nightly
+  // and takes any seed. A seed from an OOTRR newer than the stable one has settings and logic it doesn't know, so
+  // the stable tracker turns it away towards the Nightly tracker.
+  let STABLE = null;
+  function followsStable(v) { STABLE = v || null; }
+  function tooNew(generator) { return !!STABLE && !!genKey(generator) && olderThan(`ootrr-core ${STABLE}`, generator); }
+  function tooNewText(generator) {
+    const v = (/(\d+\.\d+\.\d+\S*)/.exec(String(generator || "")) || [])[1] || "a newer OOTRR";
+    return `this seed was made with OOTRR ${v}, newer than the OOTRR ${STABLE} this tracker follows, so its settings and logic would come out wrong here. Load it on the Nightly tracker (br00ty.github.io/ootrr_tracker/nightly, or Switch to Nightly in the app)`;
+  }
   function olderThan(g, than) {
     const a = genKey(g), b = genKey(than);
     if (!a) return false;
@@ -525,6 +535,7 @@ const Seed = (() => {
     if (!j || j.format !== "ootrr-seed") throw new Error("this is not an ootrr seed file");
     if (j.version !== 1) throw new Error(`seed file version ${j.version} is newer than this tracker understands`);
     if (typeof j.settings !== "string" || !j.placements || typeof j.placements !== "object") throw new Error("the seed file has no settings or placements");
+    if (tooNew(j.generator)) throw new Error(tooNewText(j.generator));
     const legacy = isLegacy(j.generator);
     j.placements = upgradePlacements(j.placements, data);
     if (j.ap && j.ap.ids) j.ap = { ...j.ap, ids: upgradePlacements(j.ap.ids, data) };
@@ -902,6 +913,6 @@ const Seed = (() => {
     }
     return out.length ? out : null;
   }
-  return { enabled, poolOf, hintsFromGame, tradeShuffle, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, applyEntrances, withFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9, RENAMES33 };
+  return { followsStable, tooNew, tooNewText, enabled, poolOf, hintsFromGame, tradeShuffle, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, applyEntrances, withFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9, RENAMES33 };
 })();
 if (typeof module !== "undefined") module.exports = Seed;

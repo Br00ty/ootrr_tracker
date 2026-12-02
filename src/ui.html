@@ -1,14 +1,15 @@
 <!DOCTYPE html>
 <!--
   OOTRR Tracker. Logic, settings decoding and save reading are ported from OOTRR (https://github.com/ootrando/ootrr),
-  and its data files are embedded (0.9.0-nightly.20261202.38). OOTRR is licensed GPL-3.0-or-later, so this tracker is too:
+  and its data files are embedded ({{OOTRR}}). One source builds both trackers: src/channel.json says which (nightly or stable)
+  and which OOTRR it follows; tools/assemble.py fills in the {{...}} marks. OOTRR is licensed GPL-3.0-or-later, so this tracker is too:
   GNU General Public License v3 or later, https://www.gnu.org/licenses/gpl-3.0.html. Logic parts follow the OoT Randomizer's design (MIT).
 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OOTRR Tracker (Nightly)</title>
+<title>{{TITLE}}</title>
 <style>
 :root{
   --bg:#14130f; --panel:#1d1b16; --panel2:#262319; --line:#3a3528; --ink:#ece4cf; --dim:#9a917b; --faint:#6b6452;
@@ -286,7 +287,7 @@ h2 .tilehelp{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
 </head>
 <body>
 <header>
-  <h1>OOTRR TRACKER <span style="color:var(--gold)" title="Follows OOTRR 0.9.0-nightly.20261202.38">NIGHTLY</span><small>OoT Remake randomizer · OOTRR 0.9.0-nightly.20261202.38</small></h1>
+  <h1>OOTRR TRACKER{{BADGE}}<small>OoT Remake randomizer · OOTRR {{OOTRR}}</small></h1>
   <div class="stats" id="stats"></div>
   <div class="mode" id="modeBox" title="Switch between the list of locations and the game's maps"></div>
   <div class="spacer"></div>
@@ -329,7 +330,9 @@ h2 .tilehelp{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
 "use strict";
 // The nightly page (the nightly branch, served at /nightly/) keeps its own progress, settings and seed, so it never
 // touches the main tracker's (same website, same browser storage).
-const KEY = "ootrr-tracker-nightly-v1";
+const CHANNEL = "{{CHANNEL}}", NIGHTLY_PAGE = CHANNEL === "nightly";
+const KEY = NIGHTLY_PAGE ? "ootrr-tracker-nightly-v1" : "ootrr-tracker-v1";
+Seed.followsStable(NIGHTLY_PAGE ? null : "{{OOTRR}}");
 // ---------- tracker-only renames ----------
 // Checks the tracker shows under another name or area than OOTRR/OoTR give them, because in the
 // remake they are somewhere else. Only the label and the list they sit in change: the logic, the seed's
@@ -512,6 +515,16 @@ if (S.settings) {
   if (v.shopsanity_prices === "starting") v.shopsanity_prices = "cheap";
 }
 for (const m of [S.done, S.auto && S.auto.done, S.ignore, S.pinFix]) if (m) for (const [o, n] of Object.entries(OLD_NAMES)) if (o in m) { if (!(n in m)) m[n] = m[o]; delete m[o]; }
+// the stable tracker follows one OOTRR release: a seed from a newer OOTRR (a later nightly) has settings and logic it
+// doesn't know, so it is dropped (progress stays) with a note to load it on the Nightly tracker
+let tooNewNote = "";
+if (S.seed && Seed.tooNew(S.seed.generator)) { tooNewNote = Seed.tooNewText(S.seed.generator); S.seed = null; }
+function tellTooNew() {
+  if (!tooNewNote) return;
+  const show = () => { $("#dlgBody").replaceChildren(h("h3", {}, "Seed removed"), h("p", {}, `Your loaded seed was removed: ${tooNewNote}.`), h("p", { style: "color:var(--dim)" }, "Your ticked checks and items are kept."),
+    h("div", { class: "foot" }, h("a", { class: "btn", href: "https://br00ty.github.io/ootrr_tracker/nightly/" }, "Open the Nightly tracker"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); tooNewNote = ""; };
+  if ($("#dlg").open) $("#dlg").addEventListener("close", () => setTimeout(show, 50), { once: true }); else show();
+}
 if (S.seed) S.seed = Seed.refresh(S.seed, DATA);
 // nightly .30 dropped setting 53 (the old trade checks, now part of "Adult trade quest checks"): not a manual setting any more
 if (S.settings) delete S.settings.shuffle_trade_checks;
@@ -1167,10 +1180,10 @@ const CAST_SHORT = { "Forest Temple": "Forest", "Fire Temple": "Fire", "Water Te
   "Bottom of the Well": "Well", "Gerudo Proving Ground": "GPG", "Thieves' Hideout": "Hideout", "Ganon's Castle": "Ganon" };
 function openBroadcast() {
   if (BW && !BW.closed) { BW.focus(); return; }
-  BW = window.open("", "ootrr-broadcast-nightly", "popup=yes,width=430,height=760");
+  BW = window.open("", NIGHTLY_PAGE ? "ootrr-broadcast-nightly" : "ootrr-broadcast", "popup=yes,width=430,height=760");
   if (!BW) { $("#dlgBody").replaceChildren(h("h3", {}, "Broadcast view"), h("p", {}, "The browser blocked the new window. Allow pop-ups for this page (the icon at the right end of the address bar), then click Broadcast view again."), h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); return; }
   const d = BW.document;
-  d.title = "OOTRR Tracker (Nightly) · Broadcast";
+  d.title = "{{TITLE}} · Broadcast";
   d.head.replaceChildren(Object.assign(d.createElement("style"), { textContent: CAST_CSS }));
   d.body.replaceChildren();
   BW.addEventListener("beforeunload", () => { BW = null; });
@@ -2431,7 +2444,7 @@ function openStones() {
 }
 const WIDE = window.matchMedia("(min-width:1500px)");
 WIDE.addEventListener("change", () => render());
-const ITEMS_HELP = "Click an item to add it, right-click to take one away. Logic, settings and data come from OOTRR 0.9.0-nightly.20261202.38 (GPL-3.0-or-later), and so this tracker is GPL-3.0-or-later too.";
+const ITEMS_HELP = "Click an item to add it, right-click to take one away. Logic, settings and data come from OOTRR {{OOTRR}} (GPL-3.0-or-later), and so this tracker is GPL-3.0-or-later too.";
 function renderItems() {
   const el = $("#items"), el2 = $("#items2"); const top = el.scrollTop, top2 = el2.scrollTop;
   const wide = WIDE.matches;
@@ -2907,7 +2920,7 @@ $("#aboutBtn").onclick = () => {
           : ["It runs in your browser with nothing to install. There's also a ", a("https://github.com/Br00ty/ootrr_tracker/releases/latest", "desktop app for Windows"), " that reads Longshot by itself, with no helper window, and has both the stable and nightly trackers."]),
       h("p", { style: "border-left:3px solid var(--gold);padding-left:10px;color:var(--dim)" }, h("b", { style: "color:var(--ink)" }, "AI disclosure: "),
         "this tracker was built with the help of AI (Claude, by Anthropic). Every feature has been tested by people, in real playthroughs of the game with OOTRR seeds, and pin spots and auto-tracking were checked in game. If you find something wrong, please use Report a bug."),
-      h("p", { style: "color:var(--dim);font-size:12px" }, "Logic, settings and data come from OOTRR 0.9.0-nightly.20261202.38 (GPL-3.0-or-later), so this tracker is GPL-3.0-or-later too. No game files are included. Source: ",
+      h("p", { style: "color:var(--dim);font-size:12px" }, "Logic, settings and data come from OOTRR {{OOTRR}} (GPL-3.0-or-later), so this tracker is GPL-3.0-or-later too. No game files are included. Source: ",
         a("https://github.com/Br00ty/ootrr_tracker", "github.com/Br00ty/ootrr_tracker"), "."),
       h("p", { style: "color:var(--dim);font-size:12px" }, "Title font: ", a("https://www.fontspace.com/chequered-ink/the-wild-breath-of-zelda", "The Wild Breath of Zelda"), " by Chequered Ink (free to use)."),
       APP ? h("p", { style: "color:var(--faint);font-size:12px" }, `OOTRR Tracker app ${APP.version} `,
@@ -3034,7 +3047,7 @@ function paintSeed() {
       h("a", { href: "#", style: "color:var(--gold)", onclick: (e) => { e.preventDefault(); const all = DUNGEON_AREAS.filter((d) => POOL.has(d)); const open = all.every((d) => S.reveal[d]); all.forEach((d) => (S.reveal[d] = !open)); render(); } }, "show or hide them all"), "."));
     if (v.shuffle_shops && v.shuffle_shops !== "off") notes.push("Shop shelves are shuffled in this seed. Once you've looked in a shop, click \"?\" on one of its shelves to show what's on them and the prices.");
     if (S.seed.warn.length) notes.push("Settings notes: " + S.seed.warn.join("; "));
-    if (Seed.isLegacy(S.seed.generator)) notes.push(`This seed was made with ${S.seed.generator}. The tracker reads its settings as that version did, but works out logic with OOTRR 0.9.0-nightly.20261202.38's rules, so a few checks 0.8 changed can show differently (child boss fights need the Kokiri Sword, Bombchu Bowling and the Bombchu Shop are open from the start).`);
+    if (Seed.isLegacy(S.seed.generator)) notes.push(`This seed was made with ${S.seed.generator}. The tracker reads its settings as that version did, but works out logic with OOTRR {{OOTRR}}'s rules, so a few checks 0.8 changed can show differently (child boss fights need the Kokiri Sword, Bombchu Bowling and the Bombchu Shop are open from the start).`);
   }
   // the X closes the notes for this seed; another seed (or other notes) brings them back
   const b = $("#banner");
@@ -4389,7 +4402,7 @@ if (POP_CH) POP_CH.onmessage = (e) => {
   else if (d.t === "link" && POP) { followLink(...d.a); render(); }
   else if (d.t === "maps") { for (const u of MAP_URL.values()) URL.revokeObjectURL(u); MAP_URL.clear(); mapsLoad(); }
 };
-try { render(); if (POP) { mapsLoad(); if (POP_CH) POP_CH.postMessage({ t: "hello" }); } else { if (APP) { if (appSaves) appSetSaves(appSaves); if (S.live !== false) liveStart(); } else if (S.live) liveStart(); else restoreFolder(); restoreIcons(); mapsLoad(); apAuto(); } } catch (e) { document.body.append(h("div", { class: "err" }, "Tracker failed to start: " + e.message)); console.error(e); }
+try { render(); tellTooNew(); if (POP) { mapsLoad(); if (POP_CH) POP_CH.postMessage({ t: "hello" }); } else { if (APP) { if (appSaves) appSetSaves(appSaves); if (S.live !== false) liveStart(); } else if (S.live) liveStart(); else restoreFolder(); restoreIcons(); mapsLoad(); apAuto(); } } catch (e) { document.body.append(h("div", { class: "err" }, "Tracker failed to start: " + e.message)); console.error(e); }
 </script>
 </body>
 </html>
