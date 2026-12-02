@@ -4,13 +4,13 @@ A location and item tracker for **OOTRR**, the [Ocarina of Time remake randomize
 
 **▶ Open the tracker: [br00ty.github.io/ootrr_tracker](https://br00ty.github.io/ootrr_tracker/)**
 
-**Nightly:** [br00ty.github.io/ootrr_tracker/nightly](https://br00ty.github.io/ootrr_tracker/nightly/) follows OOTRR's [nightly builds](https://github.com/ootrando/ootrr/releases/tag/nightly-build) (built from the `nightly` branch). Use it with seeds made by an OOTRR nightly. It keeps its own progress, separate from the main tracker.
+**Nightly:** [br00ty.github.io/ootrr_tracker/nightly](https://br00ty.github.io/ootrr_tracker/nightly/) follows OOTRR's [nightly builds](https://github.com/ootrando/ootrr/releases/tag/nightly-build) (built from the `nightly` branch). Use it with seeds made by an OOTRR nightly newer than 0.9.0; the main tracker follows OOTRR 0.9.0 and takes seeds from 0.9.0 and earlier. The Nightly tracker keeps its own progress, separate from the main tracker (the main tracker offers once to bring a Nightly run over).
 
 **Desktop app (Windows):** download `OOTRR-Tracker.zip` from the [latest release](https://github.com/Br00ty/ootrr_tracker/releases/latest), unzip it anywhere you can write to (not Program Files) and run `OOTRR Tracker.exe`. It's the same tracker in its own window, with the Longshot live helper built in (no PowerShell window), both the stable and nightly trackers (the Switch to Nightly / Stable button), and updates itself: it offers each new release when it starts. It isn't code-signed yet, so Windows may warn about an unknown publisher ("More info", then "Run anyway"). The source is in `app/`.
 
 > **Disclaimer:** this tracker was built with the help of AI (Claude, by Anthropic). Every feature has been tested by people, in real playthroughs of the game with OOTRR seeds, and pin spots and auto-tracking were checked in game. If you find something wrong, please use **Report a bug** on the tracker or [open an issue](https://github.com/Br00ty/ootrr_tracker/issues/new?template=bug_report.yml).
 
-- **Logic from OOTRR itself.** The checks you can get right now are worked out with OOTRR 0.9.0-nightly.20261202.38's own logic, exported from ootrr-core and run in the page. Green = in logic, yellow = only with tricks, red = not yet, grey = done. C/A shows which age can get it.
+- **Logic from OOTRR itself.** The checks you can get right now are worked out with OOTRR 0.9.0's own logic, exported from ootrr-core and run in the page. Green = in logic, yellow = only with tricks, red = not yet, grey = done. C/A shows which age can get it.
 - **Or set the settings by hand.** Without a seed file, Settings works like OOTRR's own settings page: the same groups, presets, labels and help text, settings that only count when another one is on, and a box for an OOTRR settings string. The tracker then lists exactly the locations OOTRR would shuffle with those settings.
 - **Load your seed.** Load the `.ootrr` file OOTRR generated (or drop it on the page). The tracker reads every setting from it, lists exactly the locations your seed shuffles, and counts your starting items.
 - **Dungeon entrance shuffle.** With Entrances set to Dungeons, the logic follows which dungeon is behind each door, exactly like OOTRR's. Each dungeon in the list shows **door: ?** until you click it (or until your save has Link inside it), so the layout isn't spoiled.
@@ -20,6 +20,8 @@ A location and item tracker for **OOTRR**, the [Ocarina of Time remake randomize
 - **Broadcast view.** A clean item tracker in its own window for streaming (an OBS window capture, for example): items, magic arrows, equipment, songs, stones and medallions as picture tiles, the counters and each dungeon's keys as tiles with numbers. It updates live with the tracker and auto-tracking, and fits whatever size you make the window. Hover over it for its options: a dark background, or **See-through**, a solid magenta (or green) background behind everything but the pictures, numbers, border and dividers; add a Chroma Key filter to the window capture in OBS, with Key Color Type set to the same colour, and your video shows through. Magenta is the safer choice: green also keys out parts of the green pictures (Forest Medallion, Minuet of Forest, Farore's Wind, Kokiri Emerald).
 - **Item pictures.** Show the game's own item, song, stone, medallion and key icons, taken from OOTRR's icon cache on your PC.
 - **Map Tracker.** Switch the location lists for the game's own pause-menu maps: every overworld zone (child and adult) and every dungeon floor, read from your game files. every overworld area has pins for their checks (green, yellow, red, grey like the list), placed where OOTRR's own map index puts them; more areas follow. Each dungeon's door on the overworld has a bigger pin holding all of that dungeon's checks, as a pie of what's in logic, out of logic, inaccessible and done; with dungeon entrances shuffled it shows **?** until Link has been through that door.
+- **Popout Map Tracker.** Open the map in a window of its own for a second screen. Ticks in either window show in both, and it follows Link too.
+- **Archipelago.** Load your `.apootrr` (or the seed in your mod folder) and connect to the room (archipelago.gg, your own PC, or another PC on your network). The tracker shows checks the room has already counted, items other players sent you, and highlights locations other players have hinted. The connection is read-only: it never sends checks or chat.
 
 ## Use it
 
@@ -53,40 +55,15 @@ A few checks are listed under a different name (and sometimes area) than OOTRR g
 
 | Shown as | OOTRR name | Why |
 |---|---|---|
-| LH Open Grotto Chest (Lake Hylia) | HF Open Grotto Chest | The chest is in a hidden hole in Lake Hylia |
-| HF GS Grotto Near Lake Entrance (Hyrule Field) | HF GS Cow Grotto | A Gold Skulltula in the grotto near the Lake Hylia entrance; OOTRR uses this name only as a placeholder for it |
-| HF GS Tree By KF (Hyrule Field) | LLR GS Rain Shed | A Gold Skulltula in a Hyrule Field tree near Kokiri Forest; OOTRR's data names it as Lon Lon Ranch's |
-| GV GS Behind Tent | GV GS Pillar | OOTRR's catalog has these two the wrong way round; the labels swap so each shows the item that drops there |
-| GV GS Pillar | GV GS Behind Tent | (the other half of the swap) |
-| Kak GS Near Gate Guard | Kak GS House Under Construction | OOTRR's names for these two Kakariko Skulltulas are swapped (the 0.8.3 nightly fixed the tree's, not these); confirmed by the game's object positions |
+| Kak GS Near Gate Guard | Kak GS House Under Construction | OOTRR's names for these two Kakariko Skulltulas are swapped (OOTRR fixed the tree's in 0.9, not these); confirmed by the game's object positions |
 | Kak GS House Under Construction | Kak GS Near Gate Guard | (the other half of the swap) |
-| Lake Hylia Adult Remake Rupee 5 (Lake Hylia) | Hyrule Field Adult Remake Rupee 1 | A green rupee among Lake Hylia's Adult Remake Rupees 1–4; OOTRR files it under Hyrule Field |
-| HF Fairy Pond Rupee 1 (Hyrule Field) | LH Lab Child Remake Rupee 3 | A ring of eight child rupees round one in the middle by a Hyrule Field fairy pond; OOTRR files them under Lake Hylia and the Lake Hylia Lab |
-| HF Fairy Pond Rupee 2 (Hyrule Field) | Lake Hylia Child Remake Rupee 5 | (same ring) |
-| HF Fairy Pond Rupee 3 (Hyrule Field) | LH Lab Child Remake Rupee 2 | (same ring) |
-| HF Fairy Pond Rupee 4 (Hyrule Field) | LH Lab Child Remake Rupee 1 | (same ring) |
-| HF Fairy Pond Rupee 5 (Hyrule Field) | Lake Hylia Child Remake Rupee 3 | (same ring) |
-| HF Fairy Pond Rupee 6 (Hyrule Field) | Lake Hylia Child Remake Rupee 6 | (same ring) |
-| HF Fairy Pond Rupee 7 (Hyrule Field) | Lake Hylia Child Remake Rupee 4 | (same ring) |
-| HF Fairy Pond Rupee 8 (Hyrule Field) | Lake Hylia Child Remake Rupee 1 | (same ring) |
-| HF Fairy Pond Rupee 9 (Hyrule Field) | Lake Hylia Child Remake Rupee 2 | (same ring) |
-| DMT SoS Grotto Rupee 1 | DMT Rock Red Rupee | The six rupees by the Death Mountain Trail Song of Storms grotto only appear after playing Song of Storms; numbered clockwise from the north |
-| DMT SoS Grotto Rupee 2 | Death Mountain Remake Rupee 1 | (same cluster) |
-| DMT SoS Grotto Rupee 3 | Death Mountain Remake Rupee 4 | (same cluster) |
-| DMT SoS Grotto Rupee 4 | Death Mountain Remake Rupee 5 | (same cluster) |
-| DMT SoS Grotto Rupee 5 | Death Mountain Remake Rupee 3 | (same cluster) |
-| DMT SoS Grotto Rupee 6 | Death Mountain Remake Rupee 2 | (same cluster) |
-| HF East Rupee Grotto Rupee 1 (Hyrule Field) | Lake Hylia Remake Rupee 3 | Three of a cluster of seven rupees by Hyrule Field's east rupee grotto (the other four aren't randomized); OOTRR files them under Lake Hylia |
-| HF East Rupee Grotto Rupee 2 (Hyrule Field) | Lake Hylia Remake Rupee 2 | (same cluster) |
-| HF East Rupee Grotto Rupee 3 (Hyrule Field) | Lake Hylia Remake Rupee 1 | (same cluster) |
 | Bottom of the Well Basement Silver Rupee Behind Rocks | Bottom of the Well Basement Silver Rupee Ladders Top | Behind rocks you blow up, not at the top of the ladders; needs explosives (OOTRR has no requirement) |
-| Spirit Temple GS Statue Room | Spirit Temple GS Sun on Floor Room | The Skulltula is in the statue room (child Spirit needs explosives in OOTRR's nightly logic) |
-| HF Present/Past Chest | HF Tektite Grotto Freestanding PoH | A chest in Hyrule Field: visit it as adult, then child can open it; the logic is OOTRR's (the nightly: adult only) |
+| Spirit Temple GS Statue Room | Spirit Temple GS Sun on Floor Room | The Skulltula is in the statue room (child Spirit needs explosives in OOTRR's logic) |
 | Gerudo Proving Ground … (every check, region and key there) | Gerudo Training Ground … | The remake renamed the dungeon; OOTRR keeps OoTR's name, so seeds and logic still use it |
 
 ## Not handled yet
 
-- Shuffled entrances: only **dungeon entrance shuffle** is followed (the only kind OOTRR 0.8.3-nightly can generate besides vanilla). Overworld and other entrance pools will come when OOTRR builds them.
+- Shuffled entrances: only **dungeon entrance shuffle** is followed (the only kind OOTRR 0.9.0 can generate besides vanilla). Overworld and other entrance pools will come when OOTRR builds them.
 - Shuffled shop shelves: shop items and prices aren't tracked.
 
 The page shows a banner when a loaded seed uses entrance or shop shuffle.
@@ -101,7 +78,7 @@ The page shows a banner when a loaded seed uses entrance or shop shuffle.
 | `src/seed.js` | `.ootrr` seed files and settings strings |
 | `src/autotrack.js` | `progress.sav` reading and save-based detection |
 | `src/texdec.js` | Game texture reading for the map tracker: zstd, BNTX, block-linear swizzle and ASTC (ported from ootrr-core's `tex` module) |
-| `data/data.json` | Logic, settings schema, locations and tracker targets from OOTRR 0.9.0-nightly.20261202.38 |
+| `data/data.json` | Logic, settings schema, locations and tracker targets from OOTRR 0.9.0 |
 | `tools/deal_room.py` | Measures how many special deals fit with each setting (`tools/out/deal_room.json`), for the manual settings' shop shelves |
 | `tools/pool_matrix.py` | Runs OOTRR's generator once per setting value and records which locations each one adds or removes (`tools/out/pools.json`), for the manual settings |
 | `tools/` | Scripts that rebuild `data/data.json` for a new OOTRR version, and the cross-check |
