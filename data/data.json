@@ -38974,26 +38974,6 @@
         "everything"
       ]
     },
-    "junk_locs": [],
-    "unsure_skulls": [
-      "Colossus GS Tree",
-      "Dodongos Cavern GS Alcove Above Stairs",
-      "Dodongos Cavern GS Back Room",
-      "Dodongos Cavern GS Vines Above Stairs",
-      "Forest Temple GS Level Island Courtyard",
-      "Forest Temple GS Raised Island Courtyard",
-      "HF GS Grotto South of LLR Tower",
-      "HF GS Lone Tree East of LLR",
-      "HF GS South Gossip Stone Grotto Crate",
-      "Jabu Jabus Belly GS Water Switch Room",
-      "LH GS Small Island",
-      "LLR GS Tower",
-      "LW GS Above Theater",
-      "LW GS Bean Patch Near Bridge",
-      "LW GS Bean Patch Near Theater",
-      "ZR GS Tree"
-    ],
-    "junk_slack": 2,
     "deals": {
       "order": [
         [

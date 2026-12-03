@@ -248,18 +248,6 @@ maps = {m: c.most_common(1)[0][0] for m, c in mapc.items()}
 # (tools/pool_matrix.py); the tracker builds the manual settings' location list from it
 POOLS = json.load(open('tools/out/pools.json')) if os.path.exists('tools/out/pools.json') else None
 if POOLS:
-    # OOTRR's junk_spots.rs: with skulltula shuffle "matched", the skulltulas whose name is only a guess
-    # (skull_names grade lean/tour) join the shuffle only when at least twice as many other shuffled locations
-    # hold a junk item a skulltula can drop (not progression, not a token, with a skulltula pickup)
-    _it = {i['name']: i for i in json.load(open(os.path.join(D, 'items.json')))['items']}
-    _pk = json.load(open(os.path.join(D, 'skulltulas.json')))['pickups']
-    _fits = {n for n in _pk if n != 'Gold Skulltula Token' and n in _it and not _it[n].get('adv')}
-    # the vanilla item of every location as the generator sees it: the remake's own, else OoTR's (data.rs vanilla_of)
-    # (tools/out/vanilla_gen.json, from the vanilla_dump example: it includes the remake's pots, rocks and grass)
-    _van = json.load(open('tools/out/vanilla_gen.json'))
-    POOLS['junk_locs'] = sorted(n for n in checks if _van.get(n) in _fits)
-    POOLS['unsure_skulls'] = sorted({r['name'] for r in json.load(open(os.path.join(D, 'skull_names.json')))['spots'] if r.get('grade') != 'release'})
-    POOLS['junk_slack'] = 2
     # special deals (shops/layout.rs deal_slots): the shelves in the order deals are handed out, slot k of every
     # dealing shop before slot k + 1 of any, and how many fit (deal_room.py: the room with "4 special deals",
     # changed by each setting)

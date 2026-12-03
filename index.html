@@ -1967,15 +1967,8 @@ const Seed = (() => {
     // Ocarinas only while NPC rewards are (pairs again: each delta was measured with the other setting at its default)
     if (!["all", "overworld"].includes(v.shuffle_chests)) set.delete("KF Kokiri Sword Chest");
     if (v.shuffle_rewards !== "supported") for (const n of ["LW Gift from Saria", "HF Ocarina of Time Item"]) set.delete(n);
-    // junk_spots.rs: in "matched" skulltula shuffle the unsure skulltulas take only junk, so they join only when
-    // enough other shuffled locations hold junk a skulltula can drop (the measured "matched" delta has them out)
-    if (P.unsure_skulls && v.shuffle_skulltulas === "matched") {
-      const spots = P.unsure_skulls.filter((n) => data.checks[n]), junk = new Set(P.junk_locs);
-      for (const n of spots) set.delete(n);
-      let have = 0;
-      for (const n of set) if (junk.has(n)) have++;
-      if (have >= (P.junk_slack || 2) * spots.length) for (const n of spots) set.add(n);
-    }
+    // OOTRR dropped the junk-spot guard (slice/junk_spots.rs) in 0.9.0 (7ef19a7): with "matched" every
+    // named skulltula shuffles, including the ones whose name is only a guess, so the delta alone decides.
     return set;
   }
 
@@ -41785,26 +41778,6 @@ if (typeof module !== "undefined") module.exports = TexDec;
         "everything"
       ]
     },
-    "junk_locs": [],
-    "unsure_skulls": [
-      "Colossus GS Tree",
-      "Dodongos Cavern GS Alcove Above Stairs",
-      "Dodongos Cavern GS Back Room",
-      "Dodongos Cavern GS Vines Above Stairs",
-      "Forest Temple GS Level Island Courtyard",
-      "Forest Temple GS Raised Island Courtyard",
-      "HF GS Grotto South of LLR Tower",
-      "HF GS Lone Tree East of LLR",
-      "HF GS South Gossip Stone Grotto Crate",
-      "Jabu Jabus Belly GS Water Switch Room",
-      "LH GS Small Island",
-      "LLR GS Tower",
-      "LW GS Above Theater",
-      "LW GS Bean Patch Near Bridge",
-      "LW GS Bean Patch Near Theater",
-      "ZR GS Tree"
-    ],
-    "junk_slack": 2,
     "deals": {
       "order": [
         [
@@ -69928,11 +69901,11 @@ $("#aboutBtn").onclick = () => {
 // Popout Map Tracker (the user, 2026-11-30, in place of "Hide all but Map"): the map in a window of its own,
 // to put on a second screen while the main window keeps everything else
 let PW = null;
-// The popout's address carries this page's build (e05fade876, from tools/assemble.py), so a browser never shows it
+// The popout's address carries this page's build (53702e8c1a, from tools/assemble.py), so a browser never shows it
 // from a copy it kept of an older page (2026-12-02: the popout kept its side columns after an update), and the
 // button always (re)loads it: an open popout from an older page is brought up to date too.
 function openPopout() {
-  const u = new URL(location.href); u.search = "?popout&v=e05fade876"; u.hash = "";
+  const u = new URL(location.href); u.search = "?popout&v=53702e8c1a"; u.hash = "";
   PW = window.open(u.href, "ootrr-popout-map", "popup=yes,width=1000,height=800");
   if (PW) try { PW.focus(); } catch (e) {}
   if (!PW) { $("#dlgBody").replaceChildren(h("h3", {}, "Popout Map Tracker"), h("p", {}, "The browser blocked the new window. Allow pop-ups for this page (the icon at the right end of the address bar), then click Popout Map Tracker again."), h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); }
