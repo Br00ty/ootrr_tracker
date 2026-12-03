@@ -45,9 +45,11 @@ plan_changed=0
 git -C "$O" diff --quiet refs/auto/old refs/auto/new -- randomizer/core/src/slice/support.rs || plan_changed=1
 
 # OOTRR's export programs (the tracker's, from tools/ootrr-export) and its CLI
+mkdir -p "$O/randomizer/core/examples"
 cp "$T"/tools/ootrr-export/{tracker_export,settings_schema,vanilla_dump,tracker_check,plan_switches}.rs "$O/randomizer/core/examples/"
 ( cd "$O" && cargo build -q -p ootrr-core --examples && cargo build -q -p ootrr ) > "$W/build.log" 2>&1 || fail "OOTRR $new didn't build:" '```' "$(tail -30 "$W/build.log")" '```'
-E="$O/target/debug/examples"; CLI="$O/target/debug/ootrr"
+# (CARGO_TARGET_DIR: the workflow keeps the build there between runs)
+TD="${CARGO_TARGET_DIR:-$O/target}"; E="$TD/debug/examples"; CLI="$TD/debug/ootrr"
 
 # rebuild the data
 cp "$T/data/data.json" "$W/data_old.json"
