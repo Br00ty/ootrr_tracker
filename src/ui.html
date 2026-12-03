@@ -234,7 +234,7 @@ body.popout .mapareas,body.popout .mapside{display:none!important}
 .mapbar .seg button,.ckhead .seg button{background:var(--panel2);border:0;padding:3px 9px;cursor:pointer;color:var(--dim)}
 .mapbar .seg button+button,.ckhead .seg button+button{border-left:1px solid var(--line)}
 .mapbar .seg button.on,.ckhead .seg button.on{background:#33301f;color:var(--gold)}
-.mapbox{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:10px;background:#0f0e0b;position:relative;container-type:size}
+.mapbox{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:10px;background:#0f0e0b;position:relative;container-type:size;overflow:hidden}
 .mapchips{position:absolute;top:10px;left:10px;display:flex;gap:6px;flex-wrap:wrap;z-index:3;max-width:calc(100% - 20px)}
 .mapchips .chip{background:rgba(20,18,14,.85)}
 .mapbox img{max-width:100%;max-height:100%;aspect-ratio:3/2;object-fit:fill;width:auto;height:auto;display:block}
@@ -257,7 +257,10 @@ body.popout .mapareas,body.popout .mapside{display:none!important}
 /* a map cropped to its content (mapCrop): the box has the crop's shape and fills the panel; the full map (.mapfit,
    with its pins in the full map's coordinates) sits inside it, shifted and scaled so only the crop shows */
 .mapcrop{position:relative;flex:none;max-width:none;max-height:none;width:min(100cqw,calc(var(--ar) * 100cqh));aspect-ratio:var(--ar)}
-.mapcrop>.mapfit{position:absolute;aspect-ratio:auto}
+.mapcrop>.mapfit{position:absolute;aspect-ratio:auto;pointer-events:none}
+/* the full map reaches past the crop (over the map bar and the panels beside it): only its pins and popups take clicks */
+.mapcrop>.mapfit>*{pointer-events:auto}
+.mapcrop>.mapfit>img,.mapcrop>.mapfit>.linkmark{pointer-events:none}
 .pin{position:absolute;transform:translate(-50%,-50%);width:18px;height:18px;border-radius:50%;border:2px solid #111;box-shadow:0 0 0 1px #0008,0 1px 4px #000c;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:800;color:#111;z-index:1}
 .pin.many{width:22px;height:22px}
 .pin.door{width:24px;height:24px;border-color:var(--gold);z-index:2;font-size:10px}
@@ -2312,7 +2315,8 @@ function mapWithPins(area, key, list) {
     pop.style.maxHeight = `${60 * hh}%`;
   }
   // the full map is 3:2, so the crop's shape is 3w : 2h
-  return h("div", { class: "mapcrop", style: `--ar:${(1.5 * w / hh).toFixed(4)}` }, fit);
+  // a click on the map itself (not a pin) closes an open popup, as on an uncropped map
+  return h("div", { class: "mapcrop", style: `--ar:${(1.5 * w / hh).toFixed(4)}`, onclick: () => { if (pinOpen) { pinOpen = null; renderMap(); } } }, fit);
 }
 function mapPins(area, key, list) {
   const fit = h("div", { class: "mapfit", "data-area": area, "data-key": key }, h("img", { src: mapUrl(key), alt: `Map of ${area}`, draggable: "false" }));
