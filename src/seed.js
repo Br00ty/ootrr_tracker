@@ -602,7 +602,7 @@ const Seed = (() => {
     "Child can go into the HF South Gossip Stone Grotto once adult has opened it (with the Hammer or Bombs).",
     "Death Mountain Summit can't be reached on the Death Mountain bean plant (OOTRR: adult with a planted or pre-planted bean).",
     "Spirit Temple Child Climb North Chest is child only (OOTRR also lets adult take it).",
-    "HF Rocks Near Cow Grotto Chest can be taken by both ages (OOTRR: adult only).",
+    "HF Rocks Near Cow Grotto Chest can be taken by both ages once Link can become adult (OOTRR: adult only).",
     "LH Adult Lakebed Water Temple Gate Blue Rupee and its four Green Rupees need the Iron Boots or the Silver Scale.",
     "LLR GS Tower can be taken by both ages: the Boomerang as child, the Hookshot as adult (OOTRR: Boomerang only).",
     "Bottom of the Well Basement Silver Rupee Behind Rocks (OOTRR: ... Ladders Top) is behind rocks you blow up, so it needs explosives. OOTRR has it with no requirement.",
@@ -664,8 +664,9 @@ const Seed = (() => {
     "Bottom of the Well Basement Silver Rupee Ladders Top": "Bombs",
     // (HF Tektite Grotto Freestanding PoH: the 0.8.3 nightly has its own rule now, is_adult in Hyrule Field; the
     // tracker followed OOTRR's updated logic, the user's call 2026-11-22)
-    // 2026-11-28, the user: it shows for both ages (OOTRR: is_adult)
-    "HF Rocks Near Cow Grotto Chest": "True",
+    // 2026-11-28, the user: it shows for both ages (OOTRR: is_adult). 2026-12-02, the user: but only once Link can
+    // become adult (a Present/Past chest: adult has to visit it first), so child needs adult in Hyrule Field
+    "HF Rocks Near Cow Grotto Chest": "at('Hyrule Field', is_adult)",
   };
   // ways between regions the tracker adds to OOTRR's (an existing way gets "or" the new rule)
   const EXTRA_EXITS = {

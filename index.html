@@ -1727,7 +1727,7 @@ const Seed = (() => {
     "Child can go into the HF South Gossip Stone Grotto once adult has opened it (with the Hammer or Bombs).",
     "Death Mountain Summit can't be reached on the Death Mountain bean plant (OOTRR: adult with a planted or pre-planted bean).",
     "Spirit Temple Child Climb North Chest is child only (OOTRR also lets adult take it).",
-    "HF Rocks Near Cow Grotto Chest can be taken by both ages (OOTRR: adult only).",
+    "HF Rocks Near Cow Grotto Chest can be taken by both ages once Link can become adult (OOTRR: adult only).",
     "LH Adult Lakebed Water Temple Gate Blue Rupee and its four Green Rupees need the Iron Boots or the Silver Scale.",
     "LLR GS Tower can be taken by both ages: the Boomerang as child, the Hookshot as adult (OOTRR: Boomerang only).",
     "Bottom of the Well Basement Silver Rupee Behind Rocks (OOTRR: ... Ladders Top) is behind rocks you blow up, so it needs explosives. OOTRR has it with no requirement.",
@@ -1789,8 +1789,9 @@ const Seed = (() => {
     "Bottom of the Well Basement Silver Rupee Ladders Top": "Bombs",
     // (HF Tektite Grotto Freestanding PoH: the 0.8.3 nightly has its own rule now, is_adult in Hyrule Field; the
     // tracker followed OOTRR's updated logic, the user's call 2026-11-22)
-    // 2026-11-28, the user: it shows for both ages (OOTRR: is_adult)
-    "HF Rocks Near Cow Grotto Chest": "True",
+    // 2026-11-28, the user: it shows for both ages (OOTRR: is_adult). 2026-12-02, the user: but only once Link can
+    // become adult (a Present/Past chest: adult has to visit it first), so child needs adult in Hyrule Field
+    "HF Rocks Near Cow Grotto Chest": "at('Hyrule Field', is_adult)",
   };
   // ways between regions the tracker adds to OOTRR's (an existing way gets "or" the new rule)
   const EXTRA_EXITS = {
@@ -5435,11 +5436,11 @@ $("#aboutBtn").onclick = () => {
 // Popout Map Tracker (the user, 2026-11-30, in place of "Hide all but Map"): the map in a window of its own,
 // to put on a second screen while the main window keeps everything else
 let PW = null;
-// The popout's address carries this page's build (72ed674ebe, from tools/assemble.py), so a browser never shows it
+// The popout's address carries this page's build (56cbd4fa26, from tools/assemble.py), so a browser never shows it
 // from a copy it kept of an older page (2026-12-02: the popout kept its side columns after an update), and the
 // button always (re)loads it: an open popout from an older page is brought up to date too.
 function openPopout() {
-  const u = new URL(location.href); u.search = "?popout&v=72ed674ebe"; u.hash = "";
+  const u = new URL(location.href); u.search = "?popout&v=56cbd4fa26"; u.hash = "";
   PW = window.open(u.href, "ootrr-popout-map", "popup=yes,width=1000,height=800");
   if (PW) try { PW.focus(); } catch (e) {}
   if (!PW) { $("#dlgBody").replaceChildren(h("h3", {}, "Popout Map Tracker"), h("p", {}, "The browser blocked the new window. Allow pop-ups for this page (the icon at the right end of the address bar), then click Popout Map Tracker again."), h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); }
