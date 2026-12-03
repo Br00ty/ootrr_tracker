@@ -254,6 +254,10 @@ body.popout .mapareas,body.popout .mapside{display:none!important}
 /* the largest 3:2 box that fits the space both ways, so the map is never stretched out of shape */
 .mapfit{position:relative;aspect-ratio:3/2;width:min(100cqw,150cqh);max-width:none;max-height:none;flex:none}
 .mapfit img{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none}
+/* a map cropped to its content (mapCrop): the box has the crop's shape and fills the panel; the full map (.mapfit,
+   with its pins in the full map's coordinates) sits inside it, shifted and scaled so only the crop shows */
+.mapcrop{position:relative;flex:none;max-width:none;max-height:none;width:min(100cqw,calc(var(--ar) * 100cqh));aspect-ratio:var(--ar)}
+.mapcrop>.mapfit{position:absolute;aspect-ratio:auto}
 .pin{position:absolute;transform:translate(-50%,-50%);width:18px;height:18px;border-radius:50%;border:2px solid #111;box-shadow:0 0 0 1px #0008,0 1px 4px #000c;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:800;color:#111;z-index:1}
 .pin.many{width:22px;height:22px}
 .pin.door{width:24px;height:24px;border-color:var(--gold);z-index:2;font-size:10px}
@@ -2241,7 +2245,76 @@ function placeLink() {
   if (!spot) { if (el) el.remove(); return; }
   if (el) setLink(el, spot); else fit.append(linkMark(spot));
 }
+// ---------- cropping a map to its content ----------
+// Map pictures carry a lot of empty background around the rooms (a dungeon floor is often a small shape in the
+// middle). mapCrop(key) is the box [u0, v0, u1, v1] (fractions of the full picture) holding everything that isn't
+// background, found once per picture from its pixels; the map then shows only that box, as big as the panel allows.
+const CROP = new Map();
+function mapCrop(key) {
+  if (CROP.has(key)) return CROP.get(key);
+  CROP.set(key, null);  // working on it: shown uncropped until it's ready
+  const img = new Image();
+  img.onload = () => {
+    try {
+      const W = 300, H = 200, c = document.createElement("canvas");
+      c.width = W; c.height = H;
+      const g = c.getContext("2d", { willReadFrequently: true });
+      g.drawImage(img, 0, 0, W, H);
+      const px = g.getImageData(0, 0, W, H).data;
+      // the background is what the four corners share (transparent, or a flat colour)
+      const at = (x, y) => { const i = (y * W + x) * 4; return [px[i], px[i + 1], px[i + 2], px[i + 3]]; };
+      const corners = [at(0, 0), at(W - 1, 0), at(0, H - 1), at(W - 1, H - 1)];
+      const bg = corners[0];
+      const isBg = (q) => (q[3] < 24 && bg[3] < 24) || (Math.abs(q[0] - bg[0]) + Math.abs(q[1] - bg[1]) + Math.abs(q[2] - bg[2]) < 30 && Math.abs(q[3] - bg[3]) < 40);
+      if (!corners.every(isBg)) { CROP.set(key, [0, 0, 1, 1]); return; }  // no clear background: leave it whole
+      let x0 = W, y0 = H, x1 = -1, y1 = -1;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        if (isBg(at(x, y))) continue;
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      }
+      CROP.set(key, x1 < 0 ? [0, 0, 1, 1] : [x0 / W, y0 / H, (x1 + 1) / W, (y1 + 1) / H]);
+    } catch (e) { CROP.set(key, [0, 0, 1, 1]); }
+    if (document.querySelector(`#mapview .mapfit[data-key="${CSS.escape(key)}"]`)) renderMap();
+  };
+  img.onerror = () => CROP.set(key, [0, 0, 1, 1]);
+  img.src = mapUrl(key);
+  return null;
+}
+// the crop for this map with its pins: the content box, grown to hold every pin, plus a small margin
+function cropBox(key, pins) {
+  const c = mapCrop(key);
+  if (!c) return null;
+  let [u0, v0, u1, v1] = c;
+  for (const [u, v] of pins) { u0 = Math.min(u0, u); v0 = Math.min(v0, v); u1 = Math.max(u1, u); v1 = Math.max(v1, v); }
+  const m = 0.025;  // a pin's half-width or so, so edge pins aren't cut in half
+  u0 = Math.max(0, u0 - m); v0 = Math.max(0, v0 - m * 1.5); u1 = Math.min(1, u1 + m); v1 = Math.min(1, v1 + m * 1.5);
+  return u1 - u0 > 0.97 && v1 - v0 > 0.97 ? null : [u0, v0, u1, v1];
+}
 function mapWithPins(area, key, list) {
+  const fit = mapPins(area, key, list);
+  if (S.pinEdit) return fit;  // placing pins: the whole picture, so a pin can go anywhere
+  const spots = [...fit.querySelectorAll(":scope > .pin, :scope > .linkmark")].map((el) => [parseFloat(el.style.left) / 100, parseFloat(el.style.top) / 100]).filter(([u, v]) => u >= 0 && v >= 0);
+  const box = cropBox(key, spots);
+  if (!box) return fit;
+  const [u0, v0, u1, v1] = box, w = u1 - u0, hh = v1 - v0;
+  Object.assign(fit.style, { width: `${100 / w}%`, height: `${100 / hh}%`, left: `${-u0 / w * 100}%`, top: `${-v0 / hh * 100}%` });
+  // the picture shows only inside the crop (the rest would paint over the panels beside the map)
+  fit.querySelector("img").style.clipPath = `inset(${v0 * 100}% ${(1 - u1) * 100}% ${(1 - v1) * 100}% ${u0 * 100}%)`;
+  // an open pin's popup opens away from the crop's nearer edge, not the full picture's
+  for (const pop of fit.querySelectorAll(":scope > .pinpop")) {
+    const pin = pop.previousElementSibling;
+    if (!pin) continue;
+    const u = parseFloat(pin.style.left) / 100, v = parseFloat(pin.style.top) / 100;
+    const left = (u - u0) / w > 0.6, top = (v - v0) / hh > 0.6;
+    pop.style.left = left ? "" : `${u * 100 + 1.5 * w}%`; pop.style.right = left ? `${(1 - u) * 100 + 1.5 * w}%` : "";
+    pop.style.top = top ? "" : `${v * 100 + 1.5 * hh}%`; pop.style.bottom = top ? `${(1 - v) * 100 + 1.5 * hh}%` : "";
+    pop.style.maxHeight = `${60 * hh}%`;
+    pop.style.maxHeight = `${60 * hh}%`;
+  }
+  // the full map is 3:2, so the crop's shape is 3w : 2h
+  return h("div", { class: "mapcrop", style: `--ar:${(1.5 * w / hh).toFixed(4)}` }, fit);
+}
+function mapPins(area, key, list) {
   const fit = h("div", { class: "mapfit", "data-area": area, "data-key": key }, h("img", { src: mapUrl(key), alt: `Map of ${area}`, draggable: "false" }));
   { const spot = linkSpot(area, key); if (spot) fit.append(linkMark(spot)); }
   if (!PIN_AREAS.has(area)) return fit;
