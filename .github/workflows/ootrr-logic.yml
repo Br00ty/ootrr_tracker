@@ -10,6 +10,11 @@ on:
   schedule:
     - cron: "23 * * * *"
   workflow_dispatch:
+    inputs:
+      pretend:
+        description: "Test: pretend the Nightly tracker follows this OOTRR version (e.g. 0.9.0-nightly.20261202.38). Nothing is committed."
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -32,6 +37,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Test run (pretend an older OOTRR)
+        if: inputs.pretend != ''
+        run: |
+          python3 -c "import json,sys;p='t/src/channel.json';j=json.load(open(p));j['ootrr']=sys.argv[1];open(p,'w').write(json.dumps(j,indent=2)+'\n')" "${{ inputs.pretend }}"
       - name: Is there a new OOTRR build?
         id: d
         env:
@@ -64,7 +73,7 @@ jobs:
           echo "version=$(cat work/out/version)" >> "$GITHUB_OUTPUT"
           cat work/out/report.md >> "$GITHUB_STEP_SUMMARY"
       - name: Commit to nightly
-        if: steps.r.outputs.status == 'applied'
+        if: steps.r.outputs.status == 'applied' && inputs.pretend == ''
         working-directory: t
         run: |
           git config user.name "github-actions[bot]"
@@ -74,13 +83,13 @@ jobs:
           git commit -q -F ../work/msg.txt
           git push -q origin HEAD:nightly
       - name: Tracker (main)
-        if: steps.r.outputs.status == 'applied'
+        if: steps.r.outputs.status == 'applied' && inputs.pretend == ''
         uses: actions/checkout@v4
         with:
           ref: main
           path: m
       - name: Nightly page on main
-        if: steps.r.outputs.status == 'applied'
+        if: steps.r.outputs.status == 'applied' && inputs.pretend == ''
         working-directory: m
         run: |
           git config user.name "github-actions[bot]"
@@ -91,7 +100,7 @@ jobs:
           git commit -q -m "Nightly page: OOTRR ${{ steps.r.outputs.version }} logic (automatic)" || exit 0
           git push -q origin HEAD:main
       - name: Ask for the manual update
-        if: steps.r.outputs.status == 'manual' || steps.r.outputs.status == 'failed'
+        if: (steps.r.outputs.status == 'manual' || steps.r.outputs.status == 'failed') && inputs.pretend == ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
