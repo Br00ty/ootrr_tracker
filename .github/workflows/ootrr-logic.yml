@@ -1,0 +1,103 @@
+# Keeps the Nightly tracker's logic the same as OOTRR's (tools/logic_auto.sh on the nightly branch).
+# Every hour it looks for a new OOTRR build (a nightly-builds/<version> branch or a v<version> release tag). When
+# there is one and only the logic changed (no new settings, checks, names or save keys, none of the tracker's own
+# fixes touched, OOTRR's logic plan unchanged) and the crosscheck matches OOTRR on every test seed, it commits the
+# new data to the nightly branch and the Nightly page (nightly/index.html) on main. Otherwise it opens an issue
+# saying why: that build needs the manual update. The stable tracker isn't touched: it follows an OOTRR release.
+name: OOTRR logic
+
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: ootrr-logic
+  cancel-in-progress: false
+
+jobs:
+  logic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Tracker (nightly branch)
+        uses: actions/checkout@v4
+        with:
+          ref: nightly
+          path: t
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Is there a new OOTRR build?
+        id: d
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          DETECT_ONLY=1 bash t/tools/logic_auto.sh t detect
+          v=$(cat detect/out/version); s=$(cat detect/out/status)
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          go=no
+          if [ "$s" = new ]; then
+            go=yes
+            # a build already waiting for the manual update is only tried again when run by hand
+            if [ "${{ github.event_name }}" = schedule ] && gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"OOTRR $v: needs the manual tracker update\" in:title" --json number --jq '.[0].number' | grep -q .; then go=no; echo "OOTRR $v is waiting for the manual update (open issue)."; fi
+          fi
+          echo "go=$go" >> "$GITHUB_OUTPUT"
+      - uses: dtolnay/rust-toolchain@stable
+        if: steps.d.outputs.go == 'yes'
+      - uses: Swatinem/rust-cache@v2
+        if: steps.d.outputs.go == 'yes'
+        with:
+          workspaces: work/ootrr -> target
+      - name: Look for a new OOTRR build and update the logic
+        if: steps.d.outputs.go == 'yes'
+        run: bash t/tools/logic_auto.sh t work
+      - name: Result
+        if: steps.d.outputs.go == 'yes'
+        id: r
+        run: |
+          echo "status=$(cat work/out/status)" >> "$GITHUB_OUTPUT"
+          echo "version=$(cat work/out/version)" >> "$GITHUB_OUTPUT"
+          cat work/out/report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Commit to nightly
+        if: steps.r.outputs.status == 'applied'
+        working-directory: t
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/data.json index.html src/channel.json tools/seeds
+          { echo "Nightly logic: OOTRR ${{ steps.r.outputs.version }} (automatic)"; echo; cat ../work/out/report.md; } > ../work/msg.txt
+          git commit -q -F ../work/msg.txt
+          git push -q origin HEAD:nightly
+      - name: Tracker (main)
+        if: steps.r.outputs.status == 'applied'
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: m
+      - name: Nightly page on main
+        if: steps.r.outputs.status == 'applied'
+        working-directory: m
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp ../t/index.html nightly/index.html
+          python3 tools/app_sync.py
+          git add nightly/index.html
+          git commit -q -m "Nightly page: OOTRR ${{ steps.r.outputs.version }} logic (automatic)" || exit 0
+          git push -q origin HEAD:main
+      - name: Ask for the manual update
+        if: steps.r.outputs.status == 'manual' || steps.r.outputs.status == 'failed'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="OOTRR ${{ steps.r.outputs.version }}: needs the manual tracker update"
+          if gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number --jq '.[0].number' | grep -q .; then
+            echo "Issue already open."; exit 0
+          fi
+          { echo "The automatic logic update didn't apply OOTRR ${{ steps.r.outputs.version }} (${{ steps.r.outputs.status }}). The Nightly tracker is unchanged."; echo; cat work/out/report.md; } > body.md
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body-file body.md
