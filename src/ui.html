@@ -345,10 +345,8 @@ const RENAMES = {
   "Bottom of the Well Basement Silver Rupee Ladders Top": { name: "Bottom of the Well Basement Silver Rupee Behind Rocks" },
   // 2026-11-21, the user: the Skulltula is in the statue room, and child needs explosives for it
   "Spirit Temple GS Sun on Floor Room": { name: "Spirit Temple GS Statue Room" },
-  // Kakariko: OOTRR's names for two child Skulltulas are swapped from the game's (confirmed in game 2026-11-16 and
-  // by the game's object positions; the 0.8.3 nightly fixed the third, Kak GS Tree). Only the labels move.
-  "Kak GS House Under Construction": { name: "Kak GS Near Gate Guard" },  // key 11629189455828560791, by the gate guard
-  "Kak GS Near Gate Guard": { name: "Kak GS House Under Construction" },  // key 14107117960174262321, at the house
+  // Kakariko's House Under Construction / Near Gate Guard Skulltulas were relabelled here (OOTRR's names were swapped,
+  // confirmed in game 2026-11-16) until OOTRR named them right itself in 1.0.0-nightly.40
   // 0.9.0-nightly.20261125.9 renamed the checks the tracker used to relabel itself, and the tracker now shows OOTRR's
   // names (the user's call 2026-11-22): HF Open Grotto Chest → LH Gravestone Grotto Torches Chest, HF Tektite Grotto
   // Freestanding PoH (our HF Present/Past Chest) → HF Rocks Near Cow Grotto Chest, HF GS Cow Grotto → HF GS Grotto
@@ -387,6 +385,17 @@ const INV = [
   ["Bombchus","Bomb-chus",1],["Magic Bean","Magic Beans",10],["Rutos Letter","Ruto's Letter",1],["Bottle","Bottle",4],
 ];
 const ARROWS = [["Fire Arrows","Fire Arrows",1,"arrow"],["Ice Arrows","Ice Arrows",1,"arrow"],["Light Arrows","Light Arrows",1,"arrow"]];
+// 1.0.0-nightly.40: boss souls (each boss can only be fought with its soul) and the shuffled Master Sword get tiles,
+// shown only when the seed shuffles them (soulTiles). The names are OOTRR's items, so a tile counts in the logic as is
+const SOULS = [["Queen Gohma Soul","Gohma Soul",1,"soul"],["King Dodongo Soul","King Dodongo Soul",1,"soul"],["Barinade Soul","Barinade Soul",1,"soul"],
+  ["Phantom Ganon Soul","Phantom Ganon Soul",1,"soul"],["Volvagia Soul","Volvagia Soul",1,"soul"],["Morpha Soul","Morpha Soul",1,"soul"],
+  ["Bongo Bongo Soul","Bongo Bongo Soul",1,"soul"],["Twinrova Soul","Twinrova Soul",1,"soul"],["Ganondorf Soul","Ganondorf Soul",1,"soul"]];
+const MASTER_SWORD = ["Master Sword","Master Sword",1];
+function soulTiles() {
+  const v = (S.seed && S.seed.vals) || {};
+  return SOULS.filter((t) => t[0] === "Ganondorf Soul" ? v.shuffle_ganon_soul === true : v.shuffle_boss_souls === "dungeons");
+}
+const swordShuffled = () => !!(S.seed && S.seed.vals && S.seed.vals.shuffle_master_sword === true);
 const GEAR = [
   ["Kokiri Sword","Kokiri Sword",1],["Biggoron Sword","Biggoron Sword",1],["Progressive Shield","Shield",3],["Goron Tunic","Goron Tunic",1],["Zora Tunic","Zora Tunic",1],["Iron Boots","Iron Boots",1],
   ["Hover Boots","Hover Boots",1],["Progressive Strength Upgrade","Strength",3],["Progressive Scale","Scale",2],["Progressive Wallet","Wallet",2],["Gerudo Membership Card","Gerudo Card",1],["Stone of Agony","Echo Gem",1],
@@ -479,7 +488,9 @@ if (POP) { S.view = "map"; S.focus = false; S.pinEdit = false; document.body.cla
 const OLD_NAMES = { "Market 10 Big Poes": "Market 5 Big Poes", "Market 10 Big Poes Hint": "Market 5 Big Poes Hint",  // OOTRR 0.6.2
   "HF Lake Poe Chest": "LH Poe Chest", "HF Tunnel Ledge Chest": "LLR Tower Ledge Chest",  // OOTRR 0.8.3 nightly (and 0.9.0)
   ...Seed.SHOP_RENAMES,  // 0.8.3-nightly.20261123.5: shop shelves named by position
-  ...Seed.RENAMES9, ...Seed.RENAMES33 };  // 0.9.0-nightly.20261125.9: the remake's rupees, hearts and grotto checks got real names
+  ...Seed.RENAMES9, ...Seed.RENAMES33,
+  // 1.0.0-nightly.40 Kokiri Forest rupees (not the two Kakariko Skulltulas, a swap: their ticks come back from the save)
+  ...Object.fromEntries(Object.entries(Seed.RENAMES40).filter(([, n]) => !(n in Seed.RENAMES40))) };  // 0.9.0-nightly.20261125.9: the remake's rupees, hearts and grotto checks got real names
 // Saria's gift used to be detected by a flag OOTRR sets on every new game, so it could be ticked from the save
 // without the gift. Clear that tick (and any untick made because of it) once; the save ticks it again for real.
 if (!S.fixes) S.fixes = {};
@@ -615,7 +626,7 @@ function itemsFound(n) {
   if (!ITEMS_FOUND) {
     ITEMS_FOUND = {};
     const most = {};
-    for (const t of [...INV, ...ARROWS, ...GEAR, ...SONGS, ...REWARDS, ...CHILD_TRADE, ...ADULT_TRADE]) most[t[0]] = typeof t[2] === "number" ? t[2] : 1;
+    for (const t of [...INV, ...ARROWS, ...GEAR, ...SOULS, MASTER_SWORD, ...SONGS, ...REWARDS, ...CHILD_TRADE, ...ADULT_TRADE]) most[t[0]] = typeof t[2] === "number" ? t[2] : 1;
     for (const [c, it] of Object.entries(S.seed.placements || {})) {
       if (!DATA.checks[c] || !isDone(c)) continue;
       const t = tileOf(it);
@@ -780,6 +791,8 @@ function compute() {
     // which the logic collects as it reaches them, so the reward needs Lens of Truth like in OOTRR.
     const names = new Set([...Object.keys(S.items), ...Object.keys(S.auto.items), ...Object.keys(startTable()), ...SHIELDS]);
     for (const n of names) { const i = w.items.find(n), c = have(n); if (i !== undefined && c > 0) counts.push([i, n === "Pocket Egg" ? 1 : c]); }
+    // 1.0.0-nightly.40's logic finds Bombchus with the Bombchu Bag item (found_bombchus): the Bombchus tile gives it
+    if (have("Bombchus") > 0) { const i = w.items.find("Bombchu Bag"); if (i !== undefined && !counts.some(([j]) => j === i)) counts.push([i, 1]); }
     // the Pocket Egg tile's second stage is the Pocket Cucco (what wakes Talon)
     if (have("Pocket Egg") >= 2) { const i = w.items.find("Pocket Cucco"); if (i !== undefined) counts.push([i, 1]); }
     return { w, s: new Engine.Search(w, counts).run(place) };
@@ -1592,9 +1605,9 @@ const PIN_FIXES = {
   "Kak Bazaar Right Side Bottom Left": { place: "KakarikoVillage", u: 0.4087, v: 0.3 },
   "Kak GS Above Impas House": { place: "KakarikoVillage", u: 0.5551, v: 0.8927 },
   "Kak GS Tree": { place: "KakarikoVillage", u: 0.4057, v: 0.5059 },  // key 7677963516305772491, on the tree
-  "Kak GS Near Gate Guard": { place: "KakarikoVillage", u: 0.4585, v: 0.6122 },  // shown as Kak GS House Under Construction
+  "Kak GS House Under Construction": { place: "KakarikoVillage", u: 0.4585, v: 0.6122 },  // key 14107117960174262321 (OOTRR's names right since 1.0.0-nightly.40)
   "Kak GS Skulltula House": { place: "KakarikoVillage", u: 0.5928, v: 0.6032 },
-  "Kak GS House Under Construction": { place: "KakarikoVillage", u: 0.3937, v: 0.2728 },  // key 11629189455828560791, shown as Kak GS Near Gate Guard
+  "Kak GS Near Gate Guard": { place: "KakarikoVillage", u: 0.3937, v: 0.2728 },  // key 11629189455828560791
   "Kak Granny Trade Odd Mushroom": { place: "KakarikoVillage", u: 0.5943, v: 0.4244 },
   "Kak Impas House Cow": { place: "KakarikoVillage", u: 0.5038, v: 0.9041 },
   "Kak Impas House Freestanding PoH": { place: "KakarikoVillage", u: 0.5279, v: 0.895 },
@@ -2356,9 +2369,10 @@ const seedHints = () => (S.seed && (S.seed.gameHints || S.seed.hints)) || [];
 // the tile (or counter row) an item a hint names counts on
 let TILE_NAMES = null;
 function tileOf(item) {
-  if (!TILE_NAMES) TILE_NAMES = new Set([...INV, ...ARROWS, ...GEAR, ...SONGS, ...REWARDS, ...CHILD_TRADE, ...ADULT_TRADE].map((t) => t[0]));
+  if (!TILE_NAMES) TILE_NAMES = new Set([...INV, ...ARROWS, ...GEAR, ...SOULS, MASTER_SWORD, ...SONGS, ...REWARDS, ...CHILD_TRADE, ...ADULT_TRADE].map((t) => t[0]));
   if (TILE_NAMES.has(item)) return item;
-  if (/^Bombchus/.test(item)) return "Bombchus";
+  // the Bombchu Bag (1.0.0-nightly.40, its own pouch) is what the Bombchus tile stands for, like the Bombchu packs
+  if (/^Bombchu/.test(item)) return "Bombchus";
   if (/^Bottle/.test(item)) return "Bottle";
   if (/Shield$/.test(item)) return "Progressive Shield";
   if (item === "Giants Knife") return "Biggoron Sword";
@@ -2444,7 +2458,11 @@ function heardLive(st) {
   return true;
 }
 // the Gossip stones list: every stone, its hint once heard, a tick for the ones heard before the helper ran
+// a seed from 1.0.0-nightly.40 on: the stones' hints come from OOTRR's hint mix, which the tracker reads from the
+// game's text (the Longshot mod) but doesn't work out itself
+const hintsFromMod = () => !!(S.seed && !S.seed.gameHints && Seed.hintsFromModOnly(S.seed.generator, S.seed.vals));
 function stonesButton() {
+  if (S.seed && !seedHints().length && hintsFromMod()) return h("span", { class: "tilehelp", style: "width:auto;padding:0 6px;border-radius:8px", title: "Gossip stones: this seed's hints are read from your game", onclick: openStones }, "Hints ?");
   if (!S.seed || !seedHints().length) return null;
   const n = seedHints().filter((x) => S.heard && S.heard[x.stone]).length;
   return h("span", { class: "tilehelp", style: "width:auto;padding:0 6px;border-radius:8px", title: "Gossip stones: the hints you've heard", onclick: openStones }, `Hints ${n}/${seedHints().length}`);
@@ -2460,6 +2478,7 @@ function openStones() {
   $("#dlgBody").replaceChildren(h("h3", {}, "Gossip stones"),
     h("p", { style: "max-width:600px;color:var(--faint);font-size:12px;line-height:1.5" }, "With the Longshot helper running, a stone is ticked when you talk to it. Tick the ones you heard before that here: a heard stone's item gets a blue hue, and hovering the item shows the hint."),
     S.seed && S.seed.gameHints ? h("p", { style: "max-width:600px;color:var(--green);font-size:12px" }, "These are the stones' words read from your Longshot mod, exactly as the game says them.")
+      : hintsFromMod() ? h("p", { style: "max-width:600px;color:var(--gold);font-size:12px;line-height:1.5" }, "This seed was made with OOTRR 1.0.0-nightly.40 or newer, whose gossip stones use OOTRR's new hint mix (Way of the Hero, Foolish areas, jokes). The tracker reads those hints from your game: use the desktop app with the Longshot helper, and it fills this list from your mod's text. It can't work them out from the seed file on its own yet.")
       : S.seed && S.seed.vals && S.seed.vals.shuffle_ice_traps ? h("p", { style: "max-width:600px;color:var(--gold);font-size:12px;line-height:1.5" }, "This seed has Ice Traps, and OOTRR can hint a trap as the item it looks like, which the seed file doesn't say: the stones in game may differ from these. Connect with the Longshot button (with the mod in your Longshot mods folder) and the tracker reads the stones straight from your mod.") : null,
     h("div", { class: "stones" }, list.map(row)),
     h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "Close")));
@@ -2501,6 +2520,9 @@ function renderItems() {
       h("td", {}, d, SILVER.filter((x) => x[0] === d).length > 1 ? h("span", { style: "color:var(--faint);font-size:11px;margin-left:5px" }, room) : null), h("td", { style: "text-align:right" }, counter(it, 5))))),
     h("h2", {}, "Child trade"), h("div", { class: g }, CHILD_TRADE.map(tile)),
     h("h2", {}, "Adult trade"), h("div", { class: g }, ADULT_TRADE.map(tile)),
+    // under the trade items, where the column has room in a 1920x1080 window (the items column doesn't)
+    ...(soulTiles().length || swordShuffled() ? [h("h2", {}, soulTiles().length ? "Boss souls" : "Master Sword"),
+      h("div", { class: g }, [...(swordShuffled() ? [MASTER_SWORD] : []), ...soulTiles()].map(tile))] : []),
   ];
   if (wide) { el.replaceChildren(...K(main)); el2.replaceChildren(...K(more)); }
   else { el.replaceChildren(...K(main, more)); el2.replaceChildren(); }

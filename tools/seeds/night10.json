@@ -1,0 +1,12 @@
+{
+ "id": "night10",
+ "name": "nightly test 10",
+ "tip": "test (1.0.0-nightly.40: Sleeping Waterfall open, Bombchu Bowling by the Bomb Bag, Blue Fire and Sunlight Arrows)",
+ "order": 99,
+ "settings": {
+  "sleeping_waterfall": "open",
+  "bombchu_bowling": "bomb_bag",
+  "blue_fire_arrows": true,
+  "sunlight_arrows": true
+ }
+}

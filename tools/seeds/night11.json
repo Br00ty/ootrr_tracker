@@ -1,0 +1,12 @@
+{
+ "id": "night11",
+ "name": "nightly test 11",
+ "tip": "test (1.0.0-nightly.40: pots and crates with the Temporary Logic Fix, Gold Skulltulas in dungeons)",
+ "order": 99,
+ "settings": {
+  "shuffle_pots": "all",
+  "shuffle_crates": "all",
+  "sanity_logic_fix": true,
+  "shuffle_skulltulas": "dungeons"
+ }
+}

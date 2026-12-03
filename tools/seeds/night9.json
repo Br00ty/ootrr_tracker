@@ -1,0 +1,12 @@
+{
+ "id": "night9",
+ "name": "nightly test 9",
+ "tip": "test (1.0.0-nightly.40: boss souls in dungeons and Ganondorf's soul, Master Sword shuffled)",
+ "order": 99,
+ "settings": {
+  "shuffle_boss_souls": "dungeons",
+  "shuffle_ganon_soul": true,
+  "shuffle_master_sword": true,
+  "shuffle_rewards": "supported"
+ }
+}

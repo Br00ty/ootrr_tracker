@@ -419,7 +419,109 @@ const Engine = (() => {
 
   // data: the tracker bundle (regions, patches, helpers, groups, items, root) exported from ootrr-core.
   // switches: logic switches like "rock_spots=on" whose region changes are applied, as spec() does.
+  // ---------- the Temporary Logic Fix (pot_slice/strict.rs, 1.0.0-nightly.40) ----------
+  // With setting 212 on and pots, crates, beehives, rocks or grass shuffled, OOTRR rewrites the drop spots' rules for
+  // each seed: a dungeon's drop spots also wait for an event "Temporary Logic Fix <dungeon> Done", which needs every
+  // chest and boss-room check of that dungeon that's reachable at all (with every item) to be reachable; an
+  // overworld drop spot also needs its area's rule (AREAS). The tracker applies it the same way, to the region list
+  // after the switches' patches (where slice/logic.rs applies it).
+  const STRICT_BOSSES = { "Queen Gohma Boss Room": "Deku Tree", "King Dodongo Boss Room": "Dodongos Cavern", "Barinade Boss Room": "Jabu Jabus Belly",
+    "Phantom Ganon Boss Room": "Forest Temple", "Volvagia Boss Room": "Fire Temple", "Morpha Boss Room": "Water Temple",
+    "Bongo Bongo Boss Room": "Shadow Temple", "Twinrova Boss Room": "Spirit Temple" };
+  const STRICT_TOWER = ["Ganons Castle Tower", "Ganons Castle Tower Below Boss"];
+  const STRICT_AREAS = [
+    [["kokiriforest"], "Bombs and can_play(Song_of_Storms)"],
+    [["lostwoods", "sacredforestmeadow", "hyrulecastle", "deathmountaintrail"], "Bombs"],
+    [["hyrulefield", "lakehylia", "lonlonranch"], "Bombs and can_dive and (is_child or can_use(Hookshot))"],
+    [["market", "zorasdomain", "zoradomain", "hauntedwasteland"], "True"],
+    [["kakarikovillage"], "Bombs and (is_child or can_use(Hookshot))"],
+    [["graveyard"], "Bombs and can_play(Suns_Song) and can_play(Zeldas_Lullaby)"],
+    [["deathmountaincrater"], "Bombs and (is_child or (can_use(Goron_Tunic) and can_use(Hookshot)))"],
+    [["goroncity"], "Bombs and (is_child or can_use(Silver_Gauntlets))"],
+    [["zorasriver", "zorariver"], "Bombs and (is_child or can_use(Hover_Boots))"],
+    [["zorasfountain", "zorafountain"], "(is_child and can_dive) or can_use(Iron_Boots)"],
+    [["gerudovalley"], "Bombs and ((is_child and can_dive) or (can_use(Megaton_Hammer) and can_use(Hookshot)))"],
+    [["gerudosfortress", "gerudofortress", "thieveshideout"], "is_adult and can_use(Hookshot) and Gerudo_Membership_Card"],
+    [["desertcolossus"], "Bombs and (is_child or can_use(Longshot))"],
+    [["templeoftime", "castlegrounds", "outsideganonscastle"], "True"],
+  ];
+  const DROP_KINDS = new Set(["pot", "crate", "hive", "rock", "grass"]);
+  function strictOn(settings) { const v = settings && settings.sanity_logic_fix; return v === true || v === "true"; }
+  function strictRegions(data, regionList, settings) {
+    const isDrop = (n) => !!(data.checks && data.checks[n] && DROP_KINDS.has(data.checks[n][1]));
+    const isChest = (n) => (data.checks && data.checks[n] && data.checks[n][1] === "chest") || n.endsWith(" Chest");
+    const dungeonOf = (r) => r.d || STRICT_BOSSES[r.n] || (STRICT_TOWER.includes(r.n) ? "Ganons Castle" : null);
+    // what's reachable at all: OOTRR searches with 120 of every item
+    const w0 = buildWorld({ ...data, regions: regionList }, { ...settings, sanity_logic_fix: false, boss_souls: "off" }, []);
+    const counts = []; for (let i = 0; i < data.items.length; i++) counts.push([i, 120]);
+    const s0 = new Search(w0, counts).run({});
+    const reach = new Set();
+    w0.locs.forEach((l, i) => { if (l.event === null && s0.locAccess(i)) reach.add(l.name); });
+    const needs = new Map();
+    for (const r of regionList) {
+      const dn = dungeonOf(r); if (!dn) continue;
+      for (const [ln, rule] of Object.entries(r.l || {})) {
+        if (isDrop(ln) || !reach.has(ln) || !(STRICT_BOSSES[r.n] || isChest(ln))) continue;
+        if (!needs.has(dn)) needs.set(dn, new Map());
+        const m = needs.get(dn); if (!m.has(ln)) m.set(ln, []);
+        m.get(ln).push(`at('${r.n}', (${rule}))`);
+      }
+    }
+    const ev = (dn) => `Temporary Logic Fix ${dn} Done`;
+    const flat = (a) => String(a || "").replace(/[^A-Za-z0-9]/g, "").toLowerCase();
+    const areaRule = (area) => { const k = flat(area); const hit = STRICT_AREAS.find(([ns]) => ns.includes(k)); return hit ? hit[1] : null; };
+    const root = data.root || "Root";
+    return regionList.map((r) => {
+      let out = r;
+      if (r.n === root) {
+        const e = { ...(r.e || {}) };
+        for (const [dn, m] of needs) e[ev(dn)] = [...m.values()].map((alts) => `(${alts.join(" or ")})`).join(" and ");
+        out = { ...out, e };
+      }
+      const dn = dungeonOf(r);
+      let l = null;
+      for (const [ln, rule] of Object.entries(r.l || {})) {
+        if (!isDrop(ln)) continue;
+        const more = dn ? (needs.has(dn) ? `'${ev(dn)}'` : null) : (() => { const a = areaRule(data.checks[ln][0]); return a && a !== "True" ? a : null; })();
+        if (!more) continue;
+        if (!l) l = { ...(r.l || {}) };
+        l[ln] = `(${rule}) and (${more})`;
+      }
+      return l ? { ...out, l } : out;
+    });
+  }
+
+  // ---------- boss souls (boss_souls/logic.rs, 1.0.0-nightly.40) ----------
+  // With the souls on, each boss's defeat (an event; Ganon's is the location "Ganon") also needs its soul
+  const SOULS = [["Defeat Queen Gohma", "Queen Gohma Soul"], ["Defeat King Dodongo", "King Dodongo Soul"], ["Defeat Barinade", "Barinade Soul"],
+    ["Defeat Phantom Ganon", "Phantom Ganon Soul"], ["Defeat Volvagia", "Volvagia Soul"], ["Defeat Morpha", "Morpha Soul"],
+    ["Defeat Bongo Bongo", "Bongo Bongo Soul"], ["Defeat Twinrova", "Twinrova Soul"]];
+  const GANON_SOUL = ["Ganon", "Ganondorf Soul"];
+  function soulsOf(settings) {
+    const v = settings && settings.boss_souls;
+    return v === "dungeons" ? SOULS : v === "ganon" ? [GANON_SOUL] : v === "all" ? [...SOULS, GANON_SOUL] : [];
+  }
+  function soulRegions(regionList, souls) {
+    const tok = (item) => item.replace(/ /g, "_");
+    const ev = new Map(souls.filter(([n]) => n !== "Ganon").map(([n, i]) => [n, tok(i)]));
+    const loc = new Map(souls.filter(([n]) => n === "Ganon").map(([n, i]) => [n, tok(i)]));
+    return regionList.map((r) => {
+      let out = r;
+      for (const [n, t] of ev) if (r.e && n in r.e) out = { ...out, e: { ...out.e, [n]: `(${String(r.e[n]).trim()}) and ${t}` } };
+      for (const [n, t] of loc) if (r.l && n in r.l) out = { ...out, l: { ...out.l, [n]: `(${String(r.l[n]).trim()}) and ${t}` } };
+      return out;
+    });
+  }
+
   function buildWorld(data, settings, switches = []) {
+    const souls = soulsOf(settings);
+    if (strictOn(settings) || souls.length) {
+      // as slice/logic.rs: the switches' patches, then the boss souls, then the Temporary Logic Fix, then the world
+      let list = buildWorld.patched(data, switches);
+      if (souls.length) list = soulRegions(list, souls);
+      if (strictOn(settings)) list = strictRegions(data, list, settings);
+      return buildWorld({ ...data, regions: list }, { ...settings, sanity_logic_fix: false, boss_souls: "off" }, []);
+    }
     const items = new Items();
     for (const [n, adv] of data.items) items.add(n, !!adv);
     const groups = new Map();
@@ -428,24 +530,7 @@ const Engine = (() => {
     loadAliases(data.helpers, aliases);
     // Each switch's patch adds, changes or removes single locations, events and exits, so patches
     // of several switches that touch the same region combine.
-    let regionList = data.regions;
-    if (switches.length) {
-      const by = new Map(data.regions.map((r) => [r.n, { ...r, l: { ...(r.l || {}) }, e: { ...(r.e || {}) }, x: { ...(r.x || {}) } }]));
-      for (const sw of switches) {
-        for (const [n, d] of Object.entries((data.patches || {})[sw] || {})) {
-          if (d.new) { if (!by.has(n)) by.set(n, { ...d.new, l: { ...(d.new.l || {}) }, e: { ...(d.new.e || {}) }, x: { ...(d.new.x || {}) } }); continue; }
-          const r = by.get(n);
-          if (!r) continue;
-          for (const f of ["l", "e", "x"]) {
-            Object.assign(r[f], d[f] || {});
-            for (const k of d[f + "-"] || []) delete r[f][k];
-          }
-          if ("d" in d) r.d = d.d;
-          if ("t" in d) r.t = d.t;
-        }
-      }
-      regionList = [...by.values()];
-    }
+    const regionList = buildWorld.patched(data, switches);
     const cmp = new Compiler(items, settings, aliases, groups);
     const regions = [], rix = new Map();
     regionList.forEach((r) => { rix.set(r.n, regions.length); regions.push({ name: r.n, dungeon: r.d || null, provides: r.t || 0, locations: [], exits: [] }); });
@@ -495,6 +580,27 @@ const Engine = (() => {
     const root = rix.get(data.root || "Root");
     return { regions, exits, locs, items, users, todUsers, root, rix, lix, warn: cmp.warn };
   }
+
+  // the region list with the switches' patches: each switch's patch adds, changes or removes single locations,
+  // events and exits, so patches of several switches that touch the same region combine
+  buildWorld.patched = function (data, switches = []) {
+    if (!switches.length) return data.regions;
+      const by = new Map(data.regions.map((r) => [r.n, { ...r, l: { ...(r.l || {}) }, e: { ...(r.e || {}) }, x: { ...(r.x || {}) } }]));
+      for (const sw of switches) {
+        for (const [n, d] of Object.entries((data.patches || {})[sw] || {})) {
+          if (d.new) { if (!by.has(n)) by.set(n, { ...d.new, l: { ...(d.new.l || {}) }, e: { ...(d.new.e || {}) }, x: { ...(d.new.x || {}) } }); continue; }
+          const r = by.get(n);
+          if (!r) continue;
+          for (const f of ["l", "e", "x"]) {
+            Object.assign(r[f], d[f] || {});
+            for (const k of d[f + "-"] || []) delete r[f][k];
+          }
+          if ("d" in d) r.d = d.d;
+          if ("t" in d) r.t = d.t;
+        }
+      }
+      return [...by.values()];
+      };
 
   // ---------- search (search.rs) ----------
   class Search {

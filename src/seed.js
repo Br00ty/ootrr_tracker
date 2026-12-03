@@ -88,6 +88,10 @@ const Seed = (() => {
       // 53 "Adult trade quest checks" (each hand in gave one extra item, the trade items stayed in their chain) was
       // folded into 171 in nightly .30 (open_world/trade_shuffle.rs merge_old); older seeds keep what it said
       if (!s && num === 53) { vals.shuffle_trade_checks = p.take(1)[0] === 1; continue; }
+      // 52, the old Gold Skulltula choice (off / pinned / matched), became 220 (off / all / dungeons) in
+      // 1.0.0-nightly.20261203.40: slice/skulls.rs merge_old reads 0 as off and both shuffled choices as all (a 220 in
+      // the same string wins)
+      if (!s && num === 52) { if (!given.shuffle_skulltulas) { vals.shuffle_skulltulas = Number(p.varint()) === 0 ? "off" : "all"; } continue; }
       if (!s) { warn.push(RETIRED[num] ? `retired:${RETIRED[num]}` : `unknown setting number ${num} ignored`); continue; }
       let v;
       switch (s.kind) {
@@ -123,7 +127,7 @@ const Seed = (() => {
   }
 
   // settings/list.rs RETIRED: settings OOTRR has removed, which older seeds still carry (0.6.2)
-  const RETIRED = { 127: "Zora's Domain ambush", 128: "Bean Seller's sales pitch", 106: "Short item get text", 130: "Special encounters", 55: "Remake chests", 59: "Shop prices", 60: "Shop price max", 61: "Shop price min", 62: "Shop deal items", 63: "Shop deal gear", 92: "Remake only pots" };
+  const RETIRED = { 52: "Gold Skulltulas (old choice)", 153: "More owl rides", 127: "Zora's Domain ambush", 128: "Bean Seller's sales pitch", 106: "Short item get text", 130: "Special encounters", 55: "Remake chests", 59: "Shop prices", 60: "Shop price max", 61: "Shop price min", 62: "Shop deal items", 63: "Shop deal gear", 92: "Remake only pots" };
   // one plain note for the retired settings a seed carries, in place of a line each
   // "Shuffle adult trade items" (171) is on: with the NPC rewards shuffled, and (strings before nightly .30) with
   // the old trade checks (53) on too. A string from .30 on can't say 53, so only an older one turning it off counts.
@@ -159,7 +163,8 @@ const Seed = (() => {
     // Temple's north door, to the Boss Key, starts unlocked; it still takes the Longshot to reach
     if (!olderThan(gen, NIGHTLY36) && (sk === "dungeon" || sk === "vanilla")) out.push(["water_north_door", "open"]);
     // 0.9.0-nightly.20261125.9 slice/bombchus.rs: Bombchus in logic is forced off for everyone (old strings still load)
-    if (v.bombchus_in_logic === true && olderThan(gen, NIGHTLY9)) out.push(["free_bombchu_drops", "true"]);
+    // Bombchus in logic: on before nightly.9, forced off from .9 until 1.0.0-nightly.40, live again since
+    if (v.bombchus_in_logic === true && (olderThan(gen, NIGHTLY9) || !olderThan(gen, NIGHTLY40))) out.push(["free_bombchu_drops", "true"]);
     // support.rs Plan::logic: the gate (open, or opened by Skip Zelda Meeting), then the skip itself
     if (v.open_kakariko === "open" || kakarikoSkip(v)) out.push(["open_kakariko", "open"]);
     if (kakarikoSkip(v)) out.push(["skip_child_zelda", "true"]);
@@ -221,6 +226,22 @@ const Seed = (() => {
     if (v.skip_tower_escape === true) out.push(["skip_tower_escape", "true"]);
     // medal_gate.rs lacs_goal_logic: the Light Arrows Cutscene by Medallions (1 to 6)
     if (v.shuffle_ganon_bosskey === "lacs_medallions") { out.push(["lacs_condition", "medallions"]); out.push(["lacs_medallions", String(Math.max(1, Math.min(6, +(v.lacs_medallions ?? 6))))]); }
+    // 1.0.0-nightly.20261203.40 (new settings, off by default, so older seeds need no gate):
+    // open_world.rs Opts::logic: the Sleeping Waterfall starts open
+    if (v.sleeping_waterfall === "open") out.push(["sleeping_waterfall", "open"]);
+    // support.rs Plan::logic: Bombchu Bowling opened by the Bomb Bag or the Bombchu Bag (bombchu_open.rs)
+    if (v.bombchu_bowling === "bomb_bag" || v.bombchu_bowling === "bombchu_bag") out.push(["bombchu_bowling", v.bombchu_bowling]);
+    // arrow_gimmicks.rs Opts::logic: Blue Fire Arrows (melt red ice, break mud walls) and Sunlight Arrows (sun switches)
+    if (v.blue_fire_arrows === true) out.push(["blue_fire_arrows", "true"]);
+    if (v.sunlight_arrows === true) out.push(["sunlight_arrows", "true"]);
+    // pot_slice/strict.rs: the Temporary Logic Fix, only with pots, crates, beehives, rocks or grass shuffled
+    const drops = ["shuffle_pots", "shuffle_crates", "shuffle_rocks", "shuffle_grass"].some((k) => v[k] && v[k] !== "off") || v.shuffle_beehives === true;
+    if (v.sanity_logic_fix === true && drops) out.push(["sanity_logic_fix", "true"]);
+    // boss_souls.rs: the bosses' souls (dungeon bosses, Ganondorf, or both); the dungeon souls need Navi's return
+    const souls = (v.shuffle_boss_souls === "dungeons" ? 1 : 0) + (v.shuffle_ganon_soul === true ? 2 : 0);
+    if (souls) out.push(["boss_souls", ["off", "dungeons", "ganon", "all"][souls]]);
+    // master_sword.rs: the Master Sword is an item; Ganon needs it
+    if (v.shuffle_master_sword === true) out.push(["shuffle_master_sword", "true"]);
     return out;
   }
   // open_world.rs Gates::read: the old toggle or Door of Time = Open (door_gate.rs legacy moves the toggle there)
@@ -458,6 +479,42 @@ const Seed = (() => {
   // 0.9.0-nightly.20261201.36: the Water Temple north door starts unlocked with keys kept in the temple, and own-dungeon
   // keys no longer make the Water key layout strict
   const NIGHTLY36 = "0.9.0-nightly.20261201.36";
+  // 1.0.0-nightly.20261203.40: Kokiri Forest's freestanding rupees renamed (some names now mean another rupee), the
+  // two Kakariko house/gate guard Skulltulas' names swapped to their real spots, and the gossip stone hints come from
+  // OOTRR's new hint mix (hints/mix.rs: Way of the Hero, Foolish, jokes, spread across the stones), which the tracker
+  // doesn't work out itself: a seed from .40 on gets its hints from the game's text (the Longshot mod) only
+  const NIGHTLY40 = "1.0.0-nightly.20261203.40";
+  // matched by save key: old name → new name, for seeds older than .40 (a swap and reused names, so not by presence)
+  const RENAMES40 = {
+    "Kak GS House Under Construction": "Kak GS Near Gate Guard",
+    "Kak GS Near Gate Guard": "Kak GS House Under Construction",
+    "KF Adult Ledge Near Deku Tree Path Green Rupee 1": "KF Bean Platform Green Rupee 6",
+    "KF Adult Ledge Near Deku Tree Path Green Rupee 2": "KF Bean Platform Green Rupee 1",
+    "KF Adult Ledge Near Deku Tree Path Green Rupee 3": "KF Bean Platform Green Rupee 4",
+    "KF Adult Ledge Near Deku Tree Path Green Rupee 4": "KF Bean Platform Green Rupee 3",
+    "KF Adult Ledge Near Deku Tree Path Green Rupee 5": "KF Bean Platform Green Rupee 5",
+    "KF Adult Ledge Near Deku Tree Path Green Rupee 6": "KF Bean Platform Green Rupee 7",
+    "KF Adult Ledge Near Deku Tree Path Green Rupee 7": "KF Bean Platform Green Rupee 8",
+    "KF Adult Ledge Near Deku Tree Path Green Rupee 8": "KF Bean Platform Green Rupee 2",
+    "KF Adult Ledge Near Deku Tree Path Purple Rupee": "KF Bean Platform Purple Rupee",
+    "KF Boulder Maze Blue Rupee": "KF Boulder Maze Blue Rupee 1",
+    "KF Child Near Fado Blue Rupee": "KF Fado's Lookout Freestanding Blue Rupee",
+    "KF Child Stream Blue Rupee 1": "KF Underwater Deku Tree Access Blue Rupee",
+    "KF Child Stream Blue Rupee 2": "KF Underwater Near Mido's Blue Rupee",
+    "KF Child Stream Blue Rupee 3": "KF Water Platform Near Mido's Freestanding Blue Rupee",
+    "KF Child Stream Green Rupee": "KF Water Platform Near Mido's Freestanding Green Rupee",
+    "KF Child Shop Blue Rupee": "KF Shop Freestanding Blue Rupee",
+    "KF Child Boulder Maze Blue Rupee": "KF Boulder Maze Blue Rupee 2",
+  };
+  // the old "KF Bean Platform Green Rupee 1-6" and "Red Rupee" had no save key and no partner in .40: their
+  // placements are dropped rather than put on the rupees that took their names
+  const GONE40 = ["KF Bean Platform Green Rupee 1", "KF Bean Platform Green Rupee 2", "KF Bean Platform Green Rupee 3", "KF Bean Platform Green Rupee 4", "KF Bean Platform Green Rupee 5", "KF Bean Platform Green Rupee 6", "KF Bean Platform Red Rupee"];
+  function upgrade40(pl, gen) {
+    if (!pl || !olderThan(gen, NIGHTLY40)) return pl;
+    const out = {};
+    for (const [n, it] of Object.entries(pl)) if (!GONE40.includes(n)) out[RENAMES40[n] || n] = it;
+    return out;
+  }
   const RENAMES33 = {
     "Hideout 1 Torch Jail Adult Remake Pot 3": "GF Hideout Hole Entrance Adult Remake Pot 1",
     "Hideout 2 Torches Jail Adult Remake Pot 1": "Hideout Kitchen Adult Remake Pot 1",
@@ -488,8 +545,12 @@ const Seed = (() => {
   }
   // the names the seed's generator used, for the hints: a 0.8.2-data seed's stones were written from its own names
   function generatorNames(pl, gen) {
-    if (!pl || !olderThan(gen, NIGHTLY33)) return pl;
-    const out = { ...pl };
+    if (!pl || !olderThan(gen, NIGHTLY40)) return pl;
+    const out = {};
+    // before .40: the names that seed's generator used (RENAMES40 back; GONE40 placements were dropped on load)
+    const back = Object.fromEntries(Object.entries(RENAMES40).map(([o, n]) => [n, o]));
+    for (const [n, it] of Object.entries(pl)) out[back[n] || n] = it;
+    if (!olderThan(gen, NIGHTLY33)) return out;
     // before .33: the Hideout pots' old names (and the hint areas that went with them)
     for (const [o, nw] of Object.entries(RENAMES33)) if (nw in out && !(o in out)) { out[o] = out[nw]; delete out[nw]; }
     if (HIDEOUT33.some(([, nw]) => nw in out)) {
@@ -538,12 +599,12 @@ const Seed = (() => {
     if (typeof j.settings !== "string" || !j.placements || typeof j.placements !== "object") throw new Error("the seed file has no settings or placements");
     if (tooNew(j.generator)) throw new Error(tooNewText(j.generator));
     const legacy = isLegacy(j.generator);
-    j.placements = upgradePlacements(j.placements, data);
-    if (j.ap && j.ap.ids) j.ap = { ...j.ap, ids: upgradePlacements(j.ap.ids, data) };
+    j.placements = upgrade40(upgradePlacements(j.placements, data), String(j.generator || ""));
+    if (j.ap && j.ap.ids) j.ap = { ...j.ap, ids: upgrade40(upgradePlacements(j.ap.ids, data), String(j.generator || "")) };
     const { vals, warn } = decodeSettings(j.settings, data.schema, legacy, j.generator);
     const sw = withPlacedPatches(logicSwitches(vals, legacy, j.generator), j.placements, data);
     return {
-      seed: String(j.seed || ""), generator: String(j.generator || ""), settingsString: j.settings, game: String(j.game || ""), ap: j.ap || null,
+      seed: String(j.seed || ""), generator: String(j.generator || ""), v40: true, settingsString: j.settings, game: String(j.game || ""), ap: j.ap || null,
       placements: j.placements, shops: j.shops || {}, entrances: j.entrances || {},
       hints: hintsOf(String(j.seed || ""), generatorNames(j.placements, String(j.generator || "")), vals, data, String(j.generator || "")),
       vals, warn: retiredNote(warn, String(j.generator || "")), switches: sw, start: withSkipped(startItems(vals, data.start_items), vals, j.placements), skipped: kakarikoSkip(vals) ? KAKARIKO_LOCATIONS.filter((l) => l in j.placements) : [],
@@ -781,6 +842,11 @@ const Seed = (() => {
     if (!sd || !sd.vals || !sd.placements) return sd;
     sd = { ...sd, placements: upgradePlacements(sd.placements, data) };
     if (sd.ap && sd.ap.ids) sd = { ...sd, ap: { ...sd.ap, ids: upgradePlacements(sd.ap.ids, data) } };
+    // a seed stored before .40's renames were applied (v40 marks a seed already moved, so it happens once)
+    if (!sd.v40) {
+      sd = { ...sd, placements: upgrade40(sd.placements, sd.generator), v40: true };
+      if (sd.ap && sd.ap.ids) sd = { ...sd, ap: { ...sd.ap, ids: upgrade40(sd.ap.ids, sd.generator) } };
+    }
     // read the settings string again with this version's schema (a stored seed keeps the values its
     // tracker version read, which can use choices OOTRR has since renamed)
     const legacy = isLegacy(sd.generator);
@@ -879,9 +945,11 @@ const Seed = (() => {
   const byteOrder = (a, b) => { const x = new TextEncoder().encode(a), y = new TextEncoder().encode(b); for (let i = 0; i < Math.min(x.length, y.length); i++) if (x[i] !== y[i]) return x[i] - y[i]; return x.length - y.length; };
   // the items a hint could name before 0.8.3-nightly.20261123.5 made the two shields advancement items
   const PRE5_UNHINTED = ["Deku Shield", "Hylian Shield"];
+  // a seed from .40 on: OOTRR's hint mix (see NIGHTLY40), read from the game's text instead
+  function hintsFromModOnly(gen, vals) { return !olderThan(gen, NIGHTLY40) && !(vals && vals.gossip_hints === false); }
   function hintsOf(seedId, placements, vals, data, gen) {
     const H = data.hints;
-    if (!H || !placements || (vals && vals.gossip_hints === false)) return [];
+    if (!H || !placements || (vals && vals.gossip_hints === false) || !olderThan(gen, NIGHTLY40)) return [];
     const can = new Set(H.items), seen = new Set(), all = [];
     if (olderThan(gen, NIGHTLY5)) for (const i of PRE5_UNHINTED) can.delete(i);
     for (const loc of Object.keys(placements).sort(byteOrder)) {
@@ -915,6 +983,6 @@ const Seed = (() => {
     }
     return out.length ? out : null;
   }
-  return { followsStable, stableVersion, tooNew, tooNewText, enabled, poolOf, hintsFromGame, tradeShuffle, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, applyEntrances, withFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9, RENAMES33 };
+  return { hintsFromModOnly, RENAMES40, NIGHTLY40, followsStable, stableVersion, tooNew, tooNewText, enabled, poolOf, hintsFromGame, tradeShuffle, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, applyEntrances, withFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9, RENAMES33 };
 })();
 if (typeof module !== "undefined") module.exports = Seed;
