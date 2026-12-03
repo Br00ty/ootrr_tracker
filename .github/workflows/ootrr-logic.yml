@@ -58,12 +58,20 @@ jobs:
           echo "go=$go" >> "$GITHUB_OUTPUT"
       - uses: dtolnay/rust-toolchain@stable
         if: steps.d.outputs.go == 'yes'
-      - uses: Swatinem/rust-cache@v2
+      - name: Keep OOTRR's build between runs
         if: steps.d.outputs.go == 'yes'
+        uses: actions/cache@v4
         with:
-          workspaces: work/ootrr -> target
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ootrr-target
+          key: ootrr-${{ steps.d.outputs.version }}
+          restore-keys: ootrr-
       - name: Look for a new OOTRR build and update the logic
         if: steps.d.outputs.go == 'yes'
+        env:
+          CARGO_TARGET_DIR: ${{ github.workspace }}/ootrr-target
         run: bash t/tools/logic_auto.sh t work
       - name: Result
         if: steps.d.outputs.go == 'yes'
