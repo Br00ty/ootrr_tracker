@@ -344,7 +344,7 @@ out = {'generator': L['generator'], 'regions': base, 'patches': patches, 'helper
        'map_index': MAP_INDEX, 'npc_flags': NPC_FLAGS, 'start_flags': START_FLAGS,
        'setting_menu': json.loads(json.dumps([{**pg, 'sections': [{**sc, 'items': [it for it in sc.get('items') or [{'id': i} for i in sc['ids']] if not it.get('stub')]}
                                                                  for sc in pg['sections']]} for pg in SCH['menu']]).replace('Gerudo Training Ground', 'Gerudo Proving Ground'))}
-json.dump(out, open('data/data.json', 'w'), separators=(',', ':'))
+json.dump(out, open('data/data.json', 'w'), indent=2)
 print('detect', len(det), 'maps', len(maps), file=sys.stderr)
 # the gossip stone hints (tools/hint_data.py): what each stone says comes from the seed, with these tables
 import subprocess
