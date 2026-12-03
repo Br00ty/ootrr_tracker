@@ -34,4 +34,5 @@ for (const f of ['default','keysanity','wild','dungeons','dungeons_plain','rewar
     console.log(f.padEnd(10),kn.padEnd(6),'tracker',String(js.length).padStart(3),'ootrr',String(rs.length).padStart(3),'only tracker',onlyJs.slice(0,4),'only ootrr',onlyRs.slice(0,4));
   }
 }
-console.log(bad?`${bad} mismatches`:'all match');
+console.log(bad?`${bad} mismatches`:"all match");
+process.exitCode = bad ? 1 : 0;
