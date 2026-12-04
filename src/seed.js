@@ -908,15 +908,10 @@ const Seed = (() => {
     // Ocarinas only while NPC rewards are (pairs again: each delta was measured with the other setting at its default)
     if (!["all", "overworld"].includes(v.shuffle_chests)) set.delete("KF Kokiri Sword Chest");
     if (v.shuffle_rewards !== "supported") for (const n of ["LW Gift from Saria", "HF Ocarina of Time Item"]) set.delete(n);
-    // junk_spots.rs: in "matched" skulltula shuffle the unsure skulltulas take only junk, so they join only when
-    // enough other shuffled locations hold junk a skulltula can drop (the measured "matched" delta has them out)
-    if (P.unsure_skulls && v.shuffle_skulltulas === "matched") {
-      const spots = P.unsure_skulls.filter((n) => data.checks[n]), junk = new Set(P.junk_locs);
-      for (const n of spots) set.delete(n);
-      let have = 0;
-      for (const n of set) if (junk.has(n)) have++;
-      if (have >= (P.junk_slack || 2) * spots.length) for (const n of spots) set.add(n);
-    }
+    // (The old junk_spots.rs guard, which kept the 16 skulltulas with guessed names out of a "matched" shuffle unless
+    // enough junk spots were shuffled, is gone: OOTRR dropped it on 2026-11-22 (7ef19a7, before 0.9.0), and with
+    // pools.junk_locs empty the tracker's copy of it hid those 16 in every matched seed. The measured "matched"
+    // delta already has all 100.)
     return set;
   }
 
