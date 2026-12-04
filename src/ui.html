@@ -395,7 +395,7 @@ const INV = [
 ];
 const ARROWS = [["Fire Arrows","Fire Arrows",1,"arrow"],["Ice Arrows","Ice Arrows",1,"arrow"],["Light Arrows","Light Arrows",1,"arrow"]];
 const GEAR = [
-  ["Kokiri Sword","Kokiri Sword",1],["Biggoron Sword","Biggoron Sword",1],["Progressive Shield","Shield",3],["Goron Tunic","Goron Tunic",1],["Zora Tunic","Zora Tunic",1],["Iron Boots","Iron Boots",1],
+  ["Kokiri Sword","Kokiri Sword",1],["Master Sword","Master Sword",1],["Biggoron Sword","Biggoron Sword",1],["Progressive Shield","Shield",3],["Goron Tunic","Goron Tunic",1],["Zora Tunic","Zora Tunic",1],["Iron Boots","Iron Boots",1],
   ["Hover Boots","Hover Boots",1],["Progressive Strength Upgrade","Strength",3],["Progressive Scale","Scale",2],["Progressive Wallet","Wallet",2],["Gerudo Membership Card","Gerudo Card",1],["Stone of Agony","Echo Gem",1],
 ];
 const CHILD_TRADE = [
@@ -912,7 +912,7 @@ const ICON = {
   "Dins Fire": "Item_DinFire", "Farores Wind": "Item_FaroreWind", "Nayrus Love": "Item_NayruLove",
   "Bombchus": "Item_Bombchu", "Magic Bean": "Item_MagicBean", "Bottle": "Item_Bottle",
   "Fire Arrows": "Item_Arrow_Fire_PouchIcon", "Ice Arrows": "Item_Arrow_Ice_PouchIcon", "Light Arrows": "Item_Arrow_Light_PouchIcon",
-  "Kokiri Sword": "Weapon_Sword_Kokiri", "Biggoron Sword": "Weapon_Sword_Biggoron", "Progressive Shield": ["Weapon_Shield_Deku", "Weapon_Shield_Hylian", "Weapon_Shield_Mirror"],
+  "Kokiri Sword": "Weapon_Sword_Kokiri", "Master Sword": "Weapon_Sword_Master", "Biggoron Sword": "Weapon_Sword_Biggoron", "Progressive Shield": ["Weapon_Shield_Deku", "Weapon_Shield_Hylian", "Weapon_Shield_Mirror"],
   "Goron Tunic": "Armor_Adult_Goron", "Zora Tunic": "Armor_Adult_Zora", "Iron Boots": "Armor_Adult_HeavyBoot", "Hover Boots": "Armor_Adult_HoverBoot",
   "Progressive Strength Upgrade": ["Armor_Child_Gauntlet_Goron", "Armor_Adult_Gauntlet_Silver", "Armor_Adult_Gauntlet_Gold"],
   "Progressive Scale": ["Item_Scale_Silver", "Item_Scale_Gold"], "Progressive Wallet": ["Item_Wallet_Medium", "Item_Wallet_Large"],
@@ -1012,6 +1012,8 @@ const SHARED_ICONS = {
   Obj_Heart_Piece: ["CollectHeartBase_00"],
   // the arrow the game's own map draws for Link (MapIconPlayer_00/01/02: black, red, gold; the tracker uses the red one)
   Map_Player: ["MapIconPlayer_01"],
+  // the boss skull the game's map draws (the game has no picture of each boss): the boss soul buttons
+  Map_Boss: ["MapIconBoss_01"],
   Item_Melody_ZeldaLullaby: ["OcarinaMelodyIcon_00"], Item_Melody_EponaSong: ["OcarinaMelodyIcon_01"], Item_Melody_SariaSong: ["OcarinaMelodyIcon_02"],
   Item_Melody_SunSong: ["OcarinaMelodyIcon_03"], Item_Melody_TimeSong: ["OcarinaMelodyIcon_04"], Item_Melody_StormSong: ["OcarinaMelodyIcon_05"],
   Item_Melody_ForestMinuet: ["OcarinaMelodyIcon_07", [112, 214, 110]], Item_Melody_FireBolero: ["OcarinaMelodyIcon_08", [240, 104, 84]],
