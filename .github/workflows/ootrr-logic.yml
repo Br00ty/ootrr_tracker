@@ -8,7 +8,7 @@ name: OOTRR logic
 
 on:
   schedule:
-    - cron: "23 * * * *"
+    - cron: "17 * * * *"
   workflow_dispatch:
     inputs:
       pretend:
