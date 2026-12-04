@@ -272,7 +272,7 @@ if POOLS:
     # nightly (0.8.3): shops/rules.rs room() keeps every deal slot of the level, so the room is unlimited
     # (no deal_room.json: delete it when the OOTRR in use has no deal room)
     else: POOLS['deals'] |= {'base': 9999, 'delta': {}}
-schema = [{k: s[k] for k in ('num', 'id', 'kind', 'default', 'wire', 'deps', 'min', 'max', 'step', 'times', 'max_by', 'disabled', 'legacy', 'label', 'group', 'tag') if k in s} | ({'choices': [c['id'] for c in s['choices']]} if 'choices' in s else {}) for s in SCH['settings']]
+schema = [{k: s[k] for k in ('num', 'id', 'kind', 'default', 'wire', 'deps', 'min', 'max', 'step', 'times', 'max_by', 'disabled', 'legacy', 'ticked', 'label', 'group', 'tag') if k in s} | ({'choices': [c['id'] for c in s['choices']]} if 'choices' in s else {}) for s in SCH['settings']]
 items = [[n, a] for n, a in L['items']]
 # Map pins: OOTRR's map index, cut down to what the Map Tracker uses ({pins: hash -> [[map, u, v, floor, tray,
 # x, z]], caps: map -> [x, z, size], floors: map -> {min, ys}}), so players don't need OOTRR's folder for them.
@@ -348,6 +348,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import jsonfmt  
 # the dungeon door roll's tables (tools/ootrr-export/entr_export.rs): the tracker rolls an Archipelago game's doors
 if os.path.exists('tools/out/entr_roll.json'):
     out['entr_roll'] = json.load(open('tools/out/entr_roll.json'))
+# hint_data.py keeps the older seeds' hint item list and location names from the hints already there, so carry them
+# over (2026-12-04: rebuilding without them lost the pre-1.0.0-nightly.40 Kokiri Forest rupee names)
+try: out['hints'] = json.load(open(os.path.join(os.path.dirname(__file__), '..', 'data', 'data.json'))).get('hints') or {}
+except (OSError, ValueError): pass
 jsonfmt.dump(out, 'data/data.json')
 print('detect', len(det), 'maps', len(maps), file=sys.stderr)
 # the gossip stone hints (tools/hint_data.py): what each stone says comes from the seed, with these tables

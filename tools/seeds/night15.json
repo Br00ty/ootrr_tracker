@@ -1,0 +1,12 @@
+{
+ "id": "night15",
+ "name": "nightly test 15",
+ "tip": "test (1.0.0-nightly.43: Triforce Hunt alone, 10 of 15 pieces end the game; Key Item Locations without pots and grass)",
+ "order": 99,
+ "settings": {
+  "triforce_hunt": true,
+  "triforce_count_per_world": 15,
+  "triforce_goal_per_world": 10,
+  "progression_places": ["chests", "shops", "hearts", "boss_hearts", "givers", "fairies", "songs", "rewards", "skulltulas", "cows", "scrubs", "merchants", "loose", "crates", "rocks", "hives"]
+ }
+}

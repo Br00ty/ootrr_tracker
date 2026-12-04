@@ -466,6 +466,16 @@ const COUNTERS = [["Gold Skulltula Token","Skulltula tokens",100],["Piece of Hea
 // the Big Poe target for the Market 5 Big Poes check: the logic's big_poe_count (5 in the remake), 1 with big_poe_one
 function bigPoes() { const v = S.seed ? S.seed.vals : manualVals(); return v && v.big_poe_one === true ? 1 : Math.max(1, +DATA.settings.big_poe_count || 5); }
 const maxOf = (m) => (typeof m === "function" ? m() : m);
+// Triforce Hunt (1.0.0-nightly.20261204.43, triforce.rs): the pieces placed (1 to 100) count up like the hearts, from
+// the done checks that hold one or by hand; shown only while the seed (or the manual settings) hunts
+const TRIFORCE = ["Triforce Piece", "Triforce Pieces", () => (triforceHunt() || { count: 100 }).count];
+function triforceHunt() {
+  const v = S.seed ? S.seed.vals : manualVals();
+  if (!v || v.triforce_hunt !== true) return null;
+  const count = Math.max(1, Math.min(100, Math.round(+(v.triforce_count_per_world ?? 30)) || 30));
+  return { count, goal: Math.max(1, Math.min(count, Math.round(+(v.triforce_goal_per_world ?? 20)) || 20)) };
+}
+const shownCounters = () => (triforceHunt() ? [...COUNTERS, TRIFORCE] : COUNTERS);
 // dungeon, small key item, max keys, boss key item (keys the remake has: 0.8.2 slice/logic.rs REAL_KEYS gives
 // Water 4, Bottom of the Well 2, Ganon's Castle 1; Shadow has 5 doors in a line)
 const DUNGEONS = [
@@ -668,6 +678,7 @@ function itemsFound(n) {
     ITEMS_FOUND = {};
     const most = {};
     for (const t of [...INV, ...ARROWS, ...GEAR, ...SOULS, MASTER_SWORD, ...SONGS, ...REWARDS, ...CHILD_TRADE, ...ADULT_TRADE]) most[t[0]] = typeof t[2] === "number" ? t[2] : 1;
+    most[TRIFORCE[0]] = 100;
     for (const [c, it] of Object.entries(S.seed.placements || {})) {
       if (!DATA.checks[c] || !isDone(c)) continue;
       const t = tileOf(it);
@@ -863,7 +874,7 @@ function compute() {
     for (const b of ["A", "C up", "C down", "C left", "C right"]) { const i = w.items.find(`Ocarina ${b} Button`); if (i !== undefined) counts.push([i, 1]); }
     // Treasure Chest Game keys aren't given: they're in their vanilla rooms (the seller and each room's top chest),
     // which the logic collects as it reaches them, so the reward needs Lens of Truth like in OOTRR.
-    const names = new Set([...Object.keys(S.items), ...Object.keys(S.auto.items), ...Object.keys(startTable()), ...SHIELDS]);
+    const names = new Set([...Object.keys(S.items), ...Object.keys(S.auto.items), ...Object.keys(startTable()), ...SHIELDS, ...(triforceHunt() ? [TRIFORCE[0]] : [])]);
     for (const n of names) { const i = w.items.find(n), c = have(n); if (i !== undefined && c > 0) counts.push([i, n === "Pocket Egg" ? 1 : c]); }
     // 1.0.0-nightly.40's logic finds Bombchus with the Bombchu Bag item (found_bombchus): the Bombchus tile gives it
     if (have("Bombchus") > 0) { const i = w.items.find("Bombchu Bag"); if (i !== undefined && !counts.some(([j]) => j === i)) counts.push([i, 1]); }
@@ -1369,7 +1380,7 @@ function renderBroadcast() {
   if (!BW) return;
   if (BW.closed) { BW = null; return; }
   const d = BW.document, row = (cls, kids) => h("div", { class: `row ${cls}` }, kids), sep = () => h("div", { class: "sep" });
-  const counters = COUNTERS.map(([n, l, m]) => { const max = n === "Piece of Heart" ? 36 : maxOf(m), v = shownCount(n); return castTile(n, l.replace(" turned in", ""), max, { on: v > 0, count: v, title: l }); });
+  const counters = shownCounters().map(([n, l, m]) => { const max = n === "Piece of Heart" ? 36 : maxOf(m), v = shownCount(n); return castTile(n, l.replace(" turned in", ""), max, { on: v > 0, count: v, title: l }); });
   // one tile per dungeon with its small keys as the number, and under it the dungeon's boss key (if it has one)
   const keys = DUNGEONS.map(([dn, sk, m, bk]) => { const v = have(sk);
     return castTile(sk, `${CAST_SHORT[dn]} keys`, m, { pic: PICS.Item_Dungeon_SmallKey || null, on: v > 0, count: v, label: CAST_SHORT[dn] || dn, title: `${dn} small keys` }); });
@@ -2670,7 +2681,7 @@ function renderItems() {
   const g = "grid";
   const more = [
     h("h2", {}, "Counters"),
-    h("table", { class: "dtab" }, COUNTERS.map(([n, l, m]) => h("tr", {}, h("td", {}, picOf(n, 1) ? h("img", { class: "ico", src: picOf(n, 1), alt: "" }) : null, l), h("td", { style: "text-align:right" }, counter(n, n === "Piece of Heart" ? 36 : maxOf(m)))))),
+    h("table", { class: "dtab" }, shownCounters().map(([n, l, m]) => h("tr", { title: n === TRIFORCE[0] ? `${triforceHunt().goal} needed of ${triforceHunt().count}` : undefined }, h("td", {}, picOf(n, 1) ? h("img", { class: "ico", src: picOf(n, 1), alt: "" }) : null, l), h("td", { style: "text-align:right" }, counter(n, n === "Piece of Heart" ? 36 : maxOf(m)))))),
     h("h2", {}, "Dungeon keys"),
     h("table", { class: "dtab" }, [...soulOnlyRows(), ...DUNGEONS.map(([d, sk, m, bk]) => h("tr", { title: hintTip(sk).trim() || undefined, class: hintTip(sk) ? "hinted" : "" },
       h("td", { title: d }, d), h("td", {}, PICS.Item_Dungeon_SmallKey ? h("img", { class: "ico", src: PICS.Item_Dungeon_SmallKey, alt: "small keys", title: "Small keys" }) : null, counter(sk, m)),
@@ -3609,6 +3620,7 @@ const canWatch = typeof window.showDirectoryPicker === "function";
 const MAX = {};
 for (const L of [INV, ARROWS, GEAR, CHILD_TRADE, ADULT_TRADE, SONGS, REWARDS]) for (const [n, , m] of L) MAX[n] = m;
 for (const [n, , m] of COUNTERS) if (typeof m !== "function") MAX[n] = m;
+MAX[TRIFORCE[0]] = 100;
 for (const [, sk, m, bk] of DUNGEONS) { MAX[sk] = m; if (bk) MAX[bk] = 1; }
 for (const [, , it] of SILVER) MAX[it] = 5;
 for (const n of SHIELDS) MAX[n] = 1;  // each shield is a tier of the Shield (have() reads it from the tier)

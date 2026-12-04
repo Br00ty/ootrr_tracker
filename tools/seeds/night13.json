@@ -1,0 +1,14 @@
+{
+ "id": "night13",
+ "name": "nightly test 13",
+ "tip": "test (1.0.0-nightly.43: Triforce Hunt 30/20, the bridge on 12 pieces, beat Ganon too: the last piece gives the key)",
+ "order": 99,
+ "settings": {
+  "triforce_hunt": true,
+  "triforce_count_per_world": 30,
+  "triforce_goal_per_world": 20,
+  "triforce_hunt_ganon": true,
+  "bridge": "triforce",
+  "bridge_triforce": 12
+ }
+}

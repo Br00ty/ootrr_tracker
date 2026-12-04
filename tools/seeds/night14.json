@@ -1,0 +1,15 @@
+{
+ "id": "night14",
+ "name": "nightly test 14",
+ "tip": "test (1.0.0-nightly.43: Triforce Hunt 25/25, the Light Arrows Cutscene on 10 pieces gives Ganon's key, Ice Traps on)",
+ "order": 99,
+ "settings": {
+  "triforce_hunt": true,
+  "triforce_count_per_world": 25,
+  "triforce_goal_per_world": 25,
+  "triforce_hunt_ganon": true,
+  "shuffle_ganon_bosskey": "lacs_triforce",
+  "lacs_triforce": 10,
+  "shuffle_ice_traps": true
+ }
+}

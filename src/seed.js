@@ -98,7 +98,10 @@ const Seed = (() => {
         case "toggle": v = p.take(1)[0] === 1; break;
         case "choice": { const i = Number(p.varint()); v = (legacy && OLD_CHOICES[s.id] || (pre5 && PRE5_CHOICES[s.id] && PRE5_CHOICES[s.id](s.choices)) || s.choices)[i]; if (v === undefined) { warn.push(`${s.id}: unknown choice ${i}`); continue; } break; }
         case "number": v = unzig(p.varint()); break;
-        case "multi": { const c = Number(p.varint()); v = []; for (let i = 0; i < c; i++) { const x = s.choices[Number(p.varint())]; if (x !== undefined) v.push(x); } break; }
+        case "multi": { const c = Number(p.varint()); v = []; for (let i = 0; i < c; i++) { const x = s.choices[Number(p.varint())]; if (x !== undefined) v.push(x); }
+          // a "ticked" multi (1.0.0-nightly.44, string.rs) stores the boxes left unticked
+          if (s.ticked) { const off = new Set(v); v = s.choices.filter((x) => !off.has(x)); }
+          break; }
         case "list": { const c = Number(p.varint()); v = []; for (let i = 0; i < c; i++) { const l = Number(p.varint()); v.push(new TextDecoder().decode(p.take(l))); } break; }
         default: warn.push(`${s.id}: unknown kind ${s.kind}`); continue;
       }
@@ -242,7 +245,37 @@ const Seed = (() => {
     if (souls) out.push(["boss_souls", ["off", "dungeons", "ganon", "all"][souls]]);
     // master_sword.rs: the Master Sword is an item; Ganon needs it
     if (v.shuffle_master_sword === true) out.push(["shuffle_master_sword", "true"]);
+    // 1.0.0-nightly.20261204.43 (new settings, off by default): Triforce Hunt (triforce.rs Hunt::logic), the bridge
+    // and the Light Arrows Cutscene on Triforce Pieces (rainbow_bridge.rs / medal_gate.rs, which need the hunt on)
+    const hunt = triforceHunt(v);
+    if (hunt) {
+      if (v.bridge === "triforce") { out.push(["bridge", "triforce"]); out.push(["bridge_triforce", String(clampN(v.bridge_triforce, 20, 1, 100))]); }
+      if (v.shuffle_ganon_bosskey === "lacs_triforce") { out.push(["lacs_condition", "triforce"]); out.push(["lacs_triforce", String(clampN(v.lacs_triforce, 20, 1, 100))]); }
+      out.push(["triforce_hunt", "true"]); out.push(["triforce_goal_per_world", String(hunt.goal)]);
+      if (hunt.ganon) out.push(["triforce_hunt_ganon", "true"]);
+      if (hunt.key) out.push(["shuffle_ganon_bosskey", "triforce"]);
+    }
+    // No Logic (slice/no_logic.rs) turns every rule True in OOTRR's own world (its LOGIC_KEY). The tracker keeps the
+    // real logic for these seeds, as OOTRR's real_world does for their playthrough: "in logic" still means what the
+    // normal logic would let you reach, which is what a player wants to see (all green would say nothing)
     return out;
+  }
+  const clampN = (x, d, lo, hi) => { const n = Math.round(+(x ?? d)); return Math.max(lo, Math.min(hi, Number.isFinite(n) ? n : d)); };
+  // triforce.rs read / settle: the hunt (count, goal), "Also requires beating Ganon", and whether the last needed
+  // piece gives Ganon's Boss Key (with the hunt for Ganon and the key on its default, own dungeon)
+  function triforceHunt(v) {
+    if (!v || v.triforce_hunt !== true) return null;
+    const count = clampN(v.triforce_count_per_world, 30, 1, 100), goal = Math.min(count, clampN(v.triforce_goal_per_world, 20, 1, 100));
+    const ganon = v.triforce_hunt_ganon === true;
+    return { count, goal, ganon, key: ganon && (v.shuffle_ganon_bosskey ?? "dungeon") === "dungeon" };
+  }
+  // the logic's goal (spec.goal, triforce.rs goal_rule): the Triforce, or with a hunt the needed pieces (and the
+  // Triforce too when Ganon must be beaten). cnt(id) gives how many of an item the search holds
+  function goalOf(w, v) {
+    const tri = w.items.find("Triforce"), piece = w.items.find("Triforce Piece"), h = triforceHunt(v);
+    const has = (cnt, i) => i !== undefined && cnt(i) > 0;
+    if (!h || piece === undefined) return (cnt) => has(cnt, tri);
+    return (cnt) => cnt(piece) >= h.goal && (!h.ganon || has(cnt, tri));
   }
   // open_world.rs Gates::read: the old toggle or Door of Time = Open (door_gate.rs legacy moves the toggle there)
   function doorOpen(v) { return v.open_door_of_time === true || v.door_of_time_condition === "open"; }
@@ -496,6 +529,7 @@ const Seed = (() => {
   // OOTRR's new hint mix (hints/mix.rs: Way of the Hero, Foolish, jokes, spread across the stones), which the tracker
   // doesn't work out itself: a seed from .40 on gets its hints from the game's text (the Longshot mod) only
   const NIGHTLY40 = "1.0.0-nightly.20261203.40";
+  const NIGHTLY43 = "1.0.0-nightly.20261204.43";
   // matched by save key: old name → new name, for seeds older than .40 (a swap and reused names, so not by presence)
   const RENAMES40 = {
     "Kak GS House Under Construction": "Kak GS Near Gate Guard",
@@ -765,6 +799,10 @@ const Seed = (() => {
     // are hinted in "Ami's world". Labels here are per spot (OOTRR's "AP: <key>" are one per item too).
     const plain = (t) => { let x = String(t).replace(/[{}\\|]|[\u0000-\u001f\u007f]/g, " ").split(/\s+/).filter(Boolean).join(" "); return [...x].length <= 40 ? x : [...x].slice(0, 37).join("") + "..."; };
     const shownAs = {}, placed = { ...sd.placements };
+    // 1.0.0-nightly.20261204.43 (frost.rs plain, mix.rs junk): an Ice Trap's spot holds a Rupee (1) for the hints, and
+    // no junk hint names it. Before, the hints saw the item the trap looked like (the stones read from the mod show it)
+    const cold = new Set();
+    if (!olderThan(sd.generator, NIGHTLY43)) for (const [loc, it] of Object.entries(placed)) if (it === "Ice Trap") { placed[loc] = "Rupee (1)"; cold.add(loc); }
     const apHint = sd.ap && sd.ap.hint;
     if (apHint) for (const [loc, f] of Object.entries(apHint.foreign)) {
       const label = f.label;
@@ -807,6 +845,7 @@ const Seed = (() => {
     // mix.rs junk
     const junk = [], seenJ = new Set();
     for (const loc of locs) {
+      if (cold.has(loc)) continue;
       const item = placed[loc], k = kindOf(item);
       if (!k || k[1] || !M.junk_kinds.includes(k[0]) || M.not_junk.includes(item) || item.startsWith("Buy ")) continue;
       const place = areaOf(loc); if (place === null) continue;
@@ -896,19 +935,23 @@ const Seed = (() => {
     for (const k of real) { const v = vanilla[w.locs[k].name]; if (v !== undefined) { const i = id(v); if (i !== undefined) place[k] = i; } }
     for (const [loc, item] of Object.entries(sd.placements)) { const k = w.lix.get(loc), i = id(item); if (k !== undefined && i !== undefined && w.locs[k].event === null) place[k] = i; }
     const start = Object.entries(sd.start || {}).map(([nm, c]) => [id(nm), c]).filter((p) => p[0] !== undefined);
-    const wins = (pl) => { const s = new E.Search(w, start).run(pl); return tri !== undefined && s.cnt[tri] > 0; };
+    // the goal (Search::won): the Triforce, or with Triforce Hunt the needed pieces (1.0.0-nightly.20261204.43)
+    const goal = goalOf(w, sd.vals);
+    const wins = (pl) => { const s = new E.Search(w, start).run(pl); return goal((i) => s.cnt[i] || 0); };
     // spheres_of: events count at once, a location's item from the next sphere on
     const none0 = new Array(w.locs.length).fill(null), got = new Uint8Array(w.locs.length), spheres = [];
     const have = start.slice();
     let won = false;
     for (;;) {
       const s = new E.Search(w, have).run(none0);
-      if (tri !== undefined && s.cnt[tri] > 0) { won = true; break; }
+      if (goal((i) => s.cnt[i] || 0)) { won = true; break; }
       const found = real.filter((k) => !got[k] && s.locAccess(k));
       if (!found.length) break;
-      for (const k of found) { got[k] = 1; if (place[k] !== null) have.push([place[k], 1]); }
+      const added = new Map();
+      for (const k of found) { got[k] = 1; if (place[k] !== null) { have.push([place[k], 1]); added.set(place[k], (added.get(place[k]) || 0) + 1); } }
       spheres.push(found);
-      if (have.some(([i]) => i === tri)) { won = true; break; }
+      // spheres_of: s.won() right after the sphere's items are added to what the search held
+      if (goal((i) => (s.cnt[i] || 0) + (added.get(i) || 0))) { won = true; break; }
     }
     if (!won) return none;
     const keep = place.slice(), required = new Set();

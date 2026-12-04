@@ -11,6 +11,8 @@ fn main() {
             if let Json::Arr(list) = v {
                 for (s, o) in sch.settings.iter().zip(list.iter_mut()) {
                     o.put("wire", s.wire_value().to_json());
+                    // 1.0.0-nightly.44: a "ticked" multi writes the boxes left unticked, not the ticked ones
+                    if s.ticked { o.put("ticked", Json::Bool(true)); }
                 }
             }
         }

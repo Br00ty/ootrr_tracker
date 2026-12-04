@@ -2,7 +2,10 @@
 //! Way of the Hero and foolish areas. Usage: hint_mix <seed.ootrr>
 fn main() {
     let a: Vec<String> = std::env::args().collect();
-    let seed = ootrr_core::settings::seed::SeedFile::read(&std::path::PathBuf::from(&a[1])).unwrap();
+    let raw = ootrr_core::settings::seed::SeedFile::read(&std::path::PathBuf::from(&a[1])).unwrap();
+    // the seed as the mod build hands it to the hints (slice/edit.rs: frost::prepare; hints.rs stage: frost::plain,
+    // since 1.0.0-nightly.43 an Ice Trap's spot reads as a Rupee (1))
+    let seed = ootrr_core::frost::plain(&ootrr_core::frost::prepare(&raw).unwrap().0);
     let d = ootrr_core::slice::data::Data::load().unwrap();
     let areas = ootrr_core::hints::mix::areas(&d, &seed);
     let why: String = match ootrr_core::slice::starts::rebuild(&d, &seed) {

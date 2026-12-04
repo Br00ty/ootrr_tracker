@@ -1,5 +1,5 @@
 {
- "generator":"ootrr-core 1.0.0-nightly.20261203.40",
+ "generator":"ootrr-core 1.0.0-nightly.20261204.44",
  "regions":[
   {
    "n":"Root",
@@ -400,7 +400,7 @@
     "GF HBA Crate 12":"((is_adult and Gerudo_Membership_Card) or is_child) and can_break_crate",
     "GF HBA Crate 13":"((is_adult and Gerudo_Membership_Card) or is_child) and can_break_crate",
     "GF Cow":"is_adult and Gerudo_Membership_Card and can_play(Eponas_Song)",
-    "GF GS Archery Range":"                 can_use(Longshot) and Gerudo_Membership_Card and can_get_night_gs"
+    "GF GS Archery Range":"                 can_use(Hookshot) and Gerudo_Membership_Card and can_get_night_gs"
    },
    "e":{"GF Gate Open":"is_adult and Gerudo_Membership_Card"},
    "x":{
@@ -597,7 +597,7 @@
   {
    "n":"Haunted Wasteland",
    "l":{
-    "Wasteland Chest":"has_fire_source",
+    "Wasteland Chest":"has_fire_source or can_use(Bow)",
     "Wasteland Bombchu Salesman":"                 can_jumpslash and                 (shuffle_expensive_merchants or not free_bombchu_drops or has_bombchus)",
     "Wasteland Near GS Pot 1":"True",
     "Wasteland Near GS Pot 2":"True",
@@ -4062,8 +4062,8 @@
   "story_stones":"door_of_time_requirement",
   "has_all_medallions":"Forest_Medallion and Fire_Medallion and Water_Medallion and Shadow_Medallion and Spirit_Medallion and Light_Medallion",
   "can_open_door_of_time":"(         (open_door_of_time == 'open') or         (open_door_of_time == 'sot' and can_play(Song_of_Time)) or         (open_door_of_time == 'oot_sot' and (Ocarina, 2) and can_play(Song_of_Time)) or         (open_door_of_time == 'stones' and story_stones) or         (open_door_of_time == 'req' and door_of_time_requirement) or         (open_door_of_time == 'stones_sot' and story_stones and can_play(Song_of_Time)) or         (open_door_of_time == 'stones_oot_sot' and story_stones and (Ocarina, 2) and can_play(Song_of_Time)))",
-  "can_build_rainbow_bridge":"(         (bridge == 'open') or         (bridge == 'vanilla' and 'Light Arrows Scene Done') or         (bridge == 'stones' and has_stones(bridge_stones)) or         (bridge == 'medallions' and has_medallions(bridge_medallions)) or         (bridge == 'dungeons' and has_dungeon_rewards(bridge_rewards)) or         (bridge == 'tokens' and (Gold_Skulltula_Token, bridge_tokens)) or         (bridge == 'hearts' and has_hearts(bridge_hearts)))",
-  "can_trigger_lacs":"(         (lacs_condition == 'vanilla' and medallion_gates and Shadow_Medallion and Spirit_Medallion) or         (lacs_condition == 'vanilla' and not medallion_gates and 'Defeat Bongo Bongo' and 'Defeat Twinrova') or         (lacs_condition == 'stones' and has_stones(lacs_stones)) or         (lacs_condition == 'medallions' and has_medallions(lacs_medallions)) or         (lacs_condition == 'dungeons' and has_dungeon_rewards(lacs_rewards)) or         (lacs_condition == 'tokens' and (Gold_Skulltula_Token, lacs_tokens)) or         (lacs_condition == 'hearts' and has_hearts(lacs_hearts)))",
+  "can_build_rainbow_bridge":"(         (bridge == 'open') or         (bridge == 'vanilla' and 'Light Arrows Scene Done') or         (bridge == 'stones' and has_stones(bridge_stones)) or         (bridge == 'medallions' and has_medallions(bridge_medallions)) or         (bridge == 'dungeons' and has_dungeon_rewards(bridge_rewards)) or         (bridge == 'tokens' and (Gold_Skulltula_Token, bridge_tokens)) or         (bridge == 'hearts' and has_hearts(bridge_hearts)) or         (bridge == 'triforce' and (Triforce_Piece, bridge_triforce)))",
+  "can_trigger_lacs":"(         (lacs_condition == 'vanilla' and medallion_gates and Shadow_Medallion and Spirit_Medallion) or         (lacs_condition == 'vanilla' and not medallion_gates and 'Defeat Bongo Bongo' and 'Defeat Twinrova') or         (lacs_condition == 'stones' and has_stones(lacs_stones)) or         (lacs_condition == 'medallions' and has_medallions(lacs_medallions)) or         (lacs_condition == 'dungeons' and has_dungeon_rewards(lacs_rewards)) or         (lacs_condition == 'tokens' and (Gold_Skulltula_Token, lacs_tokens)) or         (lacs_condition == 'hearts' and has_hearts(lacs_hearts)) or         (lacs_condition == 'triforce' and (Triforce_Piece, lacs_triforce)))",
   "can_receive_ganon_bosskey":"(         (shuffle_ganon_bosskey == 'stones' and has_stones(ganon_bosskey_stones)) or         (shuffle_ganon_bosskey == 'medallions' and has_medallions(ganon_bosskey_medallions)) or         (shuffle_ganon_bosskey == 'dungeons' and has_dungeon_rewards(ganon_bosskey_rewards)) or         (shuffle_ganon_bosskey == 'tokens' and (Gold_Skulltula_Token, ganon_bosskey_tokens)) or         (shuffle_ganon_bosskey == 'hearts' and has_hearts(ganon_bosskey_hearts))) or         (shuffle_ganon_bosskey == 'triforce' and (Triforce_Piece, triforce_goal_per_world)) or         (shuffle_ganon_bosskey != 'stones' and shuffle_ganon_bosskey != 'medallions' and         shuffle_ganon_bosskey != 'dungeons' and shuffle_ganon_bosskey != 'tokens' and         shuffle_ganon_bosskey != 'hearts' and shuffle_ganon_bosskey != 'triforce')",
   "deku_tree_shortcuts":"'Deku Tree' in dungeon_shortcuts",
   "dodongos_cavern_shortcuts":"'Dodongos Cavern' in dungeon_shortcuts",
@@ -4143,6 +4143,7 @@
   "bridge_rewards":9,
   "bridge_stones":3,
   "bridge_tokens":100,
+  "bridge_triforce":20,
   "chicken_count":7,
   "complete_mask_quest":false,
   "damage_multiplier":"normal",
@@ -4200,6 +4201,7 @@
   "lacs_rewards":9,
   "lacs_stones":3,
   "lacs_tokens":100,
+  "lacs_triforce":20,
   "logic_adult_kokiri_gs_hovers":false,
   "logic_adult_kokiri_gs_nothing":false,
   "logic_beehives_bombchus":false,
@@ -6128,7 +6130,7 @@
   "GF HBA Crate 12":["Gerudo's Fortress","crate","Gerudo Fortress","((is_adult and Gerudo_Membership_Card) or is_child) and can_break_crate"],
   "GF HBA Crate 13":["Gerudo's Fortress","crate","Gerudo Fortress","((is_adult and Gerudo_Membership_Card) or is_child) and can_break_crate"],
   "GF Cow":["Gerudo's Fortress","npc","Gerudo Fortress","is_adult and Gerudo_Membership_Card and can_play(Eponas_Song)"],
-  "GF GS Archery Range":["Gerudo's Fortress","gs","Gerudo Fortress","can_use(Longshot) and Gerudo_Membership_Card and can_get_night_gs"],
+  "GF GS Archery Range":["Gerudo's Fortress","gs","Gerudo Fortress","can_use(Hookshot) and Gerudo_Membership_Card and can_get_night_gs"],
   "GF Chest":["Gerudo's Fortress","chest","GF Chest Roof","True"],
   "GF GS Top Floor":["Gerudo's Fortress","gs","GF Roof Gold Skulltula","is_adult and can_get_night_gs"],
   "GF Above Jail Crate":["Gerudo's Fortress","crate","GF Balcony","is_adult and can_break_crate"],
@@ -6205,7 +6207,7 @@
   "Hideout Break Room Wonderitem":["Thieves' Hideout","npc","Hideout Break Room","can_use(Bow)"],
   "Hideout Break Room Hall to Balcony Wonderitem":["Thieves' Hideout","npc","Hideout Hall to Balcony","can_use(Bow)"],
   "Wasteland Crate Before Quicksand":["Haunted Wasteland","crate","Wasteland Near Fortress","can_break_crate"],
-  "Wasteland Chest":["Haunted Wasteland","chest","Haunted Wasteland","has_fire_source"],
+  "Wasteland Chest":["Haunted Wasteland","chest","Haunted Wasteland","has_fire_source or can_use(Bow)"],
   "Wasteland Bombchu Salesman":["Haunted Wasteland","npc","Haunted Wasteland","can_jumpslash and (shuffle_expensive_merchants or not free_bombchu_drops or has_bombchus)"],
   "Wasteland Near GS Pot 1":["Haunted Wasteland","pot","Haunted Wasteland","True"],
   "Wasteland Near GS Pot 2":["Haunted Wasteland","pot","Haunted Wasteland","True"],
@@ -10099,7 +10101,8 @@
     "medallions",
     "dungeons",
     "tokens",
-    "hearts"
+    "hearts",
+    "lacs_triforce"
    ]
   },
   {
@@ -10177,7 +10180,7 @@
    "label":"Rainbow Bridge",
    "group":"goal",
    "tag":"core",
-   "choices":["open","vanilla","stones","medallions","dungeons","tokens","hearts","random"]
+   "choices":["open","vanilla","stones","medallions","dungeons","tokens","hearts","random","triforce"]
   },
   {
    "num":25,
@@ -10267,7 +10270,7 @@
    "wire":30,
    "deps":[{"on":"triforce_hunt","is":true}],
    "min":1,
-   "max":999,
+   "max":100,
    "label":"Triforce pieces in the pool",
    "group":"goal",
    "tag":"common"
@@ -10280,7 +10283,7 @@
    "wire":20,
    "deps":[{"on":"triforce_hunt","is":true}],
    "min":1,
-   "max":999,
+   "max":100,
    "max_by":"triforce_count_per_world",
    "label":"Triforce pieces needed",
    "group":"goal",
@@ -11201,6 +11204,43 @@
    "group":"shuffle",
    "tag":"common"
   },
+  {
+   "num":180,
+   "id":"triforce_hunt_ganon",
+   "kind":"toggle",
+   "default":false,
+   "wire":false,
+   "deps":[{"on":"triforce_hunt","is":true}],
+   "label":"Also requires beating Ganon",
+   "group":"goal",
+   "tag":"common"
+  },
+  {
+   "num":181,
+   "id":"bridge_triforce",
+   "kind":"number",
+   "default":20,
+   "wire":20,
+   "deps":[{"on":"bridge","is":"triforce"}],
+   "min":1,
+   "max":100,
+   "label":"Triforce Pieces for the bridge",
+   "group":"goal",
+   "tag":"common"
+  },
+  {
+   "num":182,
+   "id":"lacs_triforce",
+   "kind":"number",
+   "default":20,
+   "wire":20,
+   "deps":[{"on":"shuffle_ganon_bosskey","is":"lacs_triforce"}],
+   "min":1,
+   "max":100,
+   "label":"Triforce Pieces for the Light Arrows Cutscene",
+   "group":"keys",
+   "tag":"common"
+  },
   {"num":203,"id":"skulls_by_day","kind":"toggle","default":false,"wire":false,"deps":[],"label":"Skulltulas by day","group":"world","tag":"common"},
   {"num":204,"id":"shuffle_ice_traps","kind":"toggle","default":false,"wire":false,"deps":[],"label":"Ice Traps","group":"shuffle","tag":"common"},
   {
@@ -11291,6 +11331,18 @@
    "choices":["vanilla","bomb_bag","bombchu_bag"]
   },
   {
+   "num":230,
+   "id":"no_logic_lockout_guard",
+   "kind":"toggle",
+   "default":false,
+   "wire":false,
+   "deps":[{"on":"logic_rules","is":"no_logic"}],
+   "disabled":false,
+   "label":"Ensure no locked-out items",
+   "group":"world",
+   "tag":"common"
+  },
+  {
    "num":605,
    "id":"shuffle_boss_souls",
    "kind":"choice",
@@ -11317,6 +11369,76 @@
   {"num":611,"id":"blue_fire_arrows","kind":"toggle","default":false,"wire":false,"deps":[],"label":"Blue Fire Arrows","group":"world","tag":"common"},
   {"num":612,"id":"sunlight_arrows","kind":"toggle","default":false,"wire":false,"deps":[],"label":"Sunlight Arrows","group":"world","tag":"common"},
   {"num":620,"id":"prize_text","kind":"toggle","default":false,"wire":false,"deps":[],"label":"Honest NPC Rewards","group":"world","tag":"common"},
+  {
+   "num":710,
+   "id":"progression_places",
+   "kind":"multi",
+   "default":[
+    "chests",
+    "shops",
+    "hearts",
+    "boss_hearts",
+    "givers",
+    "fairies",
+    "songs",
+    "rewards",
+    "skulltulas",
+    "cows",
+    "scrubs",
+    "merchants",
+    "loose",
+    "pots",
+    "crates",
+    "rocks",
+    "grass",
+    "hives"
+   ],
+   "wire":[
+    "chests",
+    "shops",
+    "hearts",
+    "boss_hearts",
+    "givers",
+    "fairies",
+    "songs",
+    "rewards",
+    "skulltulas",
+    "cows",
+    "scrubs",
+    "merchants",
+    "loose",
+    "pots",
+    "crates",
+    "rocks",
+    "grass",
+    "hives"
+   ],
+   "deps":[],
+   "ticked":true,
+   "label":"Key Item Locations",
+   "group":"shuffle",
+   "tag":"common",
+   "choices":[
+    "chests",
+    "shops",
+    "hearts",
+    "boss_hearts",
+    "givers",
+    "fairies",
+    "songs",
+    "rewards",
+    "skulltulas",
+    "cows",
+    "scrubs",
+    "merchants",
+    "loose",
+    "pots",
+    "crates",
+    "rocks",
+    "grass",
+    "hives"
+   ]
+  },
   {
    "num":750,
    "id":"prize_reveal",
@@ -11744,6 +11866,7 @@
    "dungeons":"Dungeon rewards",
    "tokens":"Gold Skulltula Tokens",
    "hearts":"Hearts",
+   "lacs_triforce":"LACS - Triforce Pieces",
    "_":"Ganon's Boss Key"
   },
   "ganon_bosskey_stones":{"_":"Stones for the key"},
@@ -11760,6 +11883,7 @@
    "tokens":"Gold Skulltula Tokens",
    "hearts":"Hearts",
    "random":"Random",
+   "triforce":"Triforce Pieces",
    "_":"Rainbow Bridge"
   },
   "bridge_stones":{"_":"Stones for the bridge"},
@@ -11955,6 +12079,9 @@
   "skip_tower_escape":{"_":"Skip the tower escape"},
   "shuffle_gerudo_card":{"_":"Gerudo Membership Card"},
   "adult_trade_shuffle":{"_":"Adult trade quest checks"},
+  "triforce_hunt_ganon":{"_":"Also requires beating Ganon"},
+  "bridge_triforce":{"_":"Triforce Pieces for the bridge"},
+  "lacs_triforce":{"_":"Triforce Pieces for the Light Arrows Cutscene"},
   "skulls_by_day":{"_":"Skulltulas by day"},
   "shuffle_ice_traps":{"_":"Ice Traps"},
   "ice_trap_count":{"_":"Number of Ice Traps"},
@@ -11967,12 +12094,34 @@
   "sleeping_waterfall":{"closed":"Closed","open":"Open","_":"Sleeping Waterfall"},
   "shuffle_skulltulas":{"off":"Off","all":"Everywhere","dungeons":"Only Dungeons","_":"Gold Skulltulas"},
   "bombchu_bowling":{"vanilla":"Vanilla","bomb_bag":"Bomb Bag","bombchu_bag":"Bombchu Bag","_":"Bombchu Bowling"},
+  "no_logic_lockout_guard":{"_":"Ensure no locked-out items"},
   "shuffle_boss_souls":{"off":"Off","dungeons":"Dungeon bosses","_":"Shuffle Boss Souls"},
   "shuffle_ganon_soul":{"_":"Shuffle Ganondorf's Soul"},
   "full_wallets":{"_":"Full Wallets"},
   "blue_fire_arrows":{"_":"Blue Fire Arrows"},
   "sunlight_arrows":{"_":"Sunlight Arrows"},
   "prize_text":{"_":"Honest NPC Rewards"},
+  "progression_places":{
+   "chests":"Chests",
+   "shops":"Shops",
+   "hearts":"Pieces of Heart on the ground",
+   "boss_hearts":"Boss Heart Containers",
+   "givers":"Quest givers and minigames",
+   "fairies":"Great Fairies",
+   "songs":"Songs",
+   "rewards":"Dungeon Rewards",
+   "skulltulas":"Gold Skulltulas",
+   "cows":"Cows",
+   "scrubs":"Business Scrubs",
+   "merchants":"Merchants",
+   "loose":"Freestanding Items",
+   "pots":"Pots",
+   "crates":"Crates",
+   "rocks":"Small Rocks",
+   "grass":"Grass",
+   "hives":"Beehives",
+   "_":"Key Item Locations"
+  },
   "prize_reveal":{"_":"NPCs Reveal Shuffled Rewards"}
  },
  "tips":{
@@ -12103,6 +12252,7 @@
    "dungeons":"Collect a set number of Stones and Medallions together.",
    "tokens":"Collect a set number of Gold Skulltula Tokens.",
    "hearts":"Reach a set number of heart containers.",
+   "lacs_triforce":"Zelda gives the key in the Light Arrows Cutscene, which plays once you hold a set number of Triforce Pieces. Needs Triforce Hunt. The Light Arrows are shuffled into the item pool. Experimental, untested in the game.",
    "_":"Where Ganon's Castle Boss Key is, or what earns it."
   },
   "ganon_bosskey_stones":{"_":"How many Spiritual Stones award the key."},
@@ -12119,6 +12269,7 @@
    "tokens":"Collect a set number of Gold Skulltula Tokens.",
    "hearts":"Reach a set number of heart containers.",
    "random":"A random requirement other than tokens is chosen.",
+   "triforce":"Collect a set number of Triforce Pieces. Needs Triforce Hunt. Experimental, untested in the game.",
    "_":"What it takes to make the Rainbow Bridge to Ganon's Castle appear."
   },
   "bridge_stones":{"_":"How many Spiritual Stones open the bridge."},
@@ -12375,6 +12526,11 @@
   "skip_tower_escape":{"_":"Skip the escape down Ganon's Tower and go straight to the Ganon fight. The Longshot isn't needed to finish."},
   "shuffle_gerudo_card":{"_":"Put the Gerudo Membership Card in the item pool. The guard gives a random item instead."},
   "adult_trade_shuffle":{"_":"The ten adult trade items can be anywhere, and each trade gives a random item. Press A on the trade slot to switch between the trade items you hold."},
+  "triforce_hunt_ganon":{
+   "_":"Collecting the needed pieces does not end the game: the last needed piece gives Ganon's Boss Key instead (or, with Ganon's Boss Key on LACS - Triforce Pieces, Zelda gives it), and you win by defeating Ganon. Experimental, untested in the game."
+  },
+  "bridge_triforce":{"_":"How many Triforce Pieces open the bridge. It cannot exceed the number in the pool."},
+  "lacs_triforce":{"_":"How many Triforce Pieces make the Light Arrows Cutscene play, which then gives Ganon's Boss Key. It cannot exceed the number in the pool."},
   "skulls_by_day":{"_":"Night-only Gold Skulltulas are out at any time."},
   "shuffle_ice_traps":{
    "_":"Some junk items become Ice Traps that look like key items and freeze Link. The trap chests in the Spirit Temple, Gerudo Proving Ground and Ganon's Castle become normal chests."
@@ -12407,6 +12563,9 @@
    "bombchu_bag":"Opens once you have the Bombchu Bag.",
    "_":"When the Bombchu Bowling Alley in Castle Town opens. The Bombchu Shop is open from the start either way."
   },
+  "no_logic_lockout_guard":{
+   "_":"With No Logic, a fill that puts an item behind itself is rolled again: the Song of Storms in a Song of Storms grotto, the last Strength upgrade behind a silver boulder, Epona's Song at a cow that needs it, and every other item whose own spot needs it under the normal logic."
+  },
   "shuffle_boss_souls":{
    "off":"Every dungeon boss is there as usual.",
    "dungeons":"The eight dungeon bosses each need their soul.",
@@ -12423,6 +12582,27 @@
    "_":"A Light Arrow lights a sun switch like sunlight from the Mirror Shield, in the Spirit Temple and the Ganon's Castle spirit trial. The logic counts on it, so Light Arrows may be needed to progress. Experimental, untested in the game."
   },
   "prize_text":{"_":"Minigame hosts and NPCs say a mystery item until the reward is earned, then name what you get. Untested in game."},
+  "progression_places":{
+   "chests":"Treasure chests, in dungeons and outside.",
+   "shops":"The special deals on the shelves of the shops.",
+   "hearts":"Heart pieces lying out in the open.",
+   "boss_hearts":"The Heart Containers the bosses leave behind.",
+   "givers":"People who hand you something, and the prizes of games.",
+   "fairies":"The gifts of the Great Fairies.",
+   "songs":"The places you learn songs.",
+   "rewards":"The Stones and Medallions the bosses give.",
+   "skulltulas":"Gold Skulltulas, and also the Skulltula House rewards.",
+   "cows":"The milk of the cows.",
+   "scrubs":"Whatever the Business Scrubs sell.",
+   "merchants":"The Bean Salesman, Medigoron and the old potion seller.",
+   "loose":"Rupees, hearts, small keys and Ruto's Letter lying out in the world, and the spots where silver rupees hung. Pieces of Heart on the ground have their own box.",
+   "pots":"Pots, and the pots that fly.",
+   "crates":"Wooden crates.",
+   "rocks":"Rocks you can lift.",
+   "grass":"Tufts of grass.",
+   "hives":"The beehives.",
+   "_":"Key Items are the items you may need to beat the game. Another choice can still put one in an unticked place.\n\nMaps, compasses, rupees and Deku Stick and Nut upgrades don't count. Hearts and Skulltula Tokens count only while something needs them.\n\nPlaces that aren't shuffled are greyed out."
+  },
   "prize_reveal":{"_":"Minigame hosts, NPCs and signs name their shuffled item before you earn it, and Talon's and the Potion Shop's counters show it. Untested in game."}
  },
  "setting_groups":[
@@ -12551,6 +12731,31 @@
     "door_of_time_condition":"open",
     "zora_fountain":"open",
     "gerudo_fortress":"open",
+    "bridge":"dungeons",
+    "bridge_rewards":0,
+    "shuffle_ganon_bosskey":"remove",
+    "skip_ganon_trials":true
+   }
+  },
+  {
+   "id":"no_logic",
+   "name":"No Logic",
+   "tip":"Items are placed with no logic check, so the seed may need glitches or be impossible. Every area is opened except Gerudo Fortress, and seeds that lock an item behind itself are rolled again.",
+   "order":50,
+   "settings":{
+    "logic_rules":"no_logic",
+    "no_logic_lockout_guard":true,
+    "open_forest":"open",
+    "skip_child_zelda":true,
+    "open_kakariko":"open",
+    "door_of_time_condition":"open",
+    "zora_fountain":"open",
+    "sleeping_waterfall":"open",
+    "jabu_open":true,
+    "gerudo_bridge_open":true,
+    "plant_beans":true,
+    "free_scarecrow":true,
+    "deku_bridge_safe":true,
     "bridge":"dungeons",
     "bridge_rewards":0,
     "shuffle_ganon_bosskey":"remove",
@@ -15243,7 +15448,6 @@
    }
   },
   "unsupported":{
-   "logic_rules":["no_logic"],
    "starting_age":["adult","random"],
    "open_door_of_time":[true],
    "zora_fountain":["adult"],
@@ -15251,9 +15455,8 @@
    "shuffle_smallkeys":["remove","regional","overworld"],
    "shuffle_mapcompass":["overworld"],
    "shuffle_hideoutkeys":["regional","overworld","any_dungeon","keysanity"],
-   "shuffle_ganon_bosskey":["stones","medallions","dungeons","tokens","hearts"],
-   "bridge":["open","stones","tokens","hearts","random"],
-   "triforce_hunt":[true],
+   "shuffle_ganon_bosskey":["stones","medallions","dungeons","tokens","hearts","lacs_triforce"],
+   "bridge":["open","stones","tokens","hearts","random","triforce"],
    "time_always_passes":[false],
    "shuffle_entrances":["overworld","everything"]
   },
@@ -17241,6 +17444,7 @@
      "label":"Logic",
      "ids":[
       "logic_rules",
+      "no_logic_lockout_guard",
       "starting_age",
       "blue_fire_arrows",
       "sunlight_arrows",
@@ -17259,10 +17463,11 @@
        "view":{
         "label":"No Logic",
         "tip":"Items are placed with no logic check. The seed may be impossible to beat.",
-        "opts":[{"label":"Off","ours":"glitchless","live":true,"needs":""},{"label":"On","ours":"no_logic","live":false,"needs":""}],
+        "opts":[{"label":"Off","ours":"glitchless","live":true,"needs":""},{"label":"On","ours":"no_logic","live":true,"needs":""}],
         "kind":"check"
        }
       },
+      {"id":"no_logic_lockout_guard"},
       {
        "id":"starting_age",
        "view":{
@@ -17306,16 +17511,7 @@
     {
      "label":"Goal",
      "ids":["shuffle_ganon_bosskey","lacs_rewards","lacs_medallions"],
-     "hidden":[
-      "triforce_hunt",
-      "triforce_count_per_world",
-      "triforce_goal_per_world",
-      "ganon_bosskey_stones",
-      "ganon_bosskey_medallions",
-      "ganon_bosskey_rewards",
-      "ganon_bosskey_tokens",
-      "ganon_bosskey_hearts"
-     ],
+     "hidden":["ganon_bosskey_stones","ganon_bosskey_medallions","ganon_bosskey_rewards","ganon_bosskey_tokens","ganon_bosskey_hearts"],
      "items":[
       {
        "id":"shuffle_ganon_bosskey",
@@ -17331,6 +17527,7 @@
          {"label":"Anywhere","ours":"keysanity","live":true,"needs":""},
          {"label":"LACS - Dungeon Rewards","ours":"lacs_dungeons","live":true,"needs":""},
          {"label":"LACS - Medallions","ours":"lacs_medallions","live":true,"needs":""},
+         {"label":"LACS - Triforce Pieces","ours":"lacs_triforce","live":true,"needs":""},
          {"label":"Trigger-Stones","ours":"stones","live":false,"needs":""},
          {"label":"Trigger-Medallions","ours":"medallions","live":false,"needs":""},
          {"label":"Trigger-Rewards","ours":"dungeons","live":false,"needs":""},
@@ -17460,7 +17657,7 @@
          {"label":"Dungeon rewards","ours":"dungeons","live":true,"needs":""},
          {"label":"Dungeons","ours":"","live":false,"needs":""},
          {"label":"Tokens","ours":"tokens","live":false,"needs":""},
-         {"label":"Triforce Pieces","ours":"","live":false,"needs":""},
+         {"label":"Triforce Pieces","ours":"triforce","live":true,"needs":""},
          {"label":"Greg","ours":"","live":false,"needs":""}
         ],
         "kind":"pick"
@@ -17882,6 +18079,13 @@
       },
       {"id":"sanity_logic_fix"}
      ]
+    },
+    {
+     "label":"Key Item Locations",
+     "ids":["progression_places"],
+     "hidden":[],
+     "items":[{"id":"progression_places"}],
+     "sub":"Items required to beat the game will only appear in the selected locations. Junk will fill the un-checked locations."
     }
    ],
    "warning":"These settings have known unexpected behavior that could lead to many seeds being unbeatable and other minor bugs."
@@ -18029,6 +18233,25 @@
    "label":"Boss Souls",
    "heading":"In Dev",
    "sections":[{"label":"Boss Souls","ids":["shuffle_boss_souls","shuffle_ganon_soul"],"items":[{"id":"shuffle_boss_souls"},{"id":"shuffle_ganon_soul"}]}]
+  },
+  {
+   "id":"triforce_hunt",
+   "label":"Triforce Hunt",
+   "heading":"In Dev",
+   "sections":[
+    {
+     "label":"Triforce Hunt",
+     "ids":["triforce_hunt","triforce_count_per_world","triforce_goal_per_world","triforce_hunt_ganon","bridge_triforce","lacs_triforce"],
+     "items":[
+      {"id":"triforce_hunt"},
+      {"id":"triforce_count_per_world"},
+      {"id":"triforce_goal_per_world"},
+      {"id":"triforce_hunt_ganon"},
+      {"id":"bridge_triforce"},
+      {"id":"lacs_triforce"}
+     ]
+    }
+   ]
   },
   {
    "id":"debug",
