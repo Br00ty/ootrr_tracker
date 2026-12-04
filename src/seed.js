@@ -304,6 +304,18 @@ const Seed = (() => {
     return out;
   }
 
+  // start_reward.rs pick: "Start with a dungeon reward" gives one, rolled from "<seed>/start reward" (the tracker
+  // didn't give it before 2026-12-04, so the logic missed a stone or medallion the player starts with)
+  const START_STONES = ["Kokiri Emerald", "Goron Ruby", "Zora Sapphire"];
+  const START_MEDALS = ["Forest Medallion", "Fire Medallion", "Water Medallion", "Shadow Medallion", "Spirit Medallion", "Light Medallion"];
+  function startReward(seedText, kind) {
+    const pool = kind === "stone" ? START_STONES : kind === "medal" ? START_MEDALS : kind === "any" ? [...START_STONES, ...START_MEDALS] : null;
+    return pool ? pool[hintRng(`${seedText}/start reward`).below(pool.length)] : null;
+  }
+  function withReward(start, seedText, vals) {
+    const r = startReward(seedText, vals.start_reward);
+    return r ? { ...start, [r]: Math.max(start[r] || 0, 1) } : start;
+  }
   // the items of the skipped story's checks count as starting items
   function withSkipped(start, vals, placements) {
     if (!kakarikoSkip(vals)) return start;
@@ -546,7 +558,7 @@ const Seed = (() => {
       seed: String(j.seed || ""), generator: String(j.generator || ""), settingsString: j.settings, game: String(j.game || ""), ap: j.ap || null,
       placements: j.placements, shops: j.shops || {}, entrances: j.entrances || {},
       hints: hintsOf(String(j.seed || ""), generatorNames(j.placements, String(j.generator || "")), vals, data, String(j.generator || "")),
-      vals, warn: retiredNote(warn, String(j.generator || "")), switches: sw, start: withSkipped(startItems(vals, data.start_items), vals, j.placements), skipped: kakarikoSkip(vals) ? KAKARIKO_LOCATIONS.filter((l) => l in j.placements) : [],
+      vals, warn: retiredNote(warn, String(j.generator || "")), switches: sw, start: withReward(withSkipped(startItems(vals, data.start_items), vals, j.placements), String(j.seed || ""), vals), skipped: kakarikoSkip(vals) ? KAKARIKO_LOCATIONS.filter((l) => l in j.placements) : [],
     };
   }
 
