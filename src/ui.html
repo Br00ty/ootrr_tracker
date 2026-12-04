@@ -80,6 +80,13 @@ h2{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--dim);
 .bk.soul{display:inline-flex;align-items:center;gap:3px;font-size:11px}
 .bk.soul.pic{padding:0 3px}
 .dtab td:has(> .bk.soul){width:1%;padding-left:0}
+/* every dungeon on one line: names, the key counter and its icon never wrap (2026-12-04) */
+.dtab td{white-space:nowrap}
+.dtab td:first-child{overflow:hidden;text-overflow:ellipsis;max-width:0;width:100%}
+.dtab .cnt{gap:2px}
+.dtab .cnt span{min-width:22px}
+.dtab td .ico{vertical-align:middle;margin-right:2px}
+.dtab td:first-child{font-size:13px;letter-spacing:.01em}
 .hint{color:var(--faint);font-size:11px;padding:6px 14px 14px}
 /* areas */
 .area{display:flex;align-items:center;gap:8px;padding:6px 14px;cursor:pointer;border-left:3px solid transparent}
@@ -2664,7 +2671,7 @@ function renderItems() {
     h("table", { class: "dtab" }, COUNTERS.map(([n, l, m]) => h("tr", {}, h("td", {}, picOf(n, 1) ? h("img", { class: "ico", src: picOf(n, 1), alt: "" }) : null, l), h("td", { style: "text-align:right" }, counter(n, n === "Piece of Heart" ? 36 : maxOf(m)))))),
     h("h2", {}, "Dungeon keys"),
     h("table", { class: "dtab" }, [...soulOnlyRows(), ...DUNGEONS.map(([d, sk, m, bk]) => h("tr", { title: hintTip(sk).trim() || undefined, class: hintTip(sk) ? "hinted" : "" },
-      h("td", {}, d), h("td", {}, PICS.Item_Dungeon_SmallKey ? h("img", { class: "ico", src: PICS.Item_Dungeon_SmallKey, alt: "small keys", title: "Small keys" }) : null, counter(sk, m)),
+      h("td", { title: d }, d), h("td", {}, PICS.Item_Dungeon_SmallKey ? h("img", { class: "ico", src: PICS.Item_Dungeon_SmallKey, alt: "small keys", title: "Small keys" }) : null, counter(sk, m)),
       h("td", { style: "text-align:right" }, bk ? h("span", { class: `bk ${have(bk) ? "on" : ""} ${PICS.Item_Dungeon_BossKey ? "pic" : ""}`, title: "Boss key", onclick: () => bump(bk, 1, S.items[bk] ? -1 : 1) }, PICS.Item_Dungeon_BossKey ? h("img", { src: PICS.Item_Dungeon_BossKey, alt: "Boss key" }) : "Boss key") : ""), soulCell(d)))]),
     // the rooms whose Silver Rupees OOTRR can shuffle; when it doesn't, they're where they always are and count as you find them
     h("h2", { title: silverShuffled() ? "Silver rupees are shuffled: find five for a room to open it." : "Silver rupees aren't shuffled in these settings: each room's five are where they always are, and the logic counts them as you find them." }, "Silver rupees"),
