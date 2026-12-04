@@ -9,7 +9,9 @@ r = lambda p: open(p, encoding="utf-8").read()
 page = r("src/ui.html")
 for mark, path in (("/*ENGINE*/", "src/engine.js"), ("/*AUTO*/", "src/autotrack.js"), ("/*SEED*/", "src/seed.js"), ("/*TEX*/", "src/texdec.js")):
     page = page.replace(mark, r(path))
-page = page.replace("/*DATA*/", r("data/data.json").replace("</", "<\\/"))
+# data/data.json is written one entry per line (tools/jsonfmt.py) for readable diffs; the page gets it minified
+data = json.dumps(json.loads(r("data/data.json")), separators=(",", ":"))
+page = page.replace("/*DATA*/", data.replace("</", "<\\/"))
 ch = json.loads(r("src/channel.json"))
 if ch["channel"] not in ("nightly", "stable"):
     raise SystemExit("src/channel.json: channel must be nightly or stable")

@@ -11,5 +11,6 @@ here = os.path.dirname(os.path.abspath(__file__))
 out_path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, '..', 'data', 'data.json')
 d = json.load(open(out_path))
 d['floor_points'] = json.load(open(os.path.join(here, 'floor_points.json')))
-json.dump(d, open(out_path, 'w'), separators=(',', ':'))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import jsonfmt  # one entry per line: readable diffs
+jsonfmt.dump(d, out_path)
 print('floor points: %d maps' % len(d['floor_points']))
