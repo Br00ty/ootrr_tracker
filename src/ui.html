@@ -715,7 +715,22 @@ let worlds = null, worldKey = "";
 // Dungeon entrance shuffle: the seed's entrances map rewires the dungeon doors in the logic (entr/logic.rs).
 // LAYOUT is { door: dungeon } with OOTRR's pool names; ENTR_ERR says why a seed's layout couldn't be used.
 let LAYOUT = {}, ENTR_ERR = "";
+// An Archipelago game with dungeon entrances shuffled: its .apootrr has no door list, so the tracker rolls the doors as
+// OOTRR does when it builds the mod (Seed.rollDoors, checked against OOTRR on both of the user's AP games and 40
+// generated seeds). Once per seed; the result is kept with it.
+function withRolledDoors(sd) {
+  if (!doorsMissing(sd) || sd.doorRoll || !DATA.entr_roll) return sd;
+  try {
+    const w = Engine.buildWorld(DATA, Seed.applySwitches(DATA.settings, sd.switches), Seed.patchesOf(sd.switches));
+    const ent = Seed.rollDoors(Engine, DATA, w, sd.seed, Object.keys(sd.placements), sd.start, Seed.soulItems(sd.switches));
+    return { ...sd, entrances: ent, doorRoll: "rolled" };
+  } catch (e) {
+    console.warn("Couldn't roll the dungeon doors:", e);
+    return { ...sd, doorRoll: `failed: ${e.message}` };
+  }
+}
 function ensureWorlds() {
+  if (S.seed && doorsMissing(S.seed) && !S.seed.doorRoll) { S.seed = withRolledDoors(S.seed); save(); }
   const sw = switches();
   const ent = (S.seed && S.seed.entrances) || {};
   const k = JSON.stringify([sw, ent, S.seed ? seedId(S.seed) : ""]);
@@ -725,7 +740,7 @@ function ensureWorlds() {
   const D = Seed.withFixes(DATA, S.seed ? S.seed.vals : manualVals(), S.seed ? S.seed.placements : null, S.seed ? S.seed.shops : null);
   worlds = [Engine.buildWorld(D, settingsFor(false), p), Engine.buildWorld(D, settingsFor(true), p)];
   LAYOUT = {}; ENTR_ERR = "";
-  try { for (const w of worlds) LAYOUT = Seed.applyEntrances(w, DATA.entrances, ent); }
+  try { for (const w of worlds) LAYOUT = Seed.applyEntrances(w, DATA.entrances, ent, DATA.entr_roll); }
   catch (e) {
     ENTR_ERR = e.message; LAYOUT = {};
     worlds = [Engine.buildWorld(D, settingsFor(false), p), Engine.buildWorld(D, settingsFor(true), p)];
@@ -3187,6 +3202,7 @@ function addModParts(sd) {
 }
 function useSeed(sd) {
   if (addModParts(sd)) return;
+  sd = withRolledDoors(sd);
   const fresh = !S.seed || seedId(S.seed) !== seedId(sd);
   // the same seed loaded again keeps the stones read from the mod
   if (!fresh && S.seed.gameHints) sd = { ...sd, gameHints: S.seed.gameHints, gameHintsSig: S.seed.gameHintsSig };

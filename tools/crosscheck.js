@@ -17,7 +17,7 @@ for (const f of ['default','keysanity','wild','dungeons','dungeons_plain','rewar
     if (a.length||b.length) { bad++; console.log(f.padEnd(10),'switches: only tracker',a,'only ootrr',b); } else console.log(f.padEnd(10),'switches match',theirs.length);
   }
   const w=E.buildWorld(data,settings,Seed.patchesOf(sd.switches));
-  Seed.applyEntrances(w,data.entrances,sd.entrances);
+  Seed.applyEntrances(w,data.entrances,sd.entrances,data.entr_roll);
   const placed=new Set(Object.keys(sd.placements));
   const p=new Array(w.locs.length).fill(null);
   w.locs.forEach((l,k)=>{if(l.event!==null||placed.has(l.name))return;const v=data.vanilla[l.name];if(v!==undefined){const i=w.items.find(v);if(i!==undefined)p[k]=i;}});

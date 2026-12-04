@@ -615,7 +615,9 @@ const Seed = (() => {
   // ({ door: dungeon }, names from entr/pools.rs). The door's way in leads to that dungeon's first room,
   // and that dungeon's way out leads back outside the door. pool: data.entrances,
   // rows [door, area, entry from, entry to, exit from, exit to]. Returns the layout { door: dungeon }.
-  function applyEntrances(w, pool, map) {
+  // T: data.entr_roll; with it the boss blue warps follow their dungeon too (entr/logic.rs wire: a warp lands where its
+  // dungeon's door is). Before, they kept landing at the dungeon's own door.
+  function applyEntrances(w, pool, map, T) {
     const lay = {};
     if (!pool || !map || !Object.keys(map).length) return lay;
     const row = new Map(pool.map((r) => [r[0].toLowerCase(), r]));
@@ -633,7 +635,100 @@ const Seed = (() => {
     for (const r of pool) if (!(r[0] in lay)) { if (seen.has(r[0])) throw new Error(`the seed puts ${r[0]} behind two doors`); lay[r[0]] = r[0]; }
     const moves = Object.entries(lay).map(([door, dun]) => [row.get(door.toLowerCase()), row.get(dun.toLowerCase())]).map(([s, d]) => [exit(s[2], s[3]), reg(d[3]), exit(d[4], d[5]), reg(s[5])]);
     for (const [entry, inner, out, outer] of moves) { w.exits[entry].to = inner; w.exits[out].to = outer; }
+    if (T) {
+      const x = doorWires(w, T), names = T.doors.map((d) => d[0].toLowerCase());
+      // at[door] = the dungeon behind it, as indexes into T.doors (the pool's names are OOTRR's, like T's)
+      const at = T.doors.map((d, spot) => { const k = names.indexOf(String(lay[d[0]] || d[0]).toLowerCase()); return k < 0 ? spot : k; });
+      for (const [d, e] of x.warp) w.exits[e].to = x.land[at.indexOf(d)];
+    }
     return lay;
+  }
+
+  // ---------- rolling the dungeon doors (OOTRR entr/logic.rs pick) ----------
+  // A seed file lists its dungeon doors, but an Archipelago .apootrr doesn't: OOTRR rolls them from the settings and
+  // the seed text whenever it builds the mod (ap/patch.rs check → slice/generate.rs prepare → entr::choose), so the
+  // tracker rolls them the same way. data.entr_roll (tools/ootrr-export/entr_export.rs) holds OOTRR's tables: the doors
+  // in pool order [name, entry from, entry to, exit from, exit to, blue warp landing], the boss warps [dungeon,
+  // warp region], fit[door][dungeon] (layout::ages_fit, pair by pair) and the step count.
+  // E: the engine. world: built from the seed's switches as OOTRR builds it (no tracker fixes). free: the shuffled
+  // locations (the seed's placements). Returns { door: dungeon } like a seed file's "entrances".
+  function doorWires(w, T) {
+    const ex = new Map(w.exits.map((x, i) => [x.name, i]));
+    const exit = (a, b) => { const i = ex.get(`${a} -> ${b}`); if (i === undefined) throw new Error(`the logic has no exit ${a} -> ${b}`); return i; };
+    const reg = (n) => { const i = w.rix.get(n); if (i === undefined) throw new Error(`the logic has no region ${n}`); return i; };
+    const D = T.doors, idx = new Map(D.map((d, i) => [d[0], i]));
+    return {
+      entry: D.map((d) => exit(d[1], d[2])), exit: D.map((d) => exit(d[3], d[4])), inner: D.map((d) => reg(d[2])), outer: D.map((d) => reg(d[4])),
+      land: D.map((d) => reg(d[5])), warp: T.warps.map(([dn, from]) => { const d = idx.get(dn); return [d, exit(from, D[d][5])]; }),
+    };
+  }
+  // logic.rs wire(): door `spot` leads into dungeon at[spot]; its way out and its boss's blue warp lead to that door
+  function wireDoors(w, x, at) {
+    at.forEach((d, spot) => { w.exits[x.entry[spot]].to = x.inner[d]; w.exits[x.exit[d]].to = x.outer[spot]; });
+    for (const [d, e] of x.warp) w.exits[e].to = x.land[at.indexOf(d)];
+  }
+  // boss_souls/pool.rs items(): the souls a seed adds to the pool, which the roll counts as held (generate.rs prepare)
+  const SOUL_ITEMS = ["Queen Gohma Soul", "King Dodongo Soul", "Barinade Soul", "Phantom Ganon Soul", "Volvagia Soul", "Morpha Soul", "Bongo Bongo Soul", "Twinrova Soul"];
+  function soulItems(switches) {
+    const v = ((switches || []).find(([k]) => k === "boss_souls") || [])[1];
+    return v === "dungeons" ? SOUL_ITEMS : v === "ganon" ? ["Ganondorf Soul"] : v === "all" ? [...SOUL_ITEMS, "Ganondorf Soul"] : [];
+  }
+  function rollDoors(E, data, world, seedText, free, start, extra) {
+    const T = data.entr_roll;
+    if (!T) throw new Error("this tracker build has no door roll tables");
+    const w = world, x = doorWires(w, T), n = T.doors.length;
+    const id = (name) => w.items.find(name);
+    // logic.rs have(): every unshuffled location keeps its vanilla item; the shuffled ones' progression items are held
+    const fixed = new Array(w.locs.length).fill(null), freeIds = [], prog = [];
+    w.locs.forEach((l, k) => { if (l.event !== null) return; const v = data.vanilla[l.name]; if (v !== undefined) { const i = id(v); if (i !== undefined) fixed[k] = i; } });
+    for (const name of free) {
+      const k = w.lix.get(name);
+      if (k === undefined || w.locs[k].event !== null) continue;
+      freeIds.push(k);
+      if (fixed[k] !== null && w.items.adv[fixed[k]]) prog.push(fixed[k]);
+      fixed[k] = null;
+    }
+    for (const name of extra || []) { const i = id(name); if (i !== undefined) prog.push(i); }
+    const keys = [];
+    for (const i of prog) {
+      const m = /^(?:Boss|Small) Key \((.+)\)$/.exec(w.items.names[i]);
+      if (m && !keys.some((k) => k[0] === i)) keys.push([i, m[1]]);
+    }
+    const startCounts = Object.entries(start || {}).map(([nm, c]) => [id(nm), c]).filter((p) => p[0] !== undefined);
+    const tri = id("Triforce"), real = [];
+    w.locs.forEach((l, k) => { if (l.event === null) real.push(k); });
+    const search = (items) => new E.Search(w, [...startCounts, ...items.map((i) => [i, 1])]).run(fixed);
+    const reach = () => { const s = search(prog); return [tri !== undefined && s.cnt[tri] > 0, real.map((k) => s.locAccess(k))]; };
+    const keysFit = () => keys.every(([k, home]) => {
+      const p = prog.slice(), at = p.indexOf(k);
+      if (at >= 0) { p[at] = p[p.length - 1]; p.pop(); }   // swap_remove
+      const s = search(p);
+      return freeIds.some((l) => w.regions[w.locs[l].region].dungeon === home && s.locAccess(l));
+    });
+    let cur = [...Array(n).keys()];
+    wireDoors(w, x, cur);
+    const [won, base] = reach();
+    if (!won) throw new Error("the logic can't reach the goal even before the dungeon entrances move");
+    const r = hintRng(`${seedText}/entrances`), tried = new Map();
+    for (let step = 0; step < T.steps; step++) {
+      const i = r.below(n), k = r.below(n - 1), j = k >= i ? k + 1 : k;
+      const next = cur.slice(); [next[i], next[j]] = [next[j], next[i]];
+      const key = next.join(",");
+      let good = tried.get(key);
+      if (good === undefined) {
+        good = next.every((d, spot) => T.fit[spot][d]) && (() => {
+          wireDoors(w, x, next);
+          const [ok, got] = reach();
+          return ok && base.every((b, q) => !b || got[q]) && keysFit();
+        })();
+        tried.set(key, good);
+      }
+      if (good) cur = next;
+    }
+    wireDoors(w, x, cur);
+    const out = {};
+    cur.forEach((d, spot) => { out[T.doors[spot][0]] = T.doors[d][0]; });
+    return out;
   }
 
   // Corrections the tracker makes to OOTRR's logic (still needed in 0.8.2), where it lets you do something the game doesn't.
@@ -935,7 +1030,7 @@ const Seed = (() => {
       return r;
     };
     const below = (n) => { n = BigInt(n); if (n <= 1n) return 0; const zone = M64 - (M64 % n); for (;;) { const r = next(); if (r < zone) return Number(r % n); } };
-    return { shuffle(v) { let i = v.length; while (i > 1) { const j = below(i); i--; [v[i], v[j]] = [v[j], v[i]]; } } };
+    return { below, shuffle(v) { let i = v.length; while (i > 1) { const j = below(i); i--; [v[i], v[j]] = [v[j], v[i]]; } } };
   }
   const byteOrder = (a, b) => { const x = new TextEncoder().encode(a), y = new TextEncoder().encode(b); for (let i = 0; i < Math.min(x.length, y.length); i++) if (x[i] !== y[i]) return x[i] - y[i]; return x.length - y.length; };
   // the items a hint could name before 0.8.3-nightly.20261123.5 made the two shields advancement items
@@ -978,6 +1073,6 @@ const Seed = (() => {
     }
     return out.length ? out : null;
   }
-  return { hintsFromModOnly, RENAMES40, NIGHTLY40, followsStable, stableVersion, tooNew, tooNewText, enabled, poolOf, hintsFromGame, tradeShuffle, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, applyEntrances, withFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9, RENAMES33 };
+  return { rollDoors, soulItems, doorWires, wireDoors, hintsFromModOnly, RENAMES40, NIGHTLY40, followsStable, stableVersion, tooNew, tooNewText, enabled, poolOf, hintsFromGame, tradeShuffle, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, applyEntrances, withFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9, RENAMES33 };
 })();
 if (typeof module !== "undefined") module.exports = Seed;
