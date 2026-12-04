@@ -3256,6 +3256,14 @@ function compute() {
       // Kak 20 to 40 in logic (2026-11-26, a user's report; even 0 tokens showed Kak 20). Tokens come only from the
       // count: the token rewards are in logic once you actually have the tokens
       if (v === "Gold Skulltula Token") return;
+      // HAVE_NOT_REACH (the user's call, 2026-12-04): nothing counts because Link could go and grab it, only once he
+      // has it. An unshuffled spot's item that the player holds or counts (a tile: songs, items, gear, stones, trade
+      // items; hearts; dungeon keys; the five counted silver rupee rooms) comes only from the tiles and counters (the
+      // save fills them with auto-tracking). Before, songs left in their places counted as soon as their spot was
+      // reachable: Song of Time from the Ocarina of Time spot put the SFM Time Block Grotto, the Ice Cavern Push Block
+      // Room and other Song of Time spots in logic without the song (players' reports). Refills, drops, shop goods,
+      // bugs, fish and the Treasure Chest Game's own keys still come from their places.
+      if (v !== undefined && heldItem(v)) return;
       // SHOP_UNBOUGHT (the user's call, 2026-11-27): a shop shelf's item counts only once it's bought (the check is
       // done, or the save holds the item). OOTRR counts every reachable shelf as bought, so a Kokiri Shop Deku Shield
       // put the Deku Tree Slingshot Room (can_hit_deku_scrub) in logic with only the Kokiri Sword
@@ -4919,6 +4927,13 @@ function counter(name, max, step = 1) {
 const seedHints = () => (S.seed && (S.seed.gameHints || S.seed.hints)) || [];
 // the tile (or counter row) an item a hint names counts on
 let TILE_NAMES = null;
+// an item the player holds or counts on the tracker (a tile or a counter): see HAVE_NOT_REACH in compute
+let HELD_EXTRA = null;
+function heldItem(item) {
+  if (!HELD_EXTRA) HELD_EXTRA = new Set(["Piece of Heart", "Heart Container", ...DUNGEONS.flatMap((d) => [d[1], d[3]]).filter(Boolean), ...SILVER.map((r) => r[2])]);
+  const t = tileOf(item);
+  return TILE_NAMES.has(t) || HELD_EXTRA.has(t);
+}
 function tileOf(item) {
   if (!TILE_NAMES) TILE_NAMES = new Set([...INV, ...ARROWS, ...GEAR, ...SONGS, ...REWARDS, ...CHILD_TRADE, ...ADULT_TRADE].map((t) => t[0]));
   if (TILE_NAMES.has(item)) return item;
@@ -5518,11 +5533,11 @@ $("#aboutBtn").onclick = () => {
 // Popout Map Tracker (the user, 2026-11-30, in place of "Hide all but Map"): the map in a window of its own,
 // to put on a second screen while the main window keeps everything else
 let PW = null;
-// The popout's address carries this page's build (53cb6c452b, from tools/assemble.py), so a browser never shows it
+// The popout's address carries this page's build (f87409209d, from tools/assemble.py), so a browser never shows it
 // from a copy it kept of an older page (2026-12-02: the popout kept its side columns after an update), and the
 // button always (re)loads it: an open popout from an older page is brought up to date too.
 function openPopout() {
-  const u = new URL(location.href); u.search = "?popout&v=53cb6c452b"; u.hash = "";
+  const u = new URL(location.href); u.search = "?popout&v=f87409209d"; u.hash = "";
   PW = window.open(u.href, "ootrr-popout-map", "popup=yes,width=1000,height=800");
   if (PW) try { PW.focus(); } catch (e) {}
   if (!PW) { $("#dlgBody").replaceChildren(h("h3", {}, "Popout Map Tracker"), h("p", {}, "The browser blocked the new window. Allow pop-ups for this page (the icon at the right end of the address bar), then click Popout Map Tracker again."), h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); }
