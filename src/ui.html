@@ -3227,8 +3227,8 @@ function paintSeed() {
   const notes = [];
   if (S.seed) {
     const v = S.seed.vals;
-    if (doorsMissing(S.seed)) notes.push(h("span", {}, "Dungeon entrances are shuffled in this Archipelago game, but the .apootrr doesn't say which door leads where (OOTRR works that out when it builds your mod). With the Longshot helper running the tracker takes them from your mod by itself; or click ",
-      h("a", { href: "#", style: "color:var(--gold)", onclick: (e) => { e.preventDefault(); $("#seedFile").click(); } }, "Load seed"), " and pick the Seed.ootrr in your OOTRR mod's folder: it adds the doors and keeps everything else. Until then the map and logic use vanilla entrances."));
+    if (doorsMissing(S.seed)) notes.push(h("span", {}, "Dungeon entrances are shuffled in this Archipelago game, but OOTRR's .apootrr doesn't say which door leads where (OOTRR works that out when it builds your mod, and doesn't write it down), so the map and logic use vanilla entrances for now. If you have this game's Seed.ootrr, ",
+      h("a", { href: "#", style: "color:var(--gold)", onclick: (e) => { e.preventDefault(); $("#seedFile").click(); } }, "Load seed"), " and pick it: it adds the doors and keeps everything else."));
     else if (ENTR_ERR) notes.push(`This seed's dungeon entrances couldn't be read (${ENTR_ERR}). The tracker's logic assumes vanilla entrances.`);
     else if (v.shuffle_entrances && v.shuffle_entrances !== "off" && v.shuffle_entrances !== "dungeons") notes.push("Entrances are shuffled in this seed. The tracker only follows shuffled dungeon entrances; the rest of its logic assumes vanilla entrances.");
     else if (entrancesShuffled()) notes.push(h("span", {}, "Dungeon entrances are shuffled in this seed, and the logic follows them. Under each dungeon, click ", h("b", {}, "door: ?"), " to show which door leads to it, or ",
