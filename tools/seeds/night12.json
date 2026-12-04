@@ -1,0 +1,10 @@
+{
+ "id": "night12",
+ "name": "nightly test 12",
+ "tip": "test: all Gold Skulltulas, night ones expect Sun's Song",
+ "order": 99,
+ "settings": {
+  "shuffle_skulltulas": "all",
+  "night_skulls_suns_song": true
+ }
+}
