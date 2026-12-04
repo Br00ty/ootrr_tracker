@@ -72,6 +72,12 @@ h2{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--dim);
 .dtab{width:calc(100% - 24px);margin:0 12px;border-collapse:collapse;font-size:12px}
 .dtab td{padding:1px 4px;border-bottom:1px solid var(--line)}
 .dtab td:first-child{color:var(--dim)}
+/* every dungeon on one line: names, the key counter and its icon never wrap (2026-12-04) */
+.dtab td{white-space:nowrap}
+.dtab td:first-child{overflow:hidden;text-overflow:ellipsis;max-width:0;width:100%;font-size:13px;letter-spacing:.01em}
+.dtab .cnt{gap:2px}
+.dtab .cnt span{min-width:22px}
+.dtab td .ico{vertical-align:middle;margin-right:2px}
 .cnt{display:inline-flex;align-items:center;gap:4px}
 .cnt button{width:19px;height:19px;border-radius:4px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;padding:0;line-height:1}
 .cnt span{min-width:30px;text-align:center;font-variant-numeric:tabular-nums}
