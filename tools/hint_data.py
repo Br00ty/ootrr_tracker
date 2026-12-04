@@ -50,8 +50,31 @@ stones = sorted({f['name'].split('.', 1)[1] for f in flags if f.get('name', '').
 where = json.load(open(os.path.join(os.path.dirname(__file__), 'gossip_stones.json')))
 assert set(stones) == set(where), 'stones without a position: %s' % sorted(set(stones) ^ set(where))
 
+# OOTRR 1.0's hint mix (hints/mix.rs, hints/jokes.rs, from 1.0.0-nightly.40): every item's kind, whether the logic
+# values it and its dungeon (slice/data.rs Item), the joke lines, and the mix's item kind lists
+kinds = {i['name']: [i.get('kind', ''), 1 if i.get('adv') else 0, i.get('dungeon')] for i in items}
+mix_path = os.path.join(root, 'randomizer', 'core', 'src', 'hints', 'mix.rs')
+mix = None
+if os.path.exists(mix_path):
+    mx = open(mix_path).read()
+    jk = open(os.path.join(root, 'randomizer', 'core', 'src', 'hints', 'jokes.rs')).read()
+    num = lambda n: int(re.search(r'pub const ' + n + r': usize = (\d+);', mx).group(1))
+    mix = {'jokes': strs('LINES', jk), 'local': strs('LOCAL', mx), 'junk_kinds': strs('JUNK_KINDS', mx), 'not_junk': strs('NOT_JUNK', mx),
+           'skip': skip, 'minor': minor,
+           'n': {k: num(k) for k in ('COPIES', 'HERO', 'FOOL', 'ITEMS', 'DOUBLED', 'JUNK', 'JOKES', 'FOOL_SPOTS')}}
+    # the playthrough's shop layout (shops/logic.rs extra): goods that also need a bottle, or Bombchu goods that
+    # wait for King Dodongo, on a shelf that keeps shop goods
+    sj = json.load(open(os.path.join(root, 'data', 'shops.json')))
+    mix['shop'] = {'bottle': sj['bottle'], 'bombs': sj['bombs']}
+
 d = json.load(open(out_path))
-d['hints'] = {'items': hint_items, 'areas': areas, 'prefixes': prefixes, 'shown': shown, 'stones': stones, 'where': where}
+old = d.get('hints') or {}
+# items: the old hint system's list (seeds before 1.0.0-nightly.40), kept as it was: 1.0's SKIP also drops silver
+# rupees and more keys, which the older seeds' stones still name. areas: older seeds' location names stay too.
+if old.get('items') and mix: hint_items = old['items']
+areas = {**areas, **{k: v for k, v in (old.get('areas') or {}).items() if k not in areas}}
+d['hints'] = {'items': hint_items, 'areas': areas, 'prefixes': prefixes, 'shown': shown, 'stones': stones, 'where': where, 'kinds': kinds}
+if mix: d['hints']['mix'] = mix
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import jsonfmt  # one entry per line: readable diffs
 jsonfmt.dump(d, out_path)
 print('hints: %d items, %d areas, %d stones' % (len(hint_items), len(areas), len(stones)))

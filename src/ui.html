@@ -729,8 +729,16 @@ function withRolledDoors(sd) {
     return { ...sd, doorRoll: `failed: ${e.message}` };
   }
 }
+// OOTRR 1.0's gossip stone hints (from 1.0.0-nightly.40): worked out like OOTRR does (Seed.hintMix, checked stone by
+// stone against OOTRR on 42 seeds). Once per seed, kept with it. Archipelago seeds still read theirs from the mod.
+function withMixHints(sd) {
+  if (!sd || sd.ap || sd.mixHints || !Seed.hintsFromModOnly(sd.generator, sd.vals) || !(DATA.hints && DATA.hints.mix)) return sd;
+  try { return { ...sd, hints: Seed.hintMix(Engine, DATA, sd), mixHints: "worked out" }; }
+  catch (e) { console.warn("Couldn't work out the hints:", e); return { ...sd, mixHints: `failed: ${e.message}` }; }
+}
 function ensureWorlds() {
   if (S.seed && doorsMissing(S.seed) && !S.seed.doorRoll) { S.seed = withRolledDoors(S.seed); save(); }
+  if (S.seed && !S.seed.mixHints && !S.seed.ap && Seed.hintsFromModOnly(S.seed.generator, S.seed.vals)) { S.seed = withMixHints(S.seed); save(); }
   const sw = switches();
   const ent = (S.seed && S.seed.entrances) || {};
   const k = JSON.stringify([sw, ent, S.seed ? seedId(S.seed) : ""]);
@@ -2599,7 +2607,7 @@ function heardLive(st) {
 // the Gossip stones list: every stone, its hint once heard, a tick for the ones heard before the helper ran
 // a seed from 1.0.0-nightly.40 on: the stones' hints come from OOTRR's hint mix, which the tracker reads from the
 // game's text (the Longshot mod) but doesn't work out itself
-const hintsFromMod = () => !!(S.seed && !S.seed.gameHints && Seed.hintsFromModOnly(S.seed.generator, S.seed.vals));
+const hintsFromMod = () => !!(S.seed && !S.seed.gameHints && !S.seed.mixHints && Seed.hintsFromModOnly(S.seed.generator, S.seed.vals));
 function stonesButton() {
   if (S.seed && !seedHints().length && hintsFromMod()) return h("span", { class: "tilehelp", style: "width:auto;padding:0 6px;border-radius:8px", title: "Gossip stones: this seed's hints are read from your game", onclick: openStones }, "Hints ?");
   if (!S.seed || !seedHints().length) return null;
@@ -3202,7 +3210,7 @@ function addModParts(sd) {
 }
 function useSeed(sd) {
   if (addModParts(sd)) return;
-  sd = withRolledDoors(sd);
+  sd = withMixHints(withRolledDoors(sd));
   const fresh = !S.seed || seedId(S.seed) !== seedId(sd);
   // the same seed loaded again keeps the stones read from the mod
   if (!fresh && S.seed.gameHints) sd = { ...sd, gameHints: S.seed.gameHints, gameHintsSig: S.seed.gameHintsSig };

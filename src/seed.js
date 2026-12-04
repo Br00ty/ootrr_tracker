@@ -325,6 +325,18 @@ const Seed = (() => {
     return out;
   }
 
+  // start_reward.rs pick: "Start with a dungeon reward" gives one, rolled from "<seed>/start reward" (the tracker
+  // didn't give it before 2026-12-04, so the logic missed a stone or medallion the player starts with)
+  const START_STONES = ["Kokiri Emerald", "Goron Ruby", "Zora Sapphire"];
+  const START_MEDALS = ["Forest Medallion", "Fire Medallion", "Water Medallion", "Shadow Medallion", "Spirit Medallion", "Light Medallion"];
+  function startReward(seedText, kind) {
+    const pool = kind === "stone" ? START_STONES : kind === "medal" ? START_MEDALS : kind === "any" ? [...START_STONES, ...START_MEDALS] : null;
+    return pool ? pool[hintRng(`${seedText}/start reward`).below(pool.length)] : null;
+  }
+  function withReward(start, seedText, vals) {
+    const r = startReward(seedText, vals.start_reward);
+    return r ? { ...start, [r]: Math.max(start[r] || 0, 1) } : start;
+  }
   // the items of the skipped story's checks count as starting items
   function withSkipped(start, vals, placements) {
     if (!kakarikoSkip(vals)) return start;
@@ -607,7 +619,7 @@ const Seed = (() => {
       seed: String(j.seed || ""), generator: String(j.generator || ""), v40: true, settingsString: j.settings, game: String(j.game || ""), ap: j.ap || null,
       placements: j.placements, shops: j.shops || {}, entrances: j.entrances || {},
       hints: hintsOf(String(j.seed || ""), generatorNames(j.placements, String(j.generator || "")), vals, data, String(j.generator || "")),
-      vals, warn: retiredNote(warn, String(j.generator || "")), switches: sw, start: withSkipped(startItems(vals, data.start_items), vals, j.placements), skipped: kakarikoSkip(vals) ? KAKARIKO_LOCATIONS.filter((l) => l in j.placements) : [],
+      vals, warn: retiredNote(warn, String(j.generator || "")), switches: sw, start: withReward(withSkipped(startItems(vals, data.start_items), vals, j.placements), String(j.seed || ""), vals), skipped: kakarikoSkip(vals) ? KAKARIKO_LOCATIONS.filter((l) => l in j.placements) : [],
     };
   }
 
@@ -729,6 +741,181 @@ const Seed = (() => {
     const out = {};
     cur.forEach((d, spot) => { out[T.doors[spot][0]] = T.doors[d][0]; });
     return out;
+  }
+
+  // ---------- OOTRR 1.0's gossip stone hints (hints/mix.rs, from 1.0.0-nightly.40) ----------
+  // 40 stones share: Way of the Hero areas (an area holding something the playthrough needs, two stones each),
+  // foolish areas (shuffled spots holding nothing the logic values, two each), important items (the first three on
+  // two stones), junk items and jokes, topped up in turns, all shuffled by "<seed>/hints", then spread so two
+  // copies of a hint never stand in one area. Way of the Hero and foolish come from OOTRR's playthrough
+  // (spoiler.rs): a seed it can't beat (an Archipelago slot, or a seed OOTRR's rebuild can't finish) has neither.
+  // E: the engine. Returns [{ stone, item, place, text, kind }] (item and place for item hints).
+  function hintMix(E, data, sd) {
+    const H = data.hints, M = H && H.mix;
+    if (!M || !sd || (sd.vals && sd.vals.gossip_hints === false)) return [];
+    const K = H.kinds || {}, N = M.n;
+    const kindOf = (item) => K[item] || null;   // [kind, adv, dungeon]
+    const areaOf = (loc) => { if (H.areas[loc] !== undefined) return H.areas[loc]; const p = H.prefixes.find(([pre]) => loc.startsWith(pre)); return p ? p[1] : null; };
+    const itemText = (name) => {
+      let n = name === "Ice Trap" ? "Rupee (1)" : name;
+      n = (H.shown[n] || n).replace(" (Out of Logic)", "").replace(" (Treasure Chest Game)", "");
+      return n.startsWith("Progressive ") ? `a ${n}` : `the ${n}`;
+    };
+    const told = (item) => { const k = kindOf(item); return !!k && !!k[1] && !M.skip.includes(k[0]) && !M.minor.includes(item); };
+    const valuable = (item) => { const k = kindOf(item); return !k || (!!k[1] && !M.skip.includes(k[0]) && !M.minor.includes(item)); };
+    const norm = (t) => String(t).replace(/[^\p{L}\p{N}]/gu, "").toLowerCase();
+    const leads = (item, place) => {
+      const k = kindOf(item);
+      if (!k) return true;
+      if (["Map", "Compass", "Token"].includes(k[0])) return false;
+      if (M.local.includes(k[0])) { if (!k[2]) return false; let dn = norm(k[2]); if (dn === "ganonscastle") dn = "ganons"; return !norm(place).includes(dn); }
+      return true;
+    };
+    const locs = Object.keys(sd.placements).sort(byteOrder);
+    // hints.rs candidates
+    const items = [], seenI = new Set();
+    for (const loc of locs) {
+      const item = sd.placements[loc];
+      if (!told(item)) continue;
+      const place = areaOf(loc); if (place === null) continue;
+      const key = `${item}\u0000${place}`; if (seenI.has(key)) continue; seenI.add(key);
+      items.push({ item: itemText(item), name: item, place });
+    }
+    // mix.rs junk
+    const junk = [], seenJ = new Set();
+    for (const loc of locs) {
+      const item = sd.placements[loc], k = kindOf(item);
+      if (!k || k[1] || !M.junk_kinds.includes(k[0]) || M.not_junk.includes(item) || item.startsWith("Buy ")) continue;
+      const place = areaOf(loc); if (place === null) continue;
+      const h = { item: itemText(item), name: item, place }, key = `${h.item}\u0000${place}`;
+      if (seenJ.has(key)) continue; seenJ.add(key); junk.push(h);
+    }
+    const rng = hintRng(`${sd.seed}/hints`);
+    const varied = (v) => { rng.shuffle(v); const seen = new Set(), first = [], rest = []; for (const h of v) (seen.has(h.item) ? rest : (seen.add(h.item), first)).push(h); return [...first, ...rest]; };
+    const itemsV = varied(items), junkV = varied(junk);
+    const areas = hintAreas(E, data, sd, areaOf, valuable, leads);
+    hintMix.last = { areas, items: itemsV.length, junk: junkV.length, required: hintAreas.required };
+    // mix.rs mix
+    const hero = areas.hero.slice(), fool = areas.fool.slice(), jokes = M.jokes.slice();
+    rng.shuffle(hero); rng.shuffle(fool); rng.shuffle(jokes);
+    const said = {
+      hero: (p) => ({ kind: "hero", place: p, text: `They say that ${p} is on the way of the hero.` }),
+      fool: (p) => ({ kind: "fool", place: p, text: `They say that clearing ${p} is a foolish choice.` }),
+      item: (h) => ({ kind: "item", item: h.name, place: h.place, text: `They say that ${h.item} lies in ${h.place}.` }),
+      joke: (t) => ({ kind: "joke", text: t }),
+    };
+    const iter = (arr, f) => { let i = 0; return { next: () => (i < arr.length ? f(arr[i++]) : null) }; };
+    const qHero = iter(hero, said.hero), qFool = iter(fool, said.fool), qItems = iter(itemsV, said.item), qJunk = iter(junkV, said.item), qJokes = iter(jokes, said.joke);
+    const slots = H.stones.length, rows = [];
+    let room = slots;
+    const add = (s, copies) => { const n = Math.min(copies, room); if (n > 0) { room -= n; rows.push([s, n]); } };
+    const take = (q, k, copies) => { for (let i = 0; i < k; i++) { const s = q.next(); if (!s) break; add(s, typeof copies === "function" ? copies(i) : copies); } };
+    take(qHero, N.HERO, N.COPIES); take(qFool, N.FOOL, N.COPIES);
+    take(qItems, N.ITEMS, (i) => (i < N.DOUBLED ? N.COPIES : 1));
+    take(qJunk, N.JUNK, 1); take(qJokes, N.JOKES, 1);
+    while (room > 0) {
+      let any = false;
+      for (const [q, copies] of [[qHero, N.COPIES], [qFool, N.COPIES], [qJunk, 1], [qJokes, 1], [qItems, 1]]) { const s = q.next(); if (s) { any = true; add(s, copies); } }
+      if (!any) break;
+    }
+    for (const r of rows) { if (room === 0) break; if (r[1] < N.COPIES) { r[1]++; room--; } }
+    const out = rows.flatMap(([s, n]) => Array(n).fill(s));
+    const toldN = out.length;
+    while (toldN > 0 && out.length < slots) out.push(out[out.length % toldN]);
+    rng.shuffle(out);
+    // mix.rs spread: one hint per stone label (sorted), two copies of a hint never in one area
+    if (!out.length) return [];
+    const labels = H.stones, n = labels.length;
+    const hs = Array.from({ length: n }, (_, i) => out[i % out.length]);
+    const area = (l) => { const x = l.startsWith("GOSSIP_") ? l.slice(7) : l, i = x.lastIndexOf("_"); return i < 0 ? x : x.slice(0, i); };
+    const clash = (i) => { for (let k = 0; k < n; k++) if (k !== i && hs[k].text === hs[i].text && area(labels[k]) === area(labels[i])) return true; return false; };
+    for (let i = 0; i < n; i++) {
+      if (!clash(i)) continue;
+      for (let j = 0; j < n; j++) {
+        if (hs[j].text === hs[i].text) continue;
+        [hs[i], hs[j]] = [hs[j], hs[i]];
+        if (!clash(i) && !clash(j)) break;
+        [hs[i], hs[j]] = [hs[j], hs[i]];
+      }
+    }
+    return labels.map((stone, i) => ({ stone, ...hs[i] }));
+  }
+  // mix.rs areas → sort_areas, with OOTRR's playthrough (spoiler.rs): spheres from the start, then from the last
+  // sphere back each location's item taken away and kept as required when the seed can't be beaten without it.
+  function hintAreas(E, data, sd, areaOf, valuable, leads) {
+    const none = { hero: [], fool: [] };
+    let w;
+    const shops = Object.entries(sd.shops || {}), vanilla = { ...data.vanilla };
+    try {
+      if (shops.length) {
+        // shops/seed.rs layout + shops/logic.rs world: each shelf holds its layout's item (a deal its pool item),
+        // and its rule gains the wallet for the price, and a bottle or King Dodongo for some goods (not on a deal)
+        const S = data.hints.mix.shop || { bottle: [], bombs: [] }, extra = new Map();
+        for (const [loc, e] of shops) {
+          vanilla[loc] = e.deal ? e.pool : e.item;
+          const more = [priceRule(e.price), !e.deal && S.bottle.includes(e.item) ? "has_bottle" : null, !e.deal && S.bombs.includes(e.item) ? "'Defeat King Dodongo'" : null].filter(Boolean);
+          if (more.length) extra.set(loc, more);
+        }
+        const regions = E.buildWorld.patched(data, patchesOf(sd.switches)).map((r) => {
+          if (!r.l || !Object.keys(r.l).some((n) => extra.has(n))) return r;
+          const l = { ...r.l };
+          for (const n of Object.keys(l)) if (extra.has(n)) l[n] = `(${String(l[n]).trim()}) and ${extra.get(n).join(" and ")}`;
+          return { ...r, l };
+        });
+        w = E.buildWorld({ ...data, regions }, applySwitches(data.settings, sd.switches), []);
+      } else w = E.buildWorld(data, applySwitches(data.settings, sd.switches), patchesOf(sd.switches));
+      applyEntrances(w, data.entrances, sd.entrances || {}, data.entr_roll);
+    } catch (e) { return none; }
+    const id = (n) => w.items.find(n), tri = id("Triforce");
+    const real = []; w.locs.forEach((l, k) => { if (l.event === null) real.push(k); });
+    // starts.rs rebuild: vanilla items, then the seed's placements
+    const place = new Array(w.locs.length).fill(null);
+    for (const k of real) { const v = vanilla[w.locs[k].name]; if (v !== undefined) { const i = id(v); if (i !== undefined) place[k] = i; } }
+    for (const [loc, item] of Object.entries(sd.placements)) { const k = w.lix.get(loc), i = id(item); if (k !== undefined && i !== undefined && w.locs[k].event === null) place[k] = i; }
+    const start = Object.entries(sd.start || {}).map(([nm, c]) => [id(nm), c]).filter((p) => p[0] !== undefined);
+    const wins = (pl) => { const s = new E.Search(w, start).run(pl); return tri !== undefined && s.cnt[tri] > 0; };
+    // spheres_of: events count at once, a location's item from the next sphere on
+    const none0 = new Array(w.locs.length).fill(null), got = new Uint8Array(w.locs.length), spheres = [];
+    const have = start.slice();
+    let won = false;
+    for (;;) {
+      const s = new E.Search(w, have).run(none0);
+      if (tri !== undefined && s.cnt[tri] > 0) { won = true; break; }
+      const found = real.filter((k) => !got[k] && s.locAccess(k));
+      if (!found.length) break;
+      for (const k of found) { got[k] = 1; if (place[k] !== null) have.push([place[k], 1]); }
+      spheres.push(found);
+      if (have.some(([i]) => i === tri)) { won = true; break; }
+    }
+    if (!won) return none;
+    const keep = place.slice(), required = new Set();
+    for (let a = spheres.length - 1; a >= 0; a--) for (let b = spheres[a].length - 1; b >= 0; b--) {
+      const l = spheres[a][b], it = keep[l];
+      if (it === null || !w.items.adv[it]) continue;   // taking nothing (or an item the logic ignores) changes nothing
+      keep[l] = null;
+      if (!wins(keep)) { keep[l] = it; required.add(l); }
+    }
+    hintAreas.required = [...required].map((k) => `${w.locs[k].name}=${w.items.names[keep[k]]}`);
+    const by = new Map(), covered = new Set();
+    const tally = (a) => { if (!by.has(a)) by.set(a, { shuffled: 0, valuable: false, hero: false }); return by.get(a); };
+    for (const k of real) {
+      const name = w.locs[k].name, ar = areaOf(name);
+      if (ar === null) continue;
+      covered.add(name);
+      const t = tally(ar);
+      if (name in sd.placements) t.shuffled++;
+      const item = name in sd.placements ? sd.placements[name] : place[k] !== null ? w.items.names[place[k]] : null;
+      if (item === null) continue;
+      const need = required.has(k);
+      t.valuable = t.valuable || need || valuable(item);
+      t.hero = t.hero || (need && leads(item, ar));
+    }
+    for (const [name, item] of Object.entries(sd.placements)) {
+      if (covered.has(name)) continue;
+      const ar = areaOf(name); if (ar !== null) tally(ar).valuable = tally(ar).valuable || valuable(item);
+    }
+    const keys = [...by.keys()].sort(byteOrder);
+    return { hero: keys.filter((a) => by.get(a).hero), fool: keys.filter((a) => !by.get(a).valuable && by.get(a).shuffled >= data.hints.mix.n.FOOL_SPOTS) };
   }
 
   // Corrections the tracker makes to OOTRR's logic (still needed in 0.8.2), where it lets you do something the game doesn't.
@@ -1068,11 +1255,18 @@ const Seed = (() => {
     const out = [];
     for (const stone of H.stones) {
       const text = texts[stone];
-      const m = text && /^They say that (?:a|the) (.+) lies in (.+)\.$/.exec(text);
-      if (m) out.push({ stone, item: item[m[1]] || m[1], place: m[2], text, game: true });
+      if (!text) continue;
+      // OOTRR 1.0 (hints/mix.rs) also says Way of the Hero, foolish and joke lines, and an Archipelago item hint
+      // names "Ami's Master Sword" with no "a"/"the": every stone is kept, item hints with their item and place
+      const t = text.replace(/\s+/g, " ").trim();
+      const m = /^They say that (?:(?:a|the) )?(.+) lies in (.+)\.$/.exec(t), hero = /^They say that (.+) is on the way of the hero\.$/.exec(t), fool = /^They say that clearing (.+) is a foolish choice\.$/.exec(t);
+      if (m) out.push({ stone, kind: "item", item: item[m[1]] || m[1], place: m[2], text: t, game: true });
+      else if (hero) out.push({ stone, kind: "hero", place: hero[1], text: t, game: true });
+      else if (fool) out.push({ stone, kind: "fool", place: fool[1], text: t, game: true });
+      else out.push({ stone, kind: "joke", text: t, game: true });
     }
     return out.length ? out : null;
   }
-  return { rollDoors, soulItems, doorWires, wireDoors, hintsFromModOnly, RENAMES40, NIGHTLY40, followsStable, stableVersion, tooNew, tooNewText, enabled, poolOf, hintsFromGame, tradeShuffle, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, applyEntrances, withFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9, RENAMES33 };
+  return { hintMix, startReward, rollDoors, soulItems, doorWires, wireDoors, hintsFromModOnly, RENAMES40, NIGHTLY40, followsStable, stableVersion, tooNew, tooNewText, enabled, poolOf, hintsFromGame, tradeShuffle, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, applyEntrances, withFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9, RENAMES33 };
 })();
 if (typeof module !== "undefined") module.exports = Seed;
