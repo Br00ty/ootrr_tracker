@@ -49,7 +49,9 @@ public static class OotrrLive
     const int BOOL64_TYPE = 0xC58;                  // GameDataMgr offset of the Bool64bitKey entry (v131072)
     const ulong BOOL64_PROBE = 0xECDC46B409ED7D38UL; // the game's first Gold Skulltula key: every save knows it
     const uint MEM_COMMIT = 0x1000;
-    static readonly string[] PORT_EXES = { "longshot.exe", "hookshot.exe" };
+    // longshot-game.exe: the game the Longshot launcher (nightly-1065, Dec 2026) builds into
+    // %LOCALAPPDATA%\Longshot\data\versions\<id>\builds\<name>, with its files in data\ (no romfs folder: it reads the .nup)
+    static readonly string[] PORT_EXES = { "longshot.exe", "hookshot.exe", "longshot-game.exe" };
     static readonly string[] EMULATOR_EXES = { "lichii.exe", "ryuchii.exe", "eden.exe", "yuzu.exe", "suyu.exe", "citron.exe", "sudachi.exe" };
 
     static IntPtr handle = IntPtr.Zero;
@@ -112,7 +114,13 @@ public static class OotrrLive
     }
     static bool IsPortFolder(string folder)
     {
-        try { return folder != null && File.Exists(Path.Combine(folder, "image.bin")) && Directory.Exists(Path.Combine(folder, "romfs")); }
+        try
+        {
+            if (folder == null) return false;
+            if (File.Exists(Path.Combine(folder, "image.bin")) && Directory.Exists(Path.Combine(folder, "romfs"))) return true;
+            // the launcher's builds: data\image.bin beside a longshot_build.json
+            return File.Exists(Path.Combine(folder, @"data\image.bin")) && File.Exists(Path.Combine(folder, "longshot_build.json"));
+        }
         catch { return false; }
     }
     static bool IsPort(string image)
@@ -161,6 +169,37 @@ public static class OotrrLive
         return false;
     }
 
+    // A port keeps the guest memory at HOST_BASE. Should a build put it elsewhere, look for it: the guest memory is
+    // one big reservation, so try the start of each large one (and a few spots into it) as the base, keeping the
+    // one where the game data slot leads to the game's save data (ValidSlot).
+    static bool FindBase()
+    {
+        List<ulong> bases = new List<ulong>();
+        ulong address = 0x10000;
+        MBI info;
+        while (VirtualQueryEx(handle, new IntPtr((long)address), out info, new IntPtr(Marshal.SizeOf(typeof(MBI)))) != IntPtr.Zero)
+        {
+            ulong start = info.AllocationBase;
+            if (info.State == MEM_COMMIT && start != 0 && !bases.Contains(start)) bases.Add(start);
+            ulong next = info.BaseAddress + info.RegionSize;
+            if (next <= address) break;
+            address = next;
+        }
+        foreach (ulong start in bases)
+        {
+            // the guest address space may start at the reservation, or the reservation may begin at guest 0x80000000
+            foreach (ulong b in new ulong[] { start, start - 0x80000000UL, start - 0x80020000UL })
+            {
+                if (b > start) continue;   // wrapped
+                if (Raw(b + GAMEDATA_SLOT, 8) == null) continue;
+                baseAddr = b;
+                if (ValidSlot(GAMEDATA_SLOT)) { slot = GAMEDATA_SLOT; return true; }
+            }
+        }
+        baseAddr = HOST_BASE;
+        return false;
+    }
+
     static bool Alive()
     {
         if (handle == IntPtr.Zero) return false;
@@ -196,6 +235,7 @@ public static class OotrrLive
                 {
                     baseAddr = HOST_BASE; slot = GAMEDATA_SLOT;
                     ok = Raw(HOST_BASE + GAMEDATA_SLOT, 8) != null && ValidSlot(GAMEDATA_SLOT);   // the launcher shares the exe: keep the game
+                    if (!ok && name == "longshot-game.exe") ok = FindBase();   // a launcher build: its memory may sit elsewhere
                 }
             }
             catch { ok = false; }
@@ -370,6 +410,31 @@ public static class OotrrLive
     }
 
     // ---------- the newest progress.sav ----------
+    // folders the Longshot launcher (Dec 2026) lists: the game folders of its mod profiles and builds, and its save
+    // sources ("user": the folder holding save\)
+    static List<string> LauncherFolders(string key = "folder")
+    {
+        List<string> outList = new List<string>();
+        try
+        {
+            string home = Path.Combine(Environment.GetEnvironmentVariable("LOCALAPPDATA") ?? "", "LongshotLauncher");
+            if (!Directory.Exists(home)) return outList;
+            foreach (string file in Directory.GetFiles(home, "*.json"))
+            {
+                string text = File.ReadAllText(file);
+                string pattern = key == "user" ? "\"user\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"" : "\"(?:folder:((?:[^\"\\\\]|\\\\.)*)\"|folder\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\")";
+                foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(text, pattern))
+                {
+                    string v = m.Groups[1].Success && m.Groups[1].Value.Length > 0 ? m.Groups[1].Value : (m.Groups.Count > 2 ? m.Groups[2].Value : "");
+                    v = v.Replace("\\\\", "\\");
+                    if (v.Length > 0 && !outList.Contains(v)) outList.Add(v);
+                }
+            }
+        }
+        catch { }
+        return outList;
+    }
+
     static List<string> SaveRoots()
     {
         List<string> roots = new List<string>();
@@ -377,6 +442,7 @@ public static class OotrrLive
         // Longshot and Hookshot keep their saves in %APPDATA%\<name>\save (Longshot's log: "fs: mounted save");
         // older Longshot builds used %USERPROFILE%\Games\Longshot\user\save
         roots.Add(Path.Combine(appdata, @"Longshot\save"));
+        foreach (string u in LauncherFolders("user")) roots.Add(Path.Combine(u, "save"));
         roots.Add(Path.Combine(appdata, @"Hookshot\save"));
         roots.Add(Path.Combine(home, @"Games\Longshot\user\save"));
         foreach (string emu in new string[] { "lichii", "ryuchii", "eden", "yuzu", "suyu", "citron", "sudachi" })
@@ -468,6 +534,9 @@ public static class OotrrLive
                 }
         }
         catch { }
+        // the Longshot launcher's mod profiles (%LOCALAPPDATA%\LongshotLauncher\<channel>-mods-v1.json: "folder:<game folder>")
+        // and its builds (builds.json "folder"): their mods folders
+        foreach (string f in LauncherFolders()) roots.Add(Path.Combine(f, "mods"));
         foreach (string s in ((Environment.GetEnvironmentVariable("OOTRR_SAVES") ?? "") + ";" + (Environment.GetEnvironmentVariable("OOTRR_MODS") ?? "")).Split(';'))
         {
             if (s.Trim().Length == 0) continue;
