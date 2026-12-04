@@ -60,6 +60,8 @@ h2{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--dim);
 .bk.pic.on img{filter:none;opacity:1}
 /* the counters column: small enough that counters, keys and silver rupees fit a 1080p window with pictures on */
 #items2 h2{margin:10px 14px 4px}
+#items2 .grid.trade{grid-template-columns:repeat(7,1fr);gap:3px}
+#items2 .grid.trade .it{font-size:9px}
 .dtab .ico{width:15px;height:15px}
 .dtab .bk.pic img{width:15px;height:15px}
 .dtab .bk{padding:0 6px;line-height:15px}
@@ -2677,8 +2679,9 @@ function renderItems() {
     h("h2", { title: silverShuffled() ? "Silver rupees are shuffled: find five for a room to open it." : "Silver rupees aren't shuffled in these settings: each room's five are where they always are, and the logic counts them as you find them." }, "Silver rupees"),
     h("table", { class: "dtab" }, SILVER.map(([d, room, it]) => h("tr", { title: `${d}: ${room}${hintTip(it)}`, class: hintTip(it) ? "hinted" : "" },
       h("td", {}, d, SILVER.filter((x) => x[0] === d).length > 1 ? h("span", { style: "color:var(--faint);font-size:11px;margin-left:5px" }, room) : null), h("td", { style: "text-align:right" }, counter(it, 5))))),
-    h("h2", {}, "Child trade"), h("div", { class: g }, CHILD_TRADE.map(tile)),
-    h("h2", {}, "Adult trade"), h("div", { class: g }, ADULT_TRADE.map(tile)),
+    // seven to a row, so the child trade fits on one line and the column needs no scroll bar on a 1080p screen (2026-12-04)
+    h("h2", {}, "Child trade"), h("div", { class: g + " trade" }, CHILD_TRADE.map(tile)),
+    h("h2", {}, "Adult trade"), h("div", { class: g + " trade" }, ADULT_TRADE.map(tile)),
   ];
   if (wide) { el.replaceChildren(...K(main)); el2.replaceChildren(...K(more)); }
   else { el.replaceChildren(...K(main, more)); el2.replaceChildren(); }
