@@ -3169,7 +3169,24 @@ async function loadSeedFile(f) {
   catch (e) { W.err = `Couldn't read ${f.name}: ${e.message}`; paintAuto(); return; }
   useSeed(sd);
 }
+// An Archipelago patch has no door list or shop deals: OOTRR rolls them from the settings and seed when it builds the
+// player's mod (ap/patch.rs check), and writes them into the mod's Seed.ootrr, which has the same seed and settings.
+// So with an .apootrr loaded, that seed file (from the Longshot helper, or loaded by hand) adds its doors and shop
+// deals to the Archipelago seed instead of replacing it (the user's AP game, 2026-12-04: dungeon entrances shuffled,
+// the map acting vanilla).
+const doorsMissing = (sd) => !!(sd && sd.ap && sd.vals && sd.vals.shuffle_entrances && sd.vals.shuffle_entrances !== "off" && !Object.keys(sd.entrances || {}).length);
+function addModParts(sd) {
+  const cur = S.seed;
+  // the seed text alone: an Archipelago seed's is the player's own ("ap…p2"), and the mod's settings string may be
+  // written afresh from the same settings
+  if (!cur || !cur.ap || sd.ap || !cur.seed || cur.seed !== sd.seed) return false;
+  const ent = Object.keys(cur.entrances || {}).length ? cur.entrances : sd.entrances || {};
+  const shops = Object.keys(cur.shops || {}).length ? cur.shops : sd.shops || {};
+  if (ent !== cur.entrances || shops !== cur.shops) { S.seed = { ...cur, entrances: ent, shops }; save(); render(); }
+  return true;
+}
 function useSeed(sd) {
+  if (addModParts(sd)) return;
   const fresh = !S.seed || seedId(S.seed) !== seedId(sd);
   // the same seed loaded again keeps the stones read from the mod
   if (!fresh && S.seed.gameHints) sd = { ...sd, gameHints: S.seed.gameHints, gameHintsSig: S.seed.gameHintsSig };
@@ -3210,7 +3227,9 @@ function paintSeed() {
   const notes = [];
   if (S.seed) {
     const v = S.seed.vals;
-    if (ENTR_ERR) notes.push(`This seed's dungeon entrances couldn't be read (${ENTR_ERR}). The tracker's logic assumes vanilla entrances.`);
+    if (doorsMissing(S.seed)) notes.push(h("span", {}, "Dungeon entrances are shuffled in this Archipelago game, but the .apootrr doesn't say which door leads where (OOTRR works that out when it builds your mod). With the Longshot helper running the tracker takes them from your mod by itself; or click ",
+      h("a", { href: "#", style: "color:var(--gold)", onclick: (e) => { e.preventDefault(); $("#seedFile").click(); } }, "Load seed"), " and pick the Seed.ootrr in your OOTRR mod's folder: it adds the doors and keeps everything else. Until then the map and logic use vanilla entrances."));
+    else if (ENTR_ERR) notes.push(`This seed's dungeon entrances couldn't be read (${ENTR_ERR}). The tracker's logic assumes vanilla entrances.`);
     else if (v.shuffle_entrances && v.shuffle_entrances !== "off" && v.shuffle_entrances !== "dungeons") notes.push("Entrances are shuffled in this seed. The tracker only follows shuffled dungeon entrances; the rest of its logic assumes vanilla entrances.");
     else if (entrancesShuffled()) notes.push(h("span", {}, "Dungeon entrances are shuffled in this seed, and the logic follows them. Under each dungeon, click ", h("b", {}, "door: ?"), " to show which door leads to it, or ",
       h("a", { href: "#", style: "color:var(--gold)", onclick: (e) => { e.preventDefault(); const all = DUNGEON_AREAS.filter((d) => POOL.has(d)); const open = all.every((d) => S.reveal[d]); all.forEach((d) => (S.reveal[d] = !open)); render(); } }, "show or hide them all"), "."));
@@ -4101,6 +4120,7 @@ async function checkModSeed(ms) {
     if (!r.ok) throw new Error("The helper couldn't open the file (it may be in use, or was just moved).");
     sd = await parseSeedBytes(await r.arrayBuffer());
   } catch (e) { modSeedProblem(ms, e.message); return; }
+  if (addModParts(sd)) { modHints(ms); return; }
   if (S.seed && seedId(S.seed) === seedId(sd)) { modHints(ms); return; }
   if (!S.seed) { useSeed(sd); modHints(ms); return; }
   const show = () => { $("#dlgBody").replaceChildren(h("h3", {}, "New seed in your Longshot mod"),
