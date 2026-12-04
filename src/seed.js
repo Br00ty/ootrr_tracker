@@ -599,7 +599,13 @@ const Seed = (() => {
       format: "ootrr-seed", version: 1, generator: `ootrr-core ${typeof j.app === "string" && /^\d+\.\d+\.\d+/.test(j.app) ? j.app : NIGHTLY9} (Archipelago)`, seed: j.seed, settings: j.settings, game: "",
       placements, ap: { slot: String(j.slot || ""), player: j.player, seedName: String(j.seed_name || ""), foreign: Object.keys(foreign).length, remote: (j.remote || []).length,
         // the room's number for each location (Archipelago location ids), for the room connection
-        ids: j.location_ids && typeof j.location_ids === "object" ? j.location_ids : null },
+        ids: j.location_ids && typeof j.location_ids === "object" ? j.location_ids : null,
+        // for the gossip stones (hints/mix.rs through ap/build.rs away): the other players' items at our spots,
+        // with OOTRR's label for each, and our items that other worlds hold, in the patch's order
+        hint: {
+          foreign: Object.fromEntries(Object.entries(foreign).map(([loc, f]) => [loc, { label: String(j.placements[loc] || `AP: ${loc}`), item: String(f.item || ""), player: String(f.player || ""), progression: f.progression === true }])),
+          away: (j.remote || []).map((r) => [String(r.item || ""), String(r.player || "")]),
+        } },
     };
   }
   function parseFile(text, data) {
@@ -753,10 +759,21 @@ const Seed = (() => {
   function hintMix(E, data, sd) {
     const H = data.hints, M = H && H.mix;
     if (!M || !sd || (sd.vals && sd.vals.gossip_hints === false)) return [];
-    const K = H.kinds || {}, N = M.n;
+    const K = { ...(H.kinds || {}) }, N = M.n;
+    // An Archipelago seed (ap/build.rs): another player's item at one of our spots is a label OOTRR registers as an
+    // item (kind "Item", valued when it's progression) and names "Ami's Boomerang"; our items that other worlds hold
+    // are hinted in "Ami's world". Labels here are per spot (OOTRR's "AP: <key>" are one per item too).
+    const plain = (t) => { let x = String(t).replace(/[{}\\|]|[\u0000-\u001f\u007f]/g, " ").split(/\s+/).filter(Boolean).join(" "); return [...x].length <= 40 ? x : [...x].slice(0, 37).join("") + "..."; };
+    const shownAs = {}, placed = { ...sd.placements };
+    const apHint = sd.ap && sd.ap.hint;
+    if (apHint) for (const [loc, f] of Object.entries(apHint.foreign)) {
+      const label = f.label;
+      placed[loc] = label; K[label] = ["Item", f.progression ? 1 : 0, null]; shownAs[label] = `${plain(f.player)}'s ${plain(f.item)}`;
+    }
     const kindOf = (item) => K[item] || null;   // [kind, adv, dungeon]
     const areaOf = (loc) => { if (H.areas[loc] !== undefined) return H.areas[loc]; const p = H.prefixes.find(([pre]) => loc.startsWith(pre)); return p ? p[1] : null; };
     const itemText = (name) => {
+      if (shownAs[name] !== undefined) return shownAs[name];
       let n = name === "Ice Trap" ? "Rupee (1)" : name;
       n = (H.shown[n] || n).replace(" (Out of Logic)", "").replace(" (Treasure Chest Game)", "");
       return n.startsWith("Progressive ") ? `a ${n}` : `the ${n}`;
@@ -771,20 +788,26 @@ const Seed = (() => {
       if (M.local.includes(k[0])) { if (!k[2]) return false; let dn = norm(k[2]); if (dn === "ganonscastle") dn = "ganons"; return !norm(place).includes(dn); }
       return true;
     };
-    const locs = Object.keys(sd.placements).sort(byteOrder);
+    const locs = Object.keys(placed).sort(byteOrder);
     // hints.rs candidates
     const items = [], seenI = new Set();
     for (const loc of locs) {
-      const item = sd.placements[loc];
+      const item = placed[loc];
       if (!told(item)) continue;
       const place = areaOf(loc); if (place === null) continue;
+      const key = `${item}\u0000${place}`; if (seenI.has(key)) continue; seenI.add(key);
+      items.push({ item: itemText(item), name: item, place });
+    }
+    for (const [item, player] of (apHint && apHint.away) || []) {
+      const place = `${plain(player)}'s world`;
+      if (!told(item)) continue;
       const key = `${item}\u0000${place}`; if (seenI.has(key)) continue; seenI.add(key);
       items.push({ item: itemText(item), name: item, place });
     }
     // mix.rs junk
     const junk = [], seenJ = new Set();
     for (const loc of locs) {
-      const item = sd.placements[loc], k = kindOf(item);
+      const item = placed[loc], k = kindOf(item);
       if (!k || k[1] || !M.junk_kinds.includes(k[0]) || M.not_junk.includes(item) || item.startsWith("Buy ")) continue;
       const place = areaOf(loc); if (place === null) continue;
       const h = { item: itemText(item), name: item, place }, key = `${h.item}\u0000${place}`;
