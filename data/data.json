@@ -19260,5 +19260,44 @@
    [3,33.89,119.51,-4.49],
    [3,-77.9,126.6,-99.17]
   ]
+ },
+ "entr_roll":{
+  "steps":600,
+  "doors":[
+   ["Deku Tree","KF Outside Deku Tree","Deku Tree Lobby","Deku Tree Lobby","KF Outside Deku Tree","KF Outside Deku Tree"],
+   ["Dodongos Cavern","Death Mountain","Dodongos Cavern Beginning","Dodongos Cavern Beginning","Death Mountain","Death Mountain"],
+   ["Jabu Jabus Belly","Zoras Fountain","Jabu Jabus Belly Beginning","Jabu Jabus Belly Beginning","Zoras Fountain","Zoras Fountain"],
+   ["Bottom of the Well","Kakariko Village","Bottom of the Well","Bottom of the Well","Kakariko Village","Kakariko Village"],
+   ["Forest Temple","SFM Forest Temple Entrance Ledge","Forest Temple Lobby","Forest Temple Lobby","SFM Forest Temple Entrance Ledge","Sacred Forest Meadow"],
+   ["Fire Temple","DMC Fire Temple Entrance","Fire Temple Lower","Fire Temple Lower","DMC Fire Temple Entrance","DMC Central Local"],
+   ["Water Temple","Lake Hylia","Water Temple Lobby","Water Temple Lobby","Lake Hylia","Lake Hylia"],
+   ["Shadow Temple","Graveyard Warp Pad Region","Shadow Temple Entryway","Shadow Temple Entryway","Graveyard Warp Pad Region","Graveyard Warp Pad Region"],
+   ["Spirit Temple","Desert Colossus","Spirit Temple Lobby","Spirit Temple Lobby","Desert Colossus From Spirit Lobby","Desert Colossus"],
+   ["Ice Cavern","ZF Ice Ledge","Ice Cavern Beginning","Ice Cavern Beginning","ZF Ice Ledge","ZF Ice Ledge"],
+   ["Gerudo Training Ground","Gerudo Fortress","Gerudo Training Ground Lobby","Gerudo Training Ground Lobby","Gerudo Fortress","Gerudo Fortress"]
+  ],
+  "warps":[
+   ["Deku Tree","Queen Gohma Blue Warp"],
+   ["Dodongos Cavern","King Dodongo Blue Warp"],
+   ["Jabu Jabus Belly","Barinade Blue Warp"],
+   ["Forest Temple","Phantom Ganon Blue Warp"],
+   ["Fire Temple","Volvagia Blue Warp"],
+   ["Water Temple","Morpha Blue Warp"],
+   ["Shadow Temple","Bongo Bongo Blue Warp"],
+   ["Spirit Temple","Twinrova Blue Warp"]
+  ],
+  "fit":[
+   [1,1,1,1,1,1,1,1,1,1,1],
+   [1,1,1,1,1,1,1,1,1,1,1],
+   [1,1,1,1,1,1,1,1,0,0,1],
+   [1,1,1,1,1,1,1,1,1,1,1],
+   [1,1,1,1,1,1,1,1,1,1,1],
+   [1,1,1,1,1,1,1,1,1,1,1],
+   [1,1,1,1,1,1,1,1,1,1,1],
+   [1,1,1,1,1,1,1,1,1,1,1],
+   [1,1,1,1,1,1,1,1,1,1,1],
+   [1,1,1,1,1,1,1,1,0,1,1],
+   [1,1,1,1,1,1,1,1,0,1,1]
+  ]
  }
 }
