@@ -52,5 +52,6 @@ assert set(stones) == set(where), 'stones without a position: %s' % sorted(set(s
 
 d = json.load(open(out_path))
 d['hints'] = {'items': hint_items, 'areas': areas, 'prefixes': prefixes, 'shown': shown, 'stones': stones, 'where': where}
-json.dump(d, open(out_path, 'w'), separators=(',', ':'))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import jsonfmt  # one entry per line: readable diffs
+jsonfmt.dump(d, out_path)
 print('hints: %d items, %d areas, %d stones' % (len(hint_items), len(areas), len(stones)))

@@ -12,5 +12,6 @@ rem = json.load(open(os.path.join(root, 'data', 'remake_vanilla.json')))['locati
 d = json.load(open(out_path))
 n = sum(1 for k, v in rem.items() if d['vanilla'].get(k) != v)
 d['vanilla'] = {**d['vanilla'], **rem}
-json.dump(d, open(out_path, 'w'), separators=(',', ':'))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import jsonfmt  # one entry per line: readable diffs
+jsonfmt.dump(d, out_path)
 print('remake vanilla: %d locations take the remake item' % n)
