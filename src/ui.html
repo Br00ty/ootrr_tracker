@@ -2471,6 +2471,9 @@ function heldItem(item) {
   return TILE_NAMES.has(t) || HELD_EXTRA.has(t);
 }
 function tileOf(item) {
+  // a hint can name no item (Way of the Hero, foolish and joke stones, OOTRR 1.0): no tile (2026-12-04, a player's
+  // tracker failed to start once such a stone was ticked as heard)
+  if (typeof item !== "string") return null;
   if (!TILE_NAMES) TILE_NAMES = new Set([...INV, ...ARROWS, ...GEAR, ...SONGS, ...REWARDS, ...CHILD_TRADE, ...ADULT_TRADE].map((t) => t[0]));
   if (TILE_NAMES.has(item)) return item;
   if (/^Bombchus/.test(item)) return "Bombchus";
@@ -2506,7 +2509,7 @@ function stoneName(stone) {
 }
 // the hover text for a tile: what the heard stones said about its item
 function hintTip(tileName) {
-  const hs = seedHints().filter((x) => S.heard && S.heard[x.stone] && tileOf(x.item) === tileName);
+  const hs = seedHints().filter((x) => S.heard && S.heard[x.stone] && x.item && tileOf(x.item) === tileName);
   if (!hs.length) return "";
   // only what the stones said: naming the stone read like the item's own spot
   const said = [...new Set(hs.map((x) => x.text))];
