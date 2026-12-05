@@ -1235,7 +1235,9 @@ const Seed = (() => {
     // read the settings string again with this version's schema (a stored seed keeps the values its
     // tracker version read, which can use choices OOTRR has since renamed)
     const legacy = isLegacy(sd.generator);
-    if (sd.settingsString) try { sd = { ...sd, vals: decodeSettings(sd.settingsString, data.schema, legacy, sd.generator).vals }; } catch (e) { /* keep the stored values */ }
+    // and its notes with them: a seed loaded before this version knew a setting kept "unknown setting number …"
+    // (2026-12-05: 240/241, the Skulltula repeat reward, on seeds loaded before the .47 update)
+    if (sd.settingsString) try { const d = decodeSettings(sd.settingsString, data.schema, legacy, sd.generator); sd = { ...sd, vals: d.vals, warn: retiredNote(d.warn, String(sd.generator || "")) }; } catch (e) { /* keep the stored values */ }
     return { ...sd, hints: hintsOf(sd.seed, generatorNames(sd.placements, sd.generator), sd.vals, data, sd.generator), switches: withPlacedPatches(logicSwitches(sd.vals, legacy, sd.generator), sd.placements, data), start: withSkipped(startItems(sd.vals, data.start_items), sd.vals, sd.placements), skipped: kakarikoSkip(sd.vals) ? KAKARIKO_LOCATIONS.filter((l) => l in sd.placements) : [] };
   }
 
