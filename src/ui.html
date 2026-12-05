@@ -666,7 +666,9 @@ const autoItem = (n) => S.auto.items[n] || 0;
 const have = (n) => n === "Master Sword" && swordVanilla() ? 1 : SHIELDS.includes(n) ? +(shieldTier() > SHIELDS.indexOf(n)) : Math.max(S.items[n] || 0, autoItem(n), startOf(n), keysFound(n), itemsFound(n), n === "Progressive Shield" ? shieldStart() : 0, roomItem(n));
 // items the Archipelago room has sent this slot (apReceived): some leave no mark in the save (the Gerudo Membership
 // Card handed over by OOTRR's AP client sets no IsGet row, seen in the user's saves 2026-11-29)
-const roomItem = (n) => (S.apItems && S.apItems[n]) || 0;
+// items the Archipelago room sent: only while an Archipelago seed is loaded (2026-12-05: with no seed, the last
+// room's items stayed lit and couldn't be taken away, even after Reset progress)
+const roomItem = (n) => (S.seed && S.seed.ap && S.apItems && S.apItems[n]) || 0;
 // The shields are one tracker item that goes Deku Shield -> Hylian Shield -> Mirror Shield (the user's choice,
 // 2026-11-22): its tier counts as having that shield and the ones before it, in the logic and for drop checks.
 const SHIELDS = ["Deku Shield", "Hylian Shield", "Mirror Shield"];
@@ -3208,6 +3210,8 @@ $("#resetBtn").onclick = (e) => {
   // a reset is for a new run: saves written before it (the last run's) are no longer read by themselves (live
   // tracking or a watched folder), even after a restart; the next save the game writes is. Load saves still reads
   // any save on purpose (the user, 2026-12-05: the last run's items came back right after a reset)
+  // the room's items and hints go too; a connected room sends its items again at once (they belong to the game)
+  S.apItems = {}; S.apHints = {}; if (typeof AP === "object" && AP && AP.done) AP.done = new Set();
   S.resetAt = Date.now(); diagLog("reset progress"); save(); render();
 };
 // a save the game wrote before the last Reset progress (ms since 1970; undefined when unknown)

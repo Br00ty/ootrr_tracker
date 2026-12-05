@@ -3760,7 +3760,9 @@ const autoItem = (n) => S.auto.items[n] || 0;
 const have = (n) => n === "Master Sword" && swordVanilla() ? 1 : SHIELDS.includes(n) ? +(shieldTier() > SHIELDS.indexOf(n)) : Math.max(S.items[n] || 0, autoItem(n), startOf(n), keysFound(n), itemsFound(n), n === "Progressive Shield" ? shieldStart() : 0, roomItem(n));
 // items the Archipelago room has sent this slot (apReceived): some leave no mark in the save (the Gerudo Membership
 // Card handed over by OOTRR's AP client sets no IsGet row, seen in the user's saves 2026-11-29)
-const roomItem = (n) => (S.apItems && S.apItems[n]) || 0;
+// items the Archipelago room sent: only while an Archipelago seed is loaded (2026-12-05: with no seed, the last
+// room's items stayed lit and couldn't be taken away, even after Reset progress)
+const roomItem = (n) => (S.seed && S.seed.ap && S.apItems && S.apItems[n]) || 0;
 // The shields are one tracker item that goes Deku Shield -> Hylian Shield -> Mirror Shield (the user's choice,
 // 2026-11-22): its tier counts as having that shield and the ones before it, in the logic and for drop checks.
 const SHIELDS = ["Deku Shield", "Hylian Shield", "Mirror Shield"];
@@ -6273,11 +6275,11 @@ $("#aboutBtn").onclick = () => {
 // Popout Map Tracker (the user, 2026-11-30, in place of "Hide all but Map"): the map in a window of its own,
 // to put on a second screen while the main window keeps everything else
 let PW = null;
-// The popout's address carries this page's build (a9da43dba9, from tools/assemble.py), so a browser never shows it
+// The popout's address carries this page's build (f4dd26a8b3, from tools/assemble.py), so a browser never shows it
 // from a copy it kept of an older page (2026-12-02: the popout kept its side columns after an update), and the
 // button always (re)loads it: an open popout from an older page is brought up to date too.
 function openPopout() {
-  const u = new URL(location.href); u.search = "?popout&v=a9da43dba9"; u.hash = "";
+  const u = new URL(location.href); u.search = "?popout&v=f4dd26a8b3"; u.hash = "";
   PW = window.open(u.href, "ootrr-popout-map", "popup=yes,width=1000,height=800");
   if (PW) try { PW.focus(); } catch (e) {}
   if (!PW) { $("#dlgBody").replaceChildren(h("h3", {}, "Popout Map Tracker"), h("p", {}, "The browser blocked the new window. Allow pop-ups for this page (the icon at the right end of the address bar), then click Popout Map Tracker again."), h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); }
@@ -6302,6 +6304,8 @@ $("#resetBtn").onclick = (e) => {
   // a reset is for a new run: saves written before it (the last run's) are no longer read by themselves (live
   // tracking or a watched folder), even after a restart; the next save the game writes is. Load saves still reads
   // any save on purpose (the user, 2026-12-05: the last run's items came back right after a reset)
+  // the room's items and hints go too; a connected room sends its items again at once (they belong to the game)
+  S.apItems = {}; S.apHints = {}; if (typeof AP === "object" && AP && AP.done) AP.done = new Set();
   S.resetAt = Date.now(); diagLog("reset progress"); save(); render();
 };
 // a save the game wrote before the last Reset progress (ms since 1970; undefined when unknown)
@@ -6860,7 +6864,7 @@ function b64(u8) { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += 
 function saveDiag() {
   const { seed, ...state } = S;
   const rep = {
-    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261205.47", build: "a9da43dba9",
+    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261205.47", build: "f4dd26a8b3",
     app: window.OOTRR_APP ? { version: window.OOTRR_APP.version || null, linux: !!window.OOTRR_APP.linux } : null,
     browser: navigator.userAgent, url: location.href.split("?")[0],
     seed: seed || null, state,
