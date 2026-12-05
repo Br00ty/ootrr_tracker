@@ -3955,12 +3955,14 @@ function paintAuto() {
   }
   else kids.push(h("span", {}, "Auto-tracking off"));
   if (watching || W.saved) kids.push(h("button", { class: "btn", onclick: disconnect, title: "Stop watching the save folder and forget it. Items and checks already tracked from your save stay." }, "Disconnect"));
-  if (W.saved && !W.dir) kids.push(
+  // the desktop app reads the saves itself (its built-in helper): none of the website's save-folder workarounds,
+  // PowerShell included, apply there (the user, 2026-12-05)
+  if (W.saved && !W.dir && !window.OOTRR_APP) kids.push(
     h("button", { class: "btn", title: "Copies the command that starts copying your saves (paste it into a PowerShell window and press Enter)", onclick: async (e) => { const b = e.currentTarget; b.textContent = (await copyText(COPY_CMD)) ? "Copied: paste into PowerShell" : "See ? for the command"; } }, "Copy start command"),
     h("button", { class: "btn", onclick: reconnect }, "Reconnect save folder"));
-  if (!watching) kids.push(h("button", { class: "btn", style: "border-color:var(--gold)", onclick: openLongshot, title: "Live tracking from the game's memory (Longshot, Hookshot or Lichii on Windows): checks tick the moment you get them" }, "Longshot"));
-  if (canWatch && !W.blocked && !watching && !W.saved) kids.push(h("button", { class: "btn", onclick: watchFolder, title: "Pick the game's save folder. The tracker rereads the newest progress.sav every 2 seconds." }, "Watch save folder"));
-  if (!watching) kids.push(h("button", { class: "btn", style: "padding:5px 8px", onclick: openWatchHelp, title: canWatch ? "Can't pick your save folder? (Chrome refuses folders inside AppData)" : "Why can't this browser watch the save folder?" }, "?"));
+  if (!watching) kids.push(h("button", { class: "btn", style: "border-color:var(--gold)", onclick: openLongshot, title: APP ? "Live tracking is built into the app: open it to resume it or add a save folder" : "Live tracking from the game's memory (Longshot, Hookshot or Lichii on Windows): checks tick the moment you get them" }, "Longshot"));
+  if (canWatch && !APP && !W.blocked && !watching && !W.saved) kids.push(h("button", { class: "btn", onclick: watchFolder, title: "Pick the game's save folder. The tracker rereads the newest progress.sav every 2 seconds." }, "Watch save folder"));
+  if (!watching && !window.OOTRR_APP) kids.push(h("button", { class: "btn", style: "padding:5px 8px", onclick: openWatchHelp, title: canWatch ? "Can't pick your save folder? (Chrome refuses folders inside AppData)" : "Why can't this browser watch the save folder?" }, "?"));
   kids.push(h("button", { class: "btn", onclick: () => $("#saveFile").click(), title: "Pick the save folder (or any folder above the slots) to read the newest save of all slots once. Click again to read it again. You can also drop the folder here." }, watching ? "Load saves once" : "Load saves"));
   kids.push(h("label", { title: "Jump to the area Link is in when the save changes", style: "display:flex;align-items:center;gap:4px;cursor:pointer" },
     (() => { const c = h("input", { type: "checkbox" }); c.checked = S.follow; c.onchange = () => { S.follow = c.checked; save(); }; return c; })(), "Follow Link"));
