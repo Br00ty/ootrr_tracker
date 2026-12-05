@@ -2551,7 +2551,10 @@ function tileOf(item) {
   if (typeof item !== "string") return null;
   if (!TILE_NAMES) TILE_NAMES = new Set([...INV, ...ARROWS, ...GEAR, ...SOULS, MASTER_SWORD, ...SONGS, ...REWARDS, ...CHILD_TRADE, ...ADULT_TRADE].map((t) => t[0]));
   if (TILE_NAMES.has(item)) return item;
-  // the Bombchu Bag (1.0.0-nightly.40, its own pouch) is what the Bombchus tile stands for, like the Bombchu packs
+  // the Bombchu Bag (1.0.0-nightly.40, its own pouch) is what the Bombchus tile stands for. From .40 on a pack of
+  // Bombchus is only ammo: OOTRR's logic finds Bombchus with the bag alone (found_bombchus), so a pack found before
+  // the bag gives nothing (2026-12-05, the user's AP game: Bombchu Bowling, opened by the bag, showed in logic)
+  if (/^Bombchus \(\d+\)$/.test(item) && S.seed && !Seed.olderThan(S.seed.generator, Seed.NIGHTLY40)) return null;
   if (/^Bombchu/.test(item)) return "Bombchus";
   if (/^Bottle/.test(item)) return "Bottle";
   if (/Shield$/.test(item)) return "Progressive Shield";
