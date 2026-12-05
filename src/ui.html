@@ -322,6 +322,7 @@ h2 .tilehelp{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
     <div class="menu" id="trkMenu" hidden>
     <button class="btn" id="logicBtn" title="Show or hide the logic (region and rule) under every check">Show logic</button>
     <button class="btn" id="iconBtn" title="Item pictures from OOTRR's icon cache, and the game's maps for the Map Tracker">Icons &amp; Maps</button>
+    <button class="btn" id="diagBtn" title="Saves a file with everything needed to look into a problem: your seed, the tracker's state, the last save it read, what live tracking saw and the last checks it ticked. Save it right when something looks wrong and send it with your report.">Save bug report file</button>
     <a class="btn" id="bugBtn" href="https://github.com/Br00ty/ootrr_tracker/issues/new?template=bug_report.yml" target="_blank" rel="noopener" title="Found something wrong? Open a bug report on GitHub (needs a GitHub account)">Report a bug</a>
     <button class="btn" id="aboutBtn" title="What this tracker is, which randomizer it's for, and how it was made">About</button>
     </div>
@@ -3115,7 +3116,7 @@ $("#resetBtn").onclick = (e) => {
   // a reset is for a new run: saves written before it (the last run's) are no longer read by themselves (live
   // tracking or a watched folder), even after a restart; the next save the game writes is. Load saves still reads
   // any save on purpose (the user, 2026-12-05: the last run's items came back right after a reset)
-  S.resetAt = Date.now(); save(); render();
+  S.resetAt = Date.now(); diagLog("reset progress"); save(); render();
 };
 // a save the game wrote before the last Reset progress (ms since 1970; undefined when unknown)
 const beforeReset = (ms) => !!(S.resetAt && Number.isFinite(ms) && ms <= S.resetAt);
@@ -3646,10 +3647,44 @@ function heartsPicked(p) {
   }
   return out;
 }
+// ---------- bug report file (2026-12-05: a player's check went wrong and nothing was left to look at) ----------
+// The last few hundred things the tracker did by itself (checks ticked and from where, saves read), the last save
+// it read (its bytes) and what live tracking last saw, kept in memory for "Save bug report file".
+// The log also outlives a restart (its own storage key, so it never slows the tracker's own saving).
+const DIAG = { log: [], save: null, saveInfo: null, src: "" };
+try { DIAG.log = JSON.parse(localStorage.getItem(KEY + "-log") || "[]"); } catch (e) {}
+let diagTimer = 0;
+function diagLog(what, extra) {
+  DIAG.log.push({ t: new Date().toISOString(), what, ...(extra || {}) });
+  if (DIAG.log.length > 400) DIAG.log.splice(0, DIAG.log.length - 400);
+  if (!diagTimer) diagTimer = setTimeout(() => { diagTimer = 0; try { localStorage.setItem(KEY + "-log", JSON.stringify(DIAG.log)); } catch (e) {} }, 2000);
+}
+function diagSave(buf, info) { DIAG.save = new Uint8Array(buf.slice(0)); DIAG.saveInfo = { ...info, at: new Date().toISOString() }; diagLog("save read", info); }
+function b64(u8) { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
+function saveDiag() {
+  const { seed, ...state } = S;
+  const rep = {
+    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "{{OOTRR}}", build: "{{BUILD}}",
+    app: window.OOTRR_APP ? { version: window.OOTRR_APP.version || null, linux: !!window.OOTRR_APP.linux } : null,
+    browser: navigator.userAgent, url: location.href.split("?")[0],
+    seed: seed || null, state,
+    live: { on: LIVE.on, err: LIVE.err || "", read: LIVE.read || null, state: LIVE.state || null },
+    watch: { mode: W.mode || "", err: W.err || "", name: W.name || "", read: W.read || null },
+    archipelago: { state: AP.state, why: AP.why || "", room: apRoom(), checked: [...AP.done] },
+    log: DIAG.log, saveInfo: DIAG.saveInfo, save: DIAG.save ? b64(DIAG.save) : null,
+  };
+  const blob = new Blob([JSON.stringify(rep)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `ootrr-tracker-report-${new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19)}.json`;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+document.getElementById("diagBtn").onclick = saveDiag;
 function autoTick(found, before, sure) {
   const pend = (S.auto.pend ||= {});
   let changed = false;
-  const tick = (n) => { S.auto.done[n] = 1; delete pend[n]; changed = true; };
+  const tick = (n) => { S.auto.done[n] = 1; delete pend[n]; changed = true; diagLog("ticked", { check: n, from: DIAG.src || "?" }); };
   if (sure) for (const n of sure) if (!S.auto.done[n]) tick(n);
   for (const n of found) {
     if (S.auto.done[n]) continue;
@@ -3696,7 +3731,7 @@ function applyPeek(p, label) {
   }
   recheckHeartDrops(); recheckJunkHearts();
   for (const [n, c] of Object.entries(S.auto.pend || {})) if (c === -1) { const it = dropItem(n); if (it) S.auto.pend[n] = have(it); else delete S.auto.pend[n]; }
-  autoTick(Auto.checks(p, detectMap()), before, heartsPicked(p));
+  DIAG.src = `save ${label}`; autoTick(Auto.checks(p, detectMap()), before, heartsPicked(p)); DIAG.src = "";
   LAST_PEEK = p; reviewIgnored(p);
   W.read = new Date(); W.err = ""; W.name = label;
   // with the Longshot helper reading Link live, a save (written a moment later) doesn't move him back
@@ -3765,7 +3800,7 @@ async function poll() {
     const b = await newestSave(W.dir);
     if (!b) { W.err = "No progress.sav in that folder yet. If it's the copy folder, is the copy window running? Otherwise pick the save folder that holds slot_00, slot_01 …"; paintAuto(); return; }
     const sig = `${b.label}:${b.f.lastModified}:${b.f.size}`;
-    if (sig !== lastSig) { lastSig = sig; if (beforeReset(b.f.lastModified)) { W.err = ""; paintAuto(); } else applyPeek(Auto.peek(await b.f.arrayBuffer()), b.label); }
+    if (sig !== lastSig) { lastSig = sig; if (beforeReset(b.f.lastModified)) { W.err = ""; paintAuto(); } else { const buf = await b.f.arrayBuffer(); diagSave(buf, { from: "folder", slot: b.label, sig }); applyPeek(Auto.peek(buf), b.label); } }
     else paintAuto();
   } catch (e) { W.err = e.message || String(e); paintAuto(); }
   finally { polling = false; }
@@ -3902,7 +3937,7 @@ async function reconnect() {
 
 async function loadFile(f, label) {
   if (!f) return;
-  try { applyPeek(Auto.peek(await f.arrayBuffer()), label || f.name); }
+  try { const buf = await f.arrayBuffer(); diagSave(buf, { from: "load saves", slot: label || f.name }); applyPeek(Auto.peek(buf), label || f.name); }
   catch (e) { W.err = `Couldn't read ${label ? label + "/" : ""}${f.name}: ${e.message}`; paintAuto(); }
 }
 // With several saves picked or dropped (one per slot), the newest one is read.
@@ -4082,7 +4117,7 @@ async function livePoll() {
       // checks straight from memory: the same flags and keys the save holds
       const p = Auto.fromRows({ rows: (st.bools || []).map((x) => [x, 1]), keys: st.keys || [] });
       // a drop check's item comes in with the next save, so here it only starts waiting (see autoTick)
-      if (autoTick(Auto.checks(p, detectMap()), null, heartsPicked(p))) changed = true;
+      DIAG.src = "live"; if (autoTick(Auto.checks(p, detectMap()), null, heartsPicked(p))) changed = true; DIAG.src = "";
       W.child = !!st.child;
       // the Gold Skulltula Token count, live (a newer helper reads it; otherwise it comes with the next save)
       const tk = st.tokens, tn = "Gold Skulltula Token";
@@ -4106,7 +4141,7 @@ async function livePoll() {
     if (st.save && st.save.sig !== LIVE.saveSig && beforeReset(ticksMs(st.save.sig))) LIVE.saveSig = st.save.sig;
     if (st.save && st.save.sig !== LIVE.saveSig) {
       const s = await fetch(`${LIVE_URL}/save`, { cache: "no-store" });
-      if (s.ok) { LIVE.saveSig = st.save.sig; lastSig = ""; applyPeek(Auto.peek(await s.arrayBuffer()), st.save.slot); changed = false; }
+      if (s.ok) { LIVE.saveSig = st.save.sig; lastSig = ""; const buf = await s.arrayBuffer(); diagSave(buf, { from: "live", slot: st.save.slot, sig: st.save.sig }); applyPeek(Auto.peek(buf), st.save.slot); changed = false; }
     }
     if (changed) render(); else paintAuto();
   } catch (e) {
@@ -4374,7 +4409,7 @@ function apChecked(list) {
     const n = AP.ids && AP.ids.get(+id);
     if (!n) continue;
     AP.done.add(n);
-    if (!S.auto.done[n]) { S.auto.done[n] = 1; if (S.auto.pend) delete S.auto.pend[n]; changed = true; }
+    if (!S.auto.done[n]) { S.auto.done[n] = 1; if (S.auto.pend) delete S.auto.pend[n]; changed = true; diagLog("ticked", { check: n, from: "room" }); }
   }
   if (changed) render();
   apPaint();
