@@ -3010,9 +3010,17 @@ function settingRow(s, vals, view, note) {
     if (!live(isOn ? off : yes)) input.disabled = true;
   } else if (view && (view.kind === "pick" || view.kind === "steps")) {
     words = view.opts.map((o) => o.label);
-    input = h("select", { onchange: (e) => setValue(id, ours(e.target.value)) },
-      view.opts.map((o, i) => h("option", { value: o.ours || `__none${i}`, disabled: !live(o) && o.ours !== String(v) }, o.label)));
-    input.value = String(v);
+    // an option can also set other settings (OOTRR's menu "also", 1.0.0-nightly.47: Shuffle Scrubs All also turns on
+    // shuffle_scrubs_b), so two options may share one value: the options are told apart by their index
+    const alsoOf = (o) => String(o.also || "").split(/[,;]\s*/).filter(Boolean).map((kv) => { const [k, x] = kv.split("="); const ss = SCHEMA.get(k); return [k, !ss ? x : ss.kind === "toggle" ? x === "true" : ss.kind === "number" ? +x : x]; }).filter(([k]) => SCHEMA.has(k));
+    const cur = (() => {
+      const hits = view.opts.map((o, i) => [o, i]).filter(([o]) => o.ours === String(v));
+      const fit = hits.find(([o]) => alsoOf(o).every(([k, x]) => JSON.stringify(S.settings[k] ?? SCHEMA.get(k).default) === JSON.stringify(x)));
+      return (fit || hits[0] || [null, -1])[1];
+    })();
+    input = h("select", { onchange: (e) => { const o = view.opts[+e.target.value]; if (!o) return; S.settings = { ...S.settings, [id]: ours(o.ours), ...Object.fromEntries(alsoOf(o)) }; render(); openSettings(); } },
+      view.opts.map((o, i) => h("option", { value: String(i), disabled: !live(o) && i !== cur }, o.label)));
+    input.value = String(cur);
   } else if (s.kind === "toggle") {
     input = h("input", { type: "checkbox", onchange: (e) => setValue(id, e.target.checked) });
     input.checked = !!v;
