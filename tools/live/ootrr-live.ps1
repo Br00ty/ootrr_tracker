@@ -435,6 +435,18 @@ public static class OotrrLive
         return outList;
     }
 
+    // the new Longshot launcher's profiles: %LOCALAPPDATA%\Longshot\data\profiles\<profile> (saves, mods)
+    static List<string> LongshotProfiles()
+    {
+        List<string> outList = new List<string>();
+        try
+        {
+            string dir = Path.Combine(Environment.GetEnvironmentVariable("LOCALAPPDATA") ?? "", @"Longshot\data\profiles");
+            if (Directory.Exists(dir)) foreach (string d in Directory.GetDirectories(dir)) outList.Add(d);
+        }
+        catch { }
+        return outList;
+    }
     static List<string> SaveRoots()
     {
         List<string> roots = new List<string>();
@@ -442,6 +454,9 @@ public static class OotrrLive
         // Longshot and Hookshot keep their saves in %APPDATA%\<name>\save (Longshot's log: "fs: mounted save");
         // older Longshot builds used %USERPROFILE%\Games\Longshot\user\save
         roots.Add(Path.Combine(appdata, @"Longshot\save"));
+        // the new Longshot launcher (2026-12): %LOCALAPPDATA%\Longshot\data\profiles\<profile>\saves\save
+        // (its save-work beside it is a working copy, left out)
+        foreach (string prof in LongshotProfiles()) roots.Add(Path.Combine(prof, @"saves\save"));
         foreach (string u in LauncherFolders("user")) roots.Add(Path.Combine(u, "save"));
         roots.Add(Path.Combine(appdata, @"Hookshot\save"));
         roots.Add(Path.Combine(home, @"Games\Longshot\user\save"));
@@ -537,6 +552,7 @@ public static class OotrrLive
         // the Longshot launcher's mod profiles (%LOCALAPPDATA%\LongshotLauncher\<channel>-mods-v1.json: "folder:<game folder>")
         // and its builds (builds.json "folder"): their mods folders
         foreach (string f in LauncherFolders()) roots.Add(Path.Combine(f, "mods"));
+        foreach (string prof in LongshotProfiles()) roots.Add(Path.Combine(prof, "mods"));
         foreach (string s in ((Environment.GetEnvironmentVariable("OOTRR_SAVES") ?? "") + ";" + (Environment.GetEnvironmentVariable("OOTRR_MODS") ?? "")).Split(';'))
         {
             if (s.Trim().Length == 0) continue;
