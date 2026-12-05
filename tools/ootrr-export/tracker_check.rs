@@ -11,8 +11,27 @@ fn main() {
     let placed: Vec<String> = j.get("placements").unwrap().as_obj().unwrap().iter().map(|(k, _)| k.clone()).collect();
     let over_s: String = a.get(2).cloned().unwrap_or_default();
     let over: Vec<(&str, &str)> = over_s.split(',').filter(|x| !x.is_empty()).map(|kv| { let (k, v) = kv.split_once('=').unwrap(); (k, v) }).collect();
-    let d = Data::load().unwrap();
-    let mut w = world_with(&d, &over).unwrap();
+    let mut d = Data::load().unwrap();
+    // shuffled shops: the seed's shelves (price, deal) as the generator's world has them (shops/logic.rs world);
+    // otherwise the vanilla shelves (slice/logic.rs world_with, which adds their rules since 1.0.0-nightly.47)
+    let shops = j.get("shops").and_then(|x| x.as_obj()).filter(|m| !m.is_empty());
+    let mut w = match shops {
+        Some(m) => {
+            let mut lay = ootrr_core::shops::layout::home().unwrap().clone();
+            for pl in lay.places.iter_mut() {
+                if let Some(e) = m.iter().find(|(k, _)| *k == pl.loc).map(|(_, v)| v) {
+                    if let Some(i) = e.get("item").and_then(|x| x.as_str()) { pl.item = i.to_string(); }
+                    if let Some(pr) = e.get("price").and_then(|x| x.as_f64()) { pl.price = pr as i32; }
+                    if let Some(dl) = e.get("deal").and_then(|x| x.as_bool()) { pl.deal = dl; }
+                    if let Some(po) = e.get("pool").and_then(|x| x.as_str()) { pl.pool = po.to_string(); }
+                }
+            }
+            // the shelves hold the seed's items (shops/logic.rs data_with, as the generator's vanilla placement)
+            d = ootrr_core::shops::logic::data_with(&d, &lay).unwrap();
+            ootrr_core::shops::logic::world(&d, &over, &lay).unwrap()
+        }
+        None => world_with(&d, &over).unwrap(),
+    };
     // dungeon entrance shuffle: rewire the doors the seed lists
     if let Some(e) = j.get("entrances").and_then(|e| e.as_obj()) {
         let m: std::collections::BTreeMap<String, String> = e.iter().map(|(k, v)| (k.clone(), v.as_str().unwrap().to_string())).collect();

@@ -194,6 +194,8 @@ const Seed = (() => {
     if (v.shuffle_ganon_bosskey === "lacs_dungeons") { out.push(["lacs_condition", "dungeons"]); out.push(["lacs_rewards", String(Math.max(1, Math.min(9, +(v.lacs_rewards ?? 9))))]); }
     if (v.bridge === "dungeons") { out.push(["bridge", "dungeons"]); out.push(["bridge_rewards", String(Math.max(0, Math.min(9, +(v.bridge_rewards ?? 9))))]); }
     if (rewards && v.shuffle_potion_shop === true) out.push(["potion_shop_checks", "on"]);
+    // 1.0.0-nightly.47 (scrubs_b/logic.rs): menu scrubs as one time sales add every Business Scrub with a menu
+    if (rewards && v.shuffle_scrubs_b === true && !(gen && olderThan(gen, NIGHTLY47))) out.push(["menu_scrub_checks", "on"]);
     if (legacy) return out;
     // 0.8 open_world.rs Opts::logic: Skip Epona's race (on by default) and the Gerudo Fortress choice
     if (v.skip_epona_race !== false) out.push(["skip_epona_race", "1"]);
@@ -254,6 +256,13 @@ const Seed = (() => {
       out.push(["triforce_hunt", "true"]); out.push(["triforce_goal_per_world", String(hunt.goal)]);
       if (hunt.ganon) out.push(["triforce_hunt_ganon", "true"]);
       if (hunt.key) out.push(["shuffle_ganon_bosskey", "triforce"]);
+    }
+    // 1.0.0-nightly.47 Skulltula repeat reward (skull_repeat.rs Repeat::logic): the token count, and which wallet
+    // makes a purchase wait for the 200 Rupees (Adult's = 1, Giant's = 2)
+    if (v.skull_repeat_reward === true) {
+      out.push(["ootrr_skull_repeat_tokens", String(clampN(v.skull_repeat_tokens, 50, 1, 100))]);
+      if (v.skull_repeat_shops === "adult") out.push(["ootrr_skull_repeat_shops", "1"]);
+      else if (v.skull_repeat_shops === "giant") out.push(["ootrr_skull_repeat_shops", "2"]);
     }
     // No Logic (slice/no_logic.rs) turns every rule True in OOTRR's own world (its LOGIC_KEY). The tracker keeps the
     // real logic for these seeds, as OOTRR's real_world does for their playthrough: "in logic" still means what the
@@ -324,7 +333,7 @@ const Seed = (() => {
     for (const [k, v] of sw) s[k] = /^-?\d+$/.test(v) ? parseInt(v, 10) : v;
     return s;
   }
-  const PATCHED = ["rock_spots=on", "remake_pot_spots=on", "free_remake_spots=on", "skull_rules=strict", "potion_shop_checks=on"];
+  const PATCHED = ["rock_spots=on", "remake_pot_spots=on", "free_remake_spots=on", "skull_rules=strict", "potion_shop_checks=on", "menu_scrub_checks=on"];
   const patchesOf = (sw) => sw.map(([k, v]) => `${k}=${v}`).filter((x) => PATCHED.includes(x));
   // A seed that places items in checks only a logic patch adds needs that patch, whatever its settings
   // say: seeds from an older OOTRR can carry a setting this version retired (0.6.0's shuffle_remake_pots).
@@ -530,6 +539,7 @@ const Seed = (() => {
   // doesn't work out itself: a seed from .40 on gets its hints from the game's text (the Longshot mod) only
   const NIGHTLY40 = "1.0.0-nightly.20261203.40";
   const NIGHTLY43 = "1.0.0-nightly.20261204.43";
+  const NIGHTLY47 = "1.0.0-nightly.20261205.47";
   // matched by save key: old name → new name, for seeds older than .40 (a swap and reused names, so not by presence)
   const RENAMES40 = {
     "Kak GS House Under Construction": "Kak GS Near Gate Guard",
@@ -925,7 +935,12 @@ const Seed = (() => {
           return { ...r, l };
         });
         w = E.buildWorld({ ...data, regions }, applySwitches(data.settings, sd.switches), []);
-      } else w = E.buildWorld(data, applySwitches(data.settings, sd.switches), patchesOf(sd.switches));
+      } else {
+        // the vanilla shelves keep their rules (wallet for the price, bottle, Bombchus) in OOTRR's world since
+        // 1.0.0-nightly.47 (slice/logic.rs world_with); older seeds' playthroughs ran without them
+        const loc_fixes = olderThan(sd.generator, NIGHTLY47) ? {} : { ...(data.shop_rules || {}) };
+        w = E.buildWorld({ ...data, loc_fixes }, applySwitches(data.settings, sd.switches), patchesOf(sd.switches));
+      }
       applyEntrances(w, data.entrances, sd.entrances || {}, data.entr_roll);
     } catch (e) { return none; }
     const id = (n) => w.items.find(n), tri = id("Triforce");
@@ -1151,16 +1166,34 @@ const Seed = (() => {
   // shops: the seed's shelves ({ loc: { item, price, deal } }). A shuffled shelf (a deal) needs the wallet
   // for its price, as OOTRR's extra() asks (shops/price.rs rule(): over 200 Adult's, over 500 Giant's Wallet).
   function priceRule(p) { return p > 500 ? "(Progressive_Wallet, 2)" : p > 200 ? "Progressive_Wallet" : null; }
+  // The shelves' rules, as OOTRR's world has them (shops/logic.rs extra(), on every shelf since 1.0.0-nightly.47's
+  // world_with): the wallet for the price, and for a good sold as itself a bottle (potions, bugs …) or Dodongo's
+  // Cavern beaten (Bombchus). A seed's shelves (Shop Shuffle moves the goods, deals sell other items) come from its
+  // shop list; without one, the vanilla shelves' rules (data.shop_rules).
+  function shopFixes(data, placed, shops) {
+    const out = {};
+    const list = shops && Object.keys(shops).length ? shops : null;
+    if (!list) { for (const [loc, rule] of Object.entries(data.shop_rules || {})) if (!(placed && loc in placed)) out[loc] = rule; return out; }
+    const goods = data.shop_goods || {}, bottle = new Set(goods.bottle || []), bombs = new Set(goods.bombs || []);
+    for (const loc of Object.keys(data.shop_rules || {})) if (!(loc in list) && !(placed && loc in placed)) out[loc] = data.shop_rules[loc];
+    for (const [loc, sh] of Object.entries(list)) {
+      if (!sh) continue;
+      const deal = !!sh.deal || !!(placed && loc in placed), more = [];
+      const w = priceRule(+sh.price || 0); if (w) more.push(w);
+      if (!deal && bottle.has(sh.item)) more.push("has_bottle");
+      if (!deal && bombs.has(sh.item)) more.push("'Defeat King Dodongo'");
+      if (more.length) out[loc] = more.join(" and ");
+    }
+    return out;
+  }
   function withFixes(data, vals, placed, shops, gen) {
     const helpers = { ...data.helpers };
     const bagLogic = /\bBombchu_Bag\b/.test(helpers.found_bombchus || "") && !(gen && olderThan(gen, NIGHTLY40));
     if (!bagLogic && helpers.found_bombchus) helpers.found_bombchus = `Bomb_Bag and (${helpers.found_bombchus})`;
     if (!bagLogic && helpers.has_bombchus) helpers.has_bombchus = `Bomb_Bag and (${helpers.has_bombchus})`;
-    const loc_fixes = {};
-    for (const [loc, rule] of Object.entries(data.shop_rules || {})) if (!(placed && loc in placed)) loc_fixes[loc] = rule;
+    const loc_fixes = shopFixes(data, placed, shops);
     for (const [loc, age] of Object.entries(AGE_ONLY)) loc_fixes[loc] = loc_fixes[loc] ? `${loc_fixes[loc]} and ${age}` : age;
     for (const [loc, r] of Object.entries(AGE_EXTRA)) loc_fixes[loc] = loc_fixes[loc] ? `${loc_fixes[loc]} and ${r}` : r;
-    for (const [loc, sh] of Object.entries(shops || {})) if (placed && loc in placed && sh && priceRule(sh.price)) loc_fixes[loc] = priceRule(sh.price);
     // locations the tracker moves to another region, keeping their rule
     let regions = data.regions;
     if (regions) regions = regions.map((r) => {
@@ -1337,6 +1370,6 @@ const Seed = (() => {
     }
     return out.length ? out : null;
   }
-  return { hintMix, startReward, rollDoors, soulItems, doorWires, wireDoors, hintsFromModOnly, RENAMES40, NIGHTLY40, followsStable, stableVersion, tooNew, tooNewText, enabled, poolOf, hintsFromGame, tradeShuffle, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, applyEntrances, withFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9, RENAMES33 };
+  return { hintMix, startReward, rollDoors, soulItems, doorWires, wireDoors, hintsFromModOnly, RENAMES40, NIGHTLY40, followsStable, stableVersion, tooNew, tooNewText, enabled, poolOf, hintsFromGame, tradeShuffle, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, applyEntrances, withFixes, shopFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9, RENAMES33 };
 })();
 if (typeof module !== "undefined") module.exports = Seed;

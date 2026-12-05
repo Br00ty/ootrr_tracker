@@ -12,7 +12,7 @@ const kits={none:{},early:{'Kokiri Sword':1,'Slingshot':1,'Ocarina':1,'Zeldas Lu
   pieces:null};
 kits.pieces={...kits.late,'Triforce Piece':12,'Light Arrows':1,'Time Travel':1};
 let bad=0;
-for (const f of ['default','keysanity','wild','dungeons','dungeons_plain','rewards','rewards_own','door08a','door08b','door08c','prel08','night1','night2','night3','night4','night5','night6','night7','night8','night9','night10','night11','night12','night13','night14','night15']) {
+for (const f of ['default','keysanity','wild','dungeons','dungeons_plain','rewards','rewards_own','door08a','door08b','door08c','prel08','night1','night2','night3','night4','night5','night6','night7','night8','night9','night10','night11','night12','night13','night14','night15','night16','night17']) {
   const text=fs.readFileSync(`${SEEDS}/${f}.ootrr`,'utf8'); const sd=Seed.parseFile(text,data);
   const settings=Seed.applySwitches(data.settings,sd.switches);
   if (PLAN) {
@@ -20,11 +20,14 @@ for (const f of ['default','keysanity','wild','dungeons','dungeons_plain','rewar
     const a=mine.filter(x=>!theirs.includes(x)), b=theirs.filter(x=>!mine.includes(x));
     if (a.length||b.length) { bad++; console.log(f.padEnd(10),'switches: only tracker',a,'only ootrr',b); } else console.log(f.padEnd(10),'switches match',theirs.length);
   }
-  const w=E.buildWorld(data,settings,Seed.patchesOf(sd.switches));
+  // the shops' rules as the page adds them (Seed.shopFixes): since 1.0.0-nightly.47 OOTRR's world has them on every
+  // shelf (slice/logic.rs world_with; shops/logic.rs world with the seed's shelves)
+  const loc_fixes=Seed.shopFixes(data,sd.placements,sd.shops);
+  const w=E.buildWorld({...data,loc_fixes},settings,Seed.patchesOf(sd.switches));
   Seed.applyEntrances(w,data.entrances,sd.entrances,data.entr_roll);
   const placed=new Set(Object.keys(sd.placements));
   const p=new Array(w.locs.length).fill(null);
-  w.locs.forEach((l,k)=>{if(l.event!==null||placed.has(l.name))return;const v=data.vanilla[l.name];if(v!==undefined){const i=w.items.find(v);if(i!==undefined)p[k]=i;}});
+  w.locs.forEach((l,k)=>{if(l.event!==null||placed.has(l.name))return;const v=(sd.shops&&sd.shops[l.name]&&sd.shops[l.name].item)||data.vanilla[l.name];if(v!==undefined){const i=w.items.find(v);if(i!==undefined)p[k]=i;}});
   for (const [kn,kit] of Object.entries(kits)) {
     const inv={...always}; for (const [n,c] of Object.entries(sd.start)) inv[n]=Math.max(inv[n]||0,c); for (const [n,c] of Object.entries(kit)) inv[n]=Math.max(inv[n]||0,c);
     const counts=Object.entries(inv).map(([n,c])=>[w.items.find(n),c]).filter(x=>x[0]!==undefined);

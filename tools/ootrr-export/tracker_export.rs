@@ -55,7 +55,8 @@ fn main() {
     let _ = write!(out, ",\"goal\":"); esc(&base.goal, &mut out);
     let _ = write!(out, ",\"root\":"); esc(&base.root, &mut out);
     // regions with each logic switch on, for the switches that change the world files
-    let switches: [(&str, &str); 5] = [("rock_spots", "on"), ("remake_pot_spots", "on"), ("free_remake_spots", "on"), ("skull_rules", "strict"), ("potion_shop_checks", "on")];
+    // menu_scrub_checks: 1.0.0-nightly.47's menu scrubs as checks (scrubs_b/logic.rs)
+    let switches: [(&str, &str); 6] = [("rock_spots", "on"), ("remake_pot_spots", "on"), ("free_remake_spots", "on"), ("skull_rules", "strict"), ("potion_shop_checks", "on"), ("menu_scrub_checks", "on")];
     out.push_str(",\"switch_regions\":{");
     for (i, (k, v)) in switches.iter().enumerate() {
         let s: Spec = spec(&d, &[(k, v)]).expect("switch spec");
@@ -119,6 +120,16 @@ fn main() {
         }
     }
     out.push('}');
+    // goods that need a bottle or Dodongo's Cavern beaten when a shelf sells them as itself (not as a deal):
+    // shops/logic.rs extra(), for the shelves a seed rearranges (Shop Shuffle) (1.0.0-nightly.47)
+    {
+        let t = ootrr_core::shops::data::table().unwrap();
+        out.push_str(",\"shop_goods\":{\"bottle\":[");
+        for (i, n) in t.bottle.iter().enumerate() { if i > 0 { out.push(','); } esc(n, &mut out); }
+        out.push_str("],\"bombs\":[");
+        for (i, n) in t.bombs.iter().enumerate() { if i > 0 { out.push(','); } esc(n, &mut out); }
+        out.push_str("]}");
+    }
     // dungeon entrance pool: [door name, area, entry exit from, entry exit to, exit from, exit to]
     out.push_str(",\"entrances\":[");
     for (i, c) in ootrr_core::entr::pools::DUNGEONS.iter().enumerate() {

@@ -513,14 +513,65 @@ const Engine = (() => {
     });
   }
 
+  // Skulltula repeat reward (1.0.0-nightly.47, skull_repeat.rs): with the token count the father in the House of
+  // Skulltula gives 200 Rupees every time ('Skulltula Rupees'), and the 100 token reward needs that count (apply).
+  // "Pricey purchases need it" (1 = Adult's Wallet or bigger, 2 = Giant's Wallet): every rule asking for that many
+  // Progressive_Wallet also asks for the event (gate / gate_all, the helpers too, and the shops' price rules)
+  const SKULL_EVENT = "'Skulltula Rupees'";
+  function skullGate(rule, min) {
+    const W = "Progressive_Wallet", need = ` and ${SKULL_EVENT}`;
+    if (typeof rule !== "string" || !rule.includes(W)) return rule;
+    let out = "", rest = rule, i;
+    while ((i = rest.indexOf(W)) >= 0) {
+      if (rest.slice(0, i).trimEnd().endsWith("(")) {
+        const open = rest.slice(0, i).lastIndexOf("("), after = rest.slice(i + W.length), close = after.indexOf(")");
+        const n = close >= 0 ? parseInt(after.slice(0, close).replace(/^[,\s]+/, "").trim(), 10) : NaN;
+        if (close >= 0 && /^[,\s]*\d+\s*$/.test(after.slice(0, close))) {
+          const end = i + W.length + close + 1;
+          out += rest.slice(0, open);
+          out += n >= min ? `(${rest.slice(open, end)}${need})` : rest.slice(open, end);
+          rest = rest.slice(end);
+          continue;
+        }
+      }
+      out += rest.slice(0, i) + (1 >= min ? `(${W}${need})` : W);
+      rest = rest.slice(i + W.length);
+    }
+    return out + rest;
+  }
+  const skullTokens = (st) => Number.isInteger(st.ootrr_skull_repeat_tokens) ? st.ootrr_skull_repeat_tokens : null;
+  const skullWallets = (st) => Number.isInteger(st.ootrr_skull_repeat_shops) ? st.ootrr_skull_repeat_shops : null;
+  function skullRegions(list, n, m) {
+    const map = (o) => { if (!o) return o; const r = {}; for (const [k, v] of Object.entries(o)) r[k] = skullGate(v, m); return r; };
+    return list.map((r) => {
+      let out = r;
+      if (n !== null && r.n === "Kak House of Skulltula") {
+        const rule = `(Gold_Skulltula_Token, ${n})`;
+        out = { ...out, l: { ...(out.l || {}), "Kak 100 Gold Skulltula Reward": rule }, e: { ...(out.e || {}), "Skulltula Rupees": rule } };
+      }
+      if (m !== null) out = { ...out, l: map(out.l), e: map(out.e), x: map(out.x) };
+      return out;
+    });
+  }
+
   function buildWorld(data, settings, switches = []) {
-    const souls = soulsOf(settings);
-    if (strictOn(settings) || souls.length) {
-      // as slice/logic.rs: the switches' patches, then the boss souls, then the Temporary Logic Fix, then the world
+    const souls = soulsOf(settings), skN = skullTokens(settings), skM = skullWallets(settings);
+    if (strictOn(settings) || souls.length || skN !== null || skM !== null) {
+      // as slice/logic.rs: the switches' patches, then the boss souls, then the Skulltula repeat reward, then the
+      // Temporary Logic Fix, then the world
       let list = buildWorld.patched(data, switches);
       if (souls.length) list = soulRegions(list, souls);
-      if (strictOn(settings)) list = strictRegions(data, list, settings);
-      return buildWorld({ ...data, regions: list }, { ...settings, sanity_logic_fix: false, boss_souls: "off" }, []);
+      let d = data;
+      if (skN !== null || skM !== null) {
+        list = skullRegions(list, skN, skM);
+        if (skM !== null) {
+          const helpers = {}; for (const [k, v] of Object.entries(data.helpers || {})) helpers[k] = skullGate(v, skM);
+          const loc_fixes = {}; for (const [k, v] of Object.entries(data.loc_fixes || {})) loc_fixes[k] = skullGate(v, skM);
+          d = { ...data, helpers, loc_fixes };
+        }
+      }
+      if (strictOn(settings)) list = strictRegions(d, list, settings);
+      return buildWorld({ ...d, regions: list }, { ...settings, sanity_logic_fix: false, boss_souls: "off", ootrr_skull_repeat_tokens: null, ootrr_skull_repeat_shops: null }, []);
     }
     const items = new Items();
     for (const [n, adv] of data.items) items.add(n, !!adv);

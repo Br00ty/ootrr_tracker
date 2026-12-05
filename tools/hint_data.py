@@ -45,6 +45,15 @@ for f in ('locations.json', 'free_remake.json'):
     if not os.path.exists(p): continue
     for l in json.load(open(p))['locations']:
         areas.setdefault(l['name'], place_name(l['area']))
+# hints.rs area_of (1.0.0-nightly.47): the menu scrubs scrubs_b/logic.rs adds name their own area first (LOCS)
+sb = os.path.join(root, 'randomizer', 'core', 'src', 'scrubs_b', 'logic.rs')
+if os.path.exists(sb):
+    m = re.search(r'pub const LOCS: \[[^\]]*\] = \[(.*?)\];', open(sb, encoding='utf-8').read(), re.S)
+    consts = dict(re.findall(r'pub const (\w+): &str = "((?:[^"\\]|\\.)*)";', open(sb, encoding='utf-8').read()))
+    for row in re.findall(r'\(([^()]*(?:\([^()]*\)[^()]*)*)\)', m.group(1) if m else ''):
+        parts = re.findall(r'"((?:[^"\\]|\\.)*)"|\b([A-Z][A-Z_]+)\b', row)
+        vals = [a or consts.get(b, b) for a, b in parts]
+        if len(vals) >= 4: areas[vals[0]] = place_name(vals[3])
 flags = json.load(open(os.path.join(root, 'data', 'flags.json')))['flags']
 stones = sorted({f['name'].split('.', 1)[1] for f in flags if f.get('name', '').startswith('GossipStoneDisappear.GOSSIP_')})
 where = json.load(open(os.path.join(os.path.dirname(__file__), 'gossip_stones.json')))

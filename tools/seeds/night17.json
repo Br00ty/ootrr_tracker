@@ -1,0 +1,1 @@
+{"id": "night17", "name": "nightly test 17", "tip": "test (1.0.0-nightly.47: menu scrubs as one time sales, every Business Scrub; Skulltula repeat reward, Giant's Wallet only)", "order": 99, "settings": {"shuffle_rewards": "supported", "shuffle_scrubs_b": true, "skull_repeat_reward": true, "skull_repeat_shops": "giant"}}

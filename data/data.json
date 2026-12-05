@@ -1,5 +1,5 @@
 {
- "generator":"ootrr-core 1.0.0-nightly.20261204.44",
+ "generator":"ootrr-core 1.0.0-nightly.20261205.47",
  "regions":[
   {
    "n":"Root",
@@ -161,7 +161,7 @@
     "LW Trade Odd Potion":"'Poachers Saw Access'",
     "LW Ocarina Memory Game":"                 is_child and Ocarina and (not shuffle_individual_ocarina_notes or                 (Ocarina_A_Button and Ocarina_C_down_Button and Ocarina_C_right_Button and                 Ocarina_C_left_Button and Ocarina_C_up_Button))",
     "LW Target in Woods":"can_use(Slingshot)",
-    "LW Deku Scrub Near Bridge":"is_child and can_stun_deku",
+    "LW Deku Scrub Near Bridge":"can_stun_deku",
     "LW Near Ocarina Game Wonderitem 1":"is_child",
     "LW Near Ocarina Game Wonderitem 2":"is_child",
     "LW Near Ocarina Game Wonderitem 3":"is_child",
@@ -3923,6 +3923,24 @@
      "Market Potion Shop Red Potion":"'Zelda Met' and has_bottle"
     }
    }
+  },
+  "menu_scrub_checks=on":{
+   "LW Beyond Mido":{"l":{"LW Theater Business Scrub Potion":"is_child and can_stun_deku","LW Theater Business Scrub Bug":"is_child and can_stun_deku"}},
+   "Hyrule Field":{"x":{"HF Grotto South of LLR Wall":"is_child and can_open_bomb_grotto"}},
+   "HF Grotto South of LLR Wall":{
+    "new":{
+     "n":"HF Grotto South of LLR Wall",
+     "l":{
+      "HF Grotto South of LLR Wall Business Scrub Seeds":"can_stun_deku",
+      "HF Grotto South of LLR Wall Business Scrub Nuts":"can_stun_deku",
+      "HF Grotto South of LLR Wall Business Scrub Bombs":"can_stun_deku"
+     },
+     "x":{"Hyrule Field":"True"}
+    }
+   },
+   "Dodongos Cavern Torch Room":{"l":{"Dodongos Cavern Business Scrub":"can_blast_or_smash or Progressive_Strength_Upgrade"}},
+   "Shadow Temple Huge Pit":{"l":{"Shadow Temple Business Scrub":"logic_lens_shadow_platform or can_use(Lens_of_Truth)"}},
+   "Bottom of the Well Left Side":{"l":{"Bottom of the Well Business Scrub":"can_stun_deku"}}
   }
  },
  "helpers":{
@@ -5904,6 +5922,14 @@
   "ZR Open Grotto Beehive 2":"Rupees (20)",
   "ZR Open Grotto Chest":"Business Scrub Seed",
   "ZR Storms Grotto Beehive":"Rupees (20)",
+  "Dodongos Cavern Business Scrub":"Deku Nuts (5)",
+  "Bottom of the Well Business Scrub":"Deku Nuts (5)",
+  "Shadow Temple Business Scrub":"Deku Nuts (5)",
+  "HF Grotto South of LLR Wall Business Scrub Seeds":"Deku Seeds (30)",
+  "HF Grotto South of LLR Wall Business Scrub Nuts":"Deku Nuts (5)",
+  "HF Grotto South of LLR Wall Business Scrub Bombs":"Deku Nuts (5)",
+  "LW Theater Business Scrub Potion":"Deku Nuts (5)",
+  "LW Theater Business Scrub Bug":"Deku Nuts (5)",
   "GF Cow":"Rupees (5)",
   "Market Potion Shop Free Bottle":"Bottle",
   "Market Potion Shop Red Potion":"Rupees (5)",
@@ -6013,7 +6039,7 @@
    "is_child and Ocarina and (not shuffle_individual_ocarina_notes or (Ocarina_A_Button and Ocarina_C_down_Button and Ocarina_C_right_Button and Ocarina_C_left_Button and Ocarina_C_up_Button))"
   ],
   "LW Target in Woods":["Lost Woods","npc","Lost Woods","can_use(Slingshot)"],
-  "LW Deku Scrub Near Bridge":["Lost Woods","scrub","Lost Woods","is_child and can_stun_deku"],
+  "LW Deku Scrub Near Bridge":["Lost Woods","scrub","Lost Woods","can_stun_deku"],
   "LW Near Ocarina Game Wonderitem 1":["Lost Woods","npc","Lost Woods","is_child"],
   "LW Near Ocarina Game Wonderitem 2":["Lost Woods","npc","Lost Woods","is_child"],
   "LW Near Ocarina Game Wonderitem 3":["Lost Woods","npc","Lost Woods","is_child"],
@@ -8032,7 +8058,15 @@
   "Fire Temple Boulder Maze Upper Recovery Heart 1":["Fire Temple","free","Fire Temple Boulder Maze Upper","True"],
   "Fire Temple Boulder Maze Upper Recovery Heart 2":["Fire Temple","free","Fire Temple Boulder Maze Upper","True"],
   "Market Potion Shop Free Bottle":["Market","npc","Market Potion Shop","'Zelda Met' and has_bottle"],
-  "Market Potion Shop Red Potion":["Market","npc","Market Potion Shop","'Zelda Met' and has_bottle"]
+  "Market Potion Shop Red Potion":["Market","npc","Market Potion Shop","'Zelda Met' and has_bottle"],
+  "LW Theater Business Scrub Potion":["Lost Woods","scrub","LW Beyond Mido","is_child and can_stun_deku"],
+  "LW Theater Business Scrub Bug":["Lost Woods","scrub","LW Beyond Mido","is_child and can_stun_deku"],
+  "HF Grotto South of LLR Wall Business Scrub Seeds":["Hyrule Field","scrub","HF Grotto South of LLR Wall","can_stun_deku"],
+  "HF Grotto South of LLR Wall Business Scrub Nuts":["Hyrule Field","scrub","HF Grotto South of LLR Wall","can_stun_deku"],
+  "HF Grotto South of LLR Wall Business Scrub Bombs":["Hyrule Field","scrub","HF Grotto South of LLR Wall","can_stun_deku"],
+  "Dodongos Cavern Business Scrub":["Dodongo's Cavern","scrub","Dodongos Cavern Torch Room","can_blast_or_smash or Progressive_Strength_Upgrade"],
+  "Shadow Temple Business Scrub":["Shadow Temple","scrub","Shadow Temple Huge Pit","logic_lens_shadow_platform or can_use(Lens_of_Truth)"],
+  "Bottom of the Well Business Scrub":["Bottom of the Well","scrub","Bottom of the Well Left Side","can_stun_deku"]
  },
  "classic":[
   "KF Kokiri Sword Chest",
@@ -8517,7 +8551,15 @@
   "Hideout Gerudo Membership Card",
   "Colossus Great Fairy Reward",
   "OGC Great Fairy Reward",
-  "DMC Deku Scrub"
+  "DMC Deku Scrub",
+  "Dodongos Cavern Business Scrub",
+  "Bottom of the Well Business Scrub",
+  "Shadow Temple Business Scrub",
+  "HF Grotto South of LLR Wall Business Scrub Seeds",
+  "HF Grotto South of LLR Wall Business Scrub Nuts",
+  "HF Grotto South of LLR Wall Business Scrub Bombs",
+  "LW Theater Business Scrub Potion",
+  "LW Theater Business Scrub Bug"
  ],
  "detect":{
   "Bottom of the Well Back Left Bombable Chest":[{"f":["IsTreasureBoxOpen.10905582354954996284"]}],
@@ -11343,6 +11385,42 @@
    "tag":"common"
   },
   {
+   "num":240,
+   "id":"skull_repeat_reward",
+   "kind":"toggle",
+   "default":false,
+   "wire":false,
+   "deps":[],
+   "label":"Skulltula repeat reward",
+   "group":"shuffle",
+   "tag":"common"
+  },
+  {
+   "num":241,
+   "id":"skull_repeat_tokens",
+   "kind":"number",
+   "default":50,
+   "wire":50,
+   "deps":[{"on":"skull_repeat_reward","is":true}],
+   "min":1,
+   "max":100,
+   "label":"Tokens for the repeat reward",
+   "group":"shuffle",
+   "tag":"common"
+  },
+  {
+   "num":242,
+   "id":"skull_repeat_shops",
+   "kind":"choice",
+   "default":"off",
+   "wire":"off",
+   "deps":[{"on":"skull_repeat_reward","is":true}],
+   "label":"Pricey purchases need it",
+   "group":"shuffle",
+   "tag":"common",
+   "choices":["off","adult","giant"]
+  },
+  {
    "num":605,
    "id":"shuffle_boss_souls",
    "kind":"choice",
@@ -11798,6 +11876,10 @@
   "ZD Shop Left Side Bottom Right":"(Progressive_Wallet, 2)",
   "ZD Shop Right Side Bottom Left":"has_bottle"
  },
+ "shop_goods":{
+  "bottle":["Buy Red Potion for 30 Rupees","Buy Green Potion","Buy Half Milk","Buy Fairy's Spirit","Buy Blue Fire","Buy Poe","Buy Bottle Bug","Buy Fish"],
+  "bombs":["Buy Bombchu (1)","Buy Bombchu (3)","Buy Bombchu (5)","Buy Bombchu (8)","Buy Bombchu (10)","Buy Bombchu (15)","Buy Bombchu (20)","Buy Bombchu (30)"]
+ },
  "labels":{
   "logic_rules":{"glitchless":"Glitchless","no_logic":"No logic","_":"Logic"},
   "starting_age":{"child":"Child","adult":"Adult","random":"Random","_":"Starting age"},
@@ -12095,6 +12177,9 @@
   "shuffle_skulltulas":{"off":"Off","all":"Everywhere","dungeons":"Only Dungeons","_":"Gold Skulltulas"},
   "bombchu_bowling":{"vanilla":"Vanilla","bomb_bag":"Bomb Bag","bombchu_bag":"Bombchu Bag","_":"Bombchu Bowling"},
   "no_logic_lockout_guard":{"_":"Ensure no locked-out items"},
+  "skull_repeat_reward":{"_":"Skulltula repeat reward"},
+  "skull_repeat_tokens":{"_":"Tokens for the repeat reward"},
+  "skull_repeat_shops":{"off":"Off","adult":"Adult's Wallet or bigger","giant":"Giant's Wallet only","_":"Pricey purchases need it"},
   "shuffle_boss_souls":{"off":"Off","dungeons":"Dungeon bosses","_":"Shuffle Boss Souls"},
   "shuffle_ganon_soul":{"_":"Shuffle Ganondorf's Soul"},
   "full_wallets":{"_":"Full Wallets"},
@@ -12319,9 +12404,7 @@
   "shuffle_scrubs_a":{
    "_":"Also shuffle the Business Scrubs that already sell one item once: the Death Mountain Crater heart scrub and the Lost Woods stick and nut bag scrubs. The price stays and the sale text still names the old item."
   },
-  "shuffle_scrubs_b":{
-   "_":"Also shuffle the Business Scrubs in the Lost Woods scrub grotto and in Jabu Jabu's Belly. A scrub that holds another item sells it once for 20 or 30 rupees instead of its menu, and its sale text still names a heart piece."
-  },
+  "shuffle_scrubs_b":{"_":"Every Business Scrub with a shop menu sells one random item once. Untested in game."},
   "bombchus_in_logic":{
    "_":"Experimental. Wherever the logic asks for Bombs, the Bombchu Bag counts too, so blast walls, switches, bosses and enemies that need Bombs can be expected with Bombchus and no Bomb Bag. Untested in the game."
   },
@@ -12565,6 +12648,16 @@
   },
   "no_logic_lockout_guard":{
    "_":"With No Logic, a fill that puts an item behind itself is rolled again: the Song of Storms in a Song of Storms grotto, the last Strength upgrade behind a silver boulder, Epona's Song at a cow that needs it, and every other item whose own spot needs it under the normal logic."
+  },
+  "skull_repeat_reward":{
+   "_":"The 100 token reward isn't shuffled. Once you have enough tokens, the father in the House of Skulltula turns human and gives 200 Rupees every time you talk to him. Untested in game."
+  },
+  "skull_repeat_tokens":{"_":"How many Gold Skulltula Tokens turn the father human and start the 200 Rupees. The other token rewards still come as usual."},
+  "skull_repeat_shops":{
+   "off":"Logic never counts on the repeat reward.",
+   "adult":"Anything that needs the Adult's Wallet or bigger to buy also needs the repeat reward.",
+   "giant":"Anything that needs the Giant's Wallet to buy also needs the repeat reward.",
+   "_":"Logic won't expect you to buy anything expensive (shop items, Great Fairies, Magic Beans) until you can collect the repeat reward, so you never have to farm rupees for it."
   },
   "shuffle_boss_souls":{
    "off":"Every dungeon boss is there as usual.",
@@ -14610,7 +14703,23 @@
    "shuffle_potion_shop":{"true":[["Market Potion Shop Free Bottle","Market Potion Shop Red Potion"],[]]},
    "shuffle_rewards_extra":{"false":[[],["DMT Biggoron","Kak 20 Gold Skulltula Reward"]]},
    "shuffle_scrubs_a":{"true":[["DMC Deku Scrub","LW Deku Scrub Grotto Front","LW Deku Scrub Near Bridge"],[]]},
-   "shuffle_scrubs_b":{"true":[["Jabu Jabus Belly Deku Scrub","LW Deku Scrub Grotto Rear"],[]]},
+   "shuffle_scrubs_b":{
+    "true":[
+     [
+      "Bottom of the Well Business Scrub",
+      "Dodongos Cavern Business Scrub",
+      "HF Grotto South of LLR Wall Business Scrub Bombs",
+      "HF Grotto South of LLR Wall Business Scrub Nuts",
+      "HF Grotto South of LLR Wall Business Scrub Seeds",
+      "Jabu Jabus Belly Deku Scrub",
+      "LW Deku Scrub Grotto Rear",
+      "LW Theater Business Scrub Bug",
+      "LW Theater Business Scrub Potion",
+      "Shadow Temple Business Scrub"
+     ],
+     []
+    ]
+   },
    "shuffle_shops":{
     "\"deals_1\"":[
      [
@@ -15445,7 +15554,8 @@
      ],
      []
     ]
-   }
+   },
+   "skull_repeat_reward":{"true":[[],["Kak 100 Gold Skulltula Reward"]]}
   },
   "unsupported":{
    "starting_age":["adult","random"],
@@ -17463,7 +17573,7 @@
        "view":{
         "label":"No Logic",
         "tip":"Items are placed with no logic check. The seed may be impossible to beat.",
-        "opts":[{"label":"Off","ours":"glitchless","live":true,"needs":""},{"label":"On","ours":"no_logic","live":true,"needs":""}],
+        "opts":[{"label":"Off","ours":"glitchless","live":true,"needs":"","also":""},{"label":"On","ours":"no_logic","live":true,"needs":"","also":""}],
         "kind":"check"
        }
       },
@@ -17474,9 +17584,9 @@
         "label":"Starting Age",
         "tip":"Start as child or adult. Adult starts with the Master Sword.\n\nSome settings force child.",
         "opts":[
-         {"label":"Child","ours":"child","live":true,"needs":""},
-         {"label":"Adult","ours":"adult","live":false,"needs":""},
-         {"label":"Random","ours":"random","live":false,"needs":""}
+         {"label":"Child","ours":"child","live":true,"needs":"","also":""},
+         {"label":"Adult","ours":"adult","live":false,"needs":"","also":""},
+         {"label":"Random","ours":"random","live":false,"needs":"","also":""}
         ],
         "kind":"pick"
        }
@@ -17489,7 +17599,7 @@
        "view":{
         "label":"Skip Planting Beans",
         "tip":"Every bean patch starts planted, so the adult bean platforms are there from the start. The Magic Bean is taken out of the item pool.",
-        "opts":[{"label":"Off","ours":"false","live":true,"needs":""},{"label":"On","ours":"true","live":true,"needs":""}],
+        "opts":[{"label":"Off","ours":"false","live":true,"needs":"","also":""},{"label":"On","ours":"true","live":true,"needs":"","also":""}],
         "kind":"check"
        }
       },
@@ -17498,7 +17608,7 @@
        "view":{
         "label":"Skip Epona Race",
         "tip":"Epona's Song is enough to call Epona. No race against Ingo.",
-        "opts":[{"label":"Don't Skip","ours":"false","live":true,"needs":""},{"label":"Skip","ours":"true","live":true,"needs":""}],
+        "opts":[{"label":"Don't Skip","ours":"false","live":true,"needs":"","also":""},{"label":"Skip","ours":"true","live":true,"needs":"","also":""}],
         "kind":"check"
        }
       },
@@ -17519,22 +17629,22 @@
         "label":"Ganon's Boss Key",
         "tip":"Where Ganon's Boss Key is.\n\nVanilla - Its usual spot.\n\nOwn dungeon - Anywhere in Ganon's Castle.\n\nStart with - You start with it.\n\nAny dungeon - Inside any dungeon.\n\nOverworld - Outside dungeons.\n\nAnywhere - Anywhere.\n\nTrigger - Given once you have the set number of Stones, Medallions, rewards, cleared dungeons, Skulltula tokens or Triforce Pieces.\n\nLACS - Dungeon Rewards - Zelda gives it in the Light Arrows Cutscene once you hold the set number of Stones and Medallions. Untested in game.\n\nLACS - Medallions - The same, counting only Medallions. Untested in game.\n\nSame Region - In Ganon's Castle or an area near it.",
         "opts":[
-         {"label":"Vanilla","ours":"vanilla","live":true,"needs":""},
-         {"label":"Own Dungeon","ours":"dungeon","live":true,"needs":""},
-         {"label":"Start With","ours":"remove","live":true,"needs":""},
-         {"label":"Any Dungeon","ours":"any_dungeon","live":true,"needs":""},
-         {"label":"Overworld","ours":"overworld","live":true,"needs":""},
-         {"label":"Anywhere","ours":"keysanity","live":true,"needs":""},
-         {"label":"LACS - Dungeon Rewards","ours":"lacs_dungeons","live":true,"needs":""},
-         {"label":"LACS - Medallions","ours":"lacs_medallions","live":true,"needs":""},
-         {"label":"LACS - Triforce Pieces","ours":"lacs_triforce","live":true,"needs":""},
-         {"label":"Trigger-Stones","ours":"stones","live":false,"needs":""},
-         {"label":"Trigger-Medallions","ours":"medallions","live":false,"needs":""},
-         {"label":"Trigger-Rewards","ours":"dungeons","live":false,"needs":""},
-         {"label":"Trigger-Dungeons","ours":"","live":false,"needs":""},
-         {"label":"Trigger-Tokens","ours":"tokens","live":false,"needs":""},
-         {"label":"Trigger-Triforce Pieces","ours":"","live":false,"needs":""},
-         {"label":"Same Region","ours":"regional","live":true,"needs":""}
+         {"label":"Vanilla","ours":"vanilla","live":true,"needs":"","also":""},
+         {"label":"Own Dungeon","ours":"dungeon","live":true,"needs":"","also":""},
+         {"label":"Start With","ours":"remove","live":true,"needs":"","also":""},
+         {"label":"Any Dungeon","ours":"any_dungeon","live":true,"needs":"","also":""},
+         {"label":"Overworld","ours":"overworld","live":true,"needs":"","also":""},
+         {"label":"Anywhere","ours":"keysanity","live":true,"needs":"","also":""},
+         {"label":"LACS - Dungeon Rewards","ours":"lacs_dungeons","live":true,"needs":"","also":""},
+         {"label":"LACS - Medallions","ours":"lacs_medallions","live":true,"needs":"","also":""},
+         {"label":"LACS - Triforce Pieces","ours":"lacs_triforce","live":true,"needs":"","also":""},
+         {"label":"Trigger-Stones","ours":"stones","live":false,"needs":"","also":""},
+         {"label":"Trigger-Medallions","ours":"medallions","live":false,"needs":"","also":""},
+         {"label":"Trigger-Rewards","ours":"dungeons","live":false,"needs":"","also":""},
+         {"label":"Trigger-Dungeons","ours":"","live":false,"needs":"","also":""},
+         {"label":"Trigger-Tokens","ours":"tokens","live":false,"needs":"","also":""},
+         {"label":"Trigger-Triforce Pieces","ours":"","live":false,"needs":"","also":""},
+         {"label":"Same Region","ours":"regional","live":true,"needs":"","also":""}
         ],
         "kind":"pick"
        }
@@ -17577,7 +17687,7 @@
        "view":{
         "label":"Kokiri Forest",
         "tip":"Open - The forest exit and the Deku Tree are open.\n\nClosed - They open with the story.\n\nSkip Zelda Meeting needs Open.",
-        "opts":[{"label":"Open","ours":"open","live":true,"needs":""},{"label":"Closed","ours":"closed","live":true,"needs":"!skip_child_zelda"}],
+        "opts":[{"label":"Open","ours":"open","live":true,"needs":"","also":""},{"label":"Closed","ours":"closed","live":true,"needs":"!skip_child_zelda","also":""}],
         "kind":"pick"
        }
       },
@@ -17589,10 +17699,10 @@
         "label":"Door of Time",
         "tip":"What opens the Door of Time. For the Closed choices, play the Song of Time at the altar once you meet the requirement.\n\nClosed - Vanilla - Clear Dodongo's Cavern and Jabu-Jabu's Belly.\n\nClosed - Classic - Hold all three Spiritual Stones.\n\nClosed - Song Only - Just play the Song of Time.\n\nOpen - The door is already open.",
         "opts":[
-         {"label":"Closed - Vanilla","ours":"vanilla","live":true,"needs":""},
-         {"label":"Closed - Classic","ours":"stones","live":true,"needs":""},
-         {"label":"Closed - Song Only","ours":"song","live":true,"needs":""},
-         {"label":"Open","ours":"open","live":true,"needs":""}
+         {"label":"Closed - Vanilla","ours":"vanilla","live":true,"needs":"","also":""},
+         {"label":"Closed - Classic","ours":"stones","live":true,"needs":"","also":""},
+         {"label":"Closed - Song Only","ours":"song","live":true,"needs":"","also":""},
+         {"label":"Open","ours":"open","live":true,"needs":"","also":""}
         ],
         "kind":"pick"
        }
@@ -17605,9 +17715,9 @@
         "label":"Zora's Fountain",
         "tip":"Closed - Show Ruto's Letter to King Zora as a child to move him.\n\nClosed as child - Only the child needs the letter. As an adult he has already moved.\n\nOpen - King Zora has already moved. Ruto's Letter is taken out of the item pool.",
         "opts":[
-         {"label":"Closed","ours":"closed","live":true,"needs":""},
-         {"label":"Closed as child","ours":"adult","live":false,"needs":""},
-         {"label":"Open","ours":"open","live":true,"needs":""}
+         {"label":"Closed","ours":"closed","live":true,"needs":"","also":""},
+         {"label":"Closed as child","ours":"adult","live":false,"needs":"","also":""},
+         {"label":"Open","ours":"open","live":true,"needs":"","also":""}
         ],
         "kind":"pick"
        }
@@ -17617,7 +17727,7 @@
        "view":{
         "label":"Jabu-Jabu",
         "tip":"Closed - Jabu-Jabu needs a fish.\n\nOpen - Jabu-Jabu's mouth is already open.",
-        "opts":[{"label":"Closed","ours":"false","live":true,"needs":""},{"label":"Open","ours":"true","live":true,"needs":""}],
+        "opts":[{"label":"Closed","ours":"false","live":true,"needs":"","also":""},{"label":"Open","ours":"true","live":true,"needs":"","also":""}],
         "kind":"pick"
        }
       },
@@ -17628,9 +17738,9 @@
         "label":"Fortress Carpenters",
         "tip":"How many carpenters you rescue in Gerudo Fortress.\n\nNormal - All four.\n\nFast - Just one. The last rescue gives the Membership Card check.\n\nOpen - None. You start with the Membership Card, and its check is at the first jail cell.\n\nGerudo Fortress Keyrings need Normal.",
         "opts":[
-         {"label":"Normal","ours":"normal","live":true,"needs":""},
-         {"label":"Fast","ours":"fast","live":true,"needs":""},
-         {"label":"Open","ours":"open","live":true,"needs":""}
+         {"label":"Normal","ours":"normal","live":true,"needs":"","also":""},
+         {"label":"Fast","ours":"fast","live":true,"needs":"","also":""},
+         {"label":"Open","ours":"open","live":true,"needs":"","also":""}
         ],
         "kind":"pick"
        }
@@ -17640,7 +17750,7 @@
        "view":{
         "label":"Gerudo Valley Bridge",
         "tip":"Vanilla - The Gerudo Valley bridge is broken until the carpenters are rescued.\n\nRepaired - The bridge is fixed from the start. Untested in game.",
-        "opts":[{"label":"Vanilla","ours":"false","live":true,"needs":""},{"label":"Repaired","ours":"true","live":true,"needs":""}],
+        "opts":[{"label":"Vanilla","ours":"false","live":true,"needs":"","also":""},{"label":"Repaired","ours":"true","live":true,"needs":"","also":""}],
         "kind":"pick"
        }
       },
@@ -17650,15 +17760,15 @@
         "label":"Rainbow Bridge",
         "tip":"What opens the Rainbow Bridge to Ganon's Castle.\n\nVanilla - The Shadow and Spirit Medallions and the Light Arrows.\n\nAlways open - Nothing.\n\nStones - The set number of Spiritual Stones.\n\nMedallions - The set number of Medallions.\n\nDungeon rewards - The set number of Stones and Medallions together.\n\nDungeons - The set number of cleared dungeons (step into the blue warp).\n\nTokens - The set number of Skulltula tokens.\n\nGreg - Find Greg the Green Rupee.",
         "opts":[
-         {"label":"Vanilla","ours":"vanilla","live":true,"needs":""},
-         {"label":"Always open","ours":"open","live":false,"needs":""},
-         {"label":"Stones","ours":"stones","live":false,"needs":""},
-         {"label":"Medallions","ours":"medallions","live":true,"needs":""},
-         {"label":"Dungeon rewards","ours":"dungeons","live":true,"needs":""},
-         {"label":"Dungeons","ours":"","live":false,"needs":""},
-         {"label":"Tokens","ours":"tokens","live":false,"needs":""},
-         {"label":"Triforce Pieces","ours":"triforce","live":true,"needs":""},
-         {"label":"Greg","ours":"","live":false,"needs":""}
+         {"label":"Vanilla","ours":"vanilla","live":true,"needs":"","also":""},
+         {"label":"Always open","ours":"open","live":false,"needs":"","also":""},
+         {"label":"Stones","ours":"stones","live":false,"needs":"","also":""},
+         {"label":"Medallions","ours":"medallions","live":true,"needs":"","also":""},
+         {"label":"Dungeon rewards","ours":"dungeons","live":true,"needs":"","also":""},
+         {"label":"Dungeons","ours":"","live":false,"needs":"","also":""},
+         {"label":"Tokens","ours":"tokens","live":false,"needs":"","also":""},
+         {"label":"Triforce Pieces","ours":"triforce","live":true,"needs":"","also":""},
+         {"label":"Greg","ours":"","live":false,"needs":"","also":""}
         ],
         "kind":"pick"
        }
@@ -17670,7 +17780,7 @@
        "view":{
         "label":"Ganon's Trials",
         "tip":"Skip - No trials.\n\nSet Number - Clear the set number of trials, any of the six.",
-        "opts":[{"label":"Skip","ours":"true","live":true,"needs":""},{"label":"Set Number","ours":"false","live":true,"needs":""}],
+        "opts":[{"label":"Skip","ours":"true","live":true,"needs":"","also":""},{"label":"Set Number","ours":"false","live":true,"needs":"","also":""}],
         "kind":"pick"
        }
       },
@@ -17691,9 +17801,9 @@
         "label":"Shuffle Dungeon Entrances",
         "tip":"Shuffle the dungeon entrances, including Bottom of the Well, Ice Cavern and Gerudo Proving Ground. Ganon's Castle has its own option. Some dungeons also open to both ages.",
         "opts":[
-         {"label":"Off","ours":"off","live":true,"needs":""},
-         {"label":"On","ours":"dungeons","live":true,"needs":""},
-         {"label":"On + Ganon","ours":"","live":false,"needs":""}
+         {"label":"Off","ours":"off","live":true,"needs":"","also":""},
+         {"label":"On","ours":"dungeons","live":true,"needs":"","also":""},
+         {"label":"On + Ganon","ours":"","live":false,"needs":"","also":""}
         ],
         "kind":"pick"
        }
@@ -17718,13 +17828,13 @@
         "label":"Maps/Compasses",
         "tip":"Start with - You start with all of them.\n\nVanilla - Their usual spots.\n\nOwn dungeon - Inside their own dungeon.\n\nAny dungeon - Inside any dungeon.\n\nOverworld - Outside dungeons.\n\nAnywhere - Anywhere.\n\nSame Region - In their dungeon or a nearby area.",
         "opts":[
-         {"label":"Start With","ours":"startwith","live":true,"needs":""},
-         {"label":"Vanilla","ours":"vanilla","live":true,"needs":""},
-         {"label":"Own Dungeon","ours":"dungeon","live":true,"needs":""},
-         {"label":"Any Dungeon","ours":"any_dungeon","live":true,"needs":""},
-         {"label":"Overworld","ours":"overworld","live":false,"needs":""},
-         {"label":"Anywhere","ours":"keysanity","live":true,"needs":""},
-         {"label":"Same Region","ours":"regional","live":true,"needs":""}
+         {"label":"Start With","ours":"startwith","live":true,"needs":"","also":""},
+         {"label":"Vanilla","ours":"vanilla","live":true,"needs":"","also":""},
+         {"label":"Own Dungeon","ours":"dungeon","live":true,"needs":"","also":""},
+         {"label":"Any Dungeon","ours":"any_dungeon","live":true,"needs":"","also":""},
+         {"label":"Overworld","ours":"overworld","live":false,"needs":"","also":""},
+         {"label":"Anywhere","ours":"keysanity","live":true,"needs":"","also":""},
+         {"label":"Same Region","ours":"regional","live":true,"needs":"","also":""}
         ],
         "kind":"pick"
        }
@@ -17735,12 +17845,12 @@
         "label":"Small Key Shuffle",
         "tip":"Start with - You start with all of them.\n\nVanilla - Their usual spots.\n\nOwn dungeon - Inside their own dungeon.\n\nAny dungeon - Inside any dungeon.\n\nOverworld - Outside dungeons.\n\nAnywhere - Anywhere.\n\nKeys found outside their own dungeon are coloured by dungeon.",
         "opts":[
-         {"label":"Start With","ours":"","live":false,"needs":""},
-         {"label":"Vanilla","ours":"vanilla","live":true,"needs":""},
-         {"label":"Own Dungeon","ours":"dungeon","live":true,"needs":""},
-         {"label":"Any Dungeon","ours":"any_dungeon","live":true,"needs":""},
-         {"label":"Overworld","ours":"overworld","live":false,"needs":""},
-         {"label":"Anywhere","ours":"keysanity","live":true,"needs":""}
+         {"label":"Start With","ours":"","live":false,"needs":"","also":""},
+         {"label":"Vanilla","ours":"vanilla","live":true,"needs":"","also":""},
+         {"label":"Own Dungeon","ours":"dungeon","live":true,"needs":"","also":""},
+         {"label":"Any Dungeon","ours":"any_dungeon","live":true,"needs":"","also":""},
+         {"label":"Overworld","ours":"overworld","live":false,"needs":"","also":""},
+         {"label":"Anywhere","ours":"keysanity","live":true,"needs":"","also":""}
         ],
         "kind":"pick"
        }
@@ -17751,13 +17861,13 @@
         "label":"Boss Key Shuffle",
         "tip":"Start with - You start with all of them.\n\nVanilla - Their usual spots.\n\nOwn dungeon - Inside their own dungeon.\n\nAny dungeon - Inside any dungeon.\n\nOverworld - Outside dungeons.\n\nAnywhere - Anywhere.\n\nSame Region - In their dungeon or a nearby area.",
         "opts":[
-         {"label":"Start With","ours":"remove","live":true,"needs":""},
-         {"label":"Vanilla","ours":"vanilla","live":true,"needs":""},
-         {"label":"Own Dungeon","ours":"dungeon","live":true,"needs":""},
-         {"label":"Any Dungeon","ours":"any_dungeon","live":true,"needs":""},
-         {"label":"Overworld","ours":"overworld","live":true,"needs":""},
-         {"label":"Anywhere","ours":"keysanity","live":true,"needs":""},
-         {"label":"Same Region","ours":"regional","live":true,"needs":""}
+         {"label":"Start With","ours":"remove","live":true,"needs":"","also":""},
+         {"label":"Vanilla","ours":"vanilla","live":true,"needs":"","also":""},
+         {"label":"Own Dungeon","ours":"dungeon","live":true,"needs":"","also":""},
+         {"label":"Any Dungeon","ours":"any_dungeon","live":true,"needs":"","also":""},
+         {"label":"Overworld","ours":"overworld","live":true,"needs":"","also":""},
+         {"label":"Anywhere","ours":"keysanity","live":true,"needs":"","also":""},
+         {"label":"Same Region","ours":"regional","live":true,"needs":"","also":""}
         ],
         "kind":"pick"
        }
@@ -17768,9 +17878,9 @@
         "label":"Dungeon Rewards",
         "tip":"Where the Spiritual Stones and Medallions are.\n\nVanilla - Each boss and Rauru give their usual one.\n\nEnd of dungeons - Shuffled among the bosses and Rauru.\n\nAnywhere - Anywhere, and the bosses and Rauru can give any item.",
         "opts":[
-         {"label":"Vanilla","ours":"vanilla","live":true,"needs":""},
-         {"label":"End of dungeons","ours":"dungeons","live":true,"needs":""},
-         {"label":"Anywhere","ours":"anywhere","live":true,"needs":""}
+         {"label":"Vanilla","ours":"vanilla","live":true,"needs":"","also":""},
+         {"label":"End of dungeons","ours":"dungeons","live":true,"needs":"","also":""},
+         {"label":"Anywhere","ours":"anywhere","live":true,"needs":"","also":""}
         ],
         "kind":"pick"
        }
@@ -17781,10 +17891,10 @@
         "label":"Gerudo Fortress Keys",
         "tip":"Vanilla - Their usual spots.\n\nAny dungeon - Inside any dungeon.\n\nOverworld - Outside dungeons.\n\nAnywhere - Anywhere.",
         "opts":[
-         {"label":"Vanilla","ours":"vanilla","live":true,"needs":""},
-         {"label":"Any Dungeon","ours":"any_dungeon","live":false,"needs":""},
-         {"label":"Overworld","ours":"overworld","live":false,"needs":""},
-         {"label":"Anywhere","ours":"keysanity","live":false,"needs":""}
+         {"label":"Vanilla","ours":"vanilla","live":true,"needs":"","also":""},
+         {"label":"Any Dungeon","ours":"any_dungeon","live":false,"needs":"","also":""},
+         {"label":"Overworld","ours":"overworld","live":false,"needs":"","also":""},
+         {"label":"Anywhere","ours":"keysanity","live":false,"needs":"","also":""}
         ],
         "kind":"pick"
        }
@@ -17833,9 +17943,9 @@
         "label":"Gold Skulltulas",
         "tip":"Off - Gold Skulltulas drop their tokens.\n\nEverywhere - Every Gold Skulltula drops a random item.\n\nOnly Dungeons - Gold Skulltulas in dungeons drop random items, the rest drop their tokens.",
         "opts":[
-         {"label":"Off","ours":"off","live":true,"needs":""},
-         {"label":"Everywhere","ours":"all","live":true,"needs":""},
-         {"label":"Only Dungeons","ours":"dungeons","live":true,"needs":""}
+         {"label":"Off","ours":"off","live":true,"needs":"","also":""},
+         {"label":"Everywhere","ours":"all","live":true,"needs":"","also":""},
+         {"label":"Only Dungeons","ours":"dungeons","live":true,"needs":"","also":""}
         ],
         "kind":"pick"
        }
@@ -17866,13 +17976,13 @@
         "label":"Shopsanity",
         "tip":"Off - Shops sell their usual items.\n\n0 Items - Shop items are shuffled between shops.\n\n1-4 Items - Also 1 to 4 special deals per shop.\n\nRandom - Also 0 to 4 special deals per shop.\n\nA special deal sells a random item once. Untested in game.",
         "opts":[
-         {"label":"Off","ours":"off","live":true,"needs":""},
-         {"label":"0 Items","ours":"shuffle","live":true,"needs":""},
-         {"label":"1 Item","ours":"deals_1","live":true,"needs":""},
-         {"label":"2 Items","ours":"deals_2","live":true,"needs":""},
-         {"label":"3 Items","ours":"deals_3","live":true,"needs":""},
-         {"label":"4 Items","ours":"deals_4","live":true,"needs":""},
-         {"label":"Random","ours":"random","live":true,"needs":""}
+         {"label":"Off","ours":"off","live":true,"needs":"","also":""},
+         {"label":"0 Items","ours":"shuffle","live":true,"needs":"","also":""},
+         {"label":"1 Item","ours":"deals_1","live":true,"needs":"","also":""},
+         {"label":"2 Items","ours":"deals_2","live":true,"needs":"","also":""},
+         {"label":"3 Items","ours":"deals_3","live":true,"needs":"","also":""},
+         {"label":"4 Items","ours":"deals_4","live":true,"needs":"","also":""},
+         {"label":"Random","ours":"random","live":true,"needs":"","also":""}
         ],
         "kind":"pick"
        }
@@ -17883,10 +17993,10 @@
         "label":"Shopsanity Prices",
         "tip":"What special deals cost.\n\nAffordable - 10 rupees each.\n\nCheap - Up to 95 rupees.\n\nAdult Wallet - Up to 500 rupees.\n\nGiant's Wallet - Up to 995 rupees.",
         "opts":[
-         {"label":"Affordable","ours":"affordable","live":true,"needs":""},
-         {"label":"Cheap","ours":"cheap","live":true,"needs":""},
-         {"label":"Adult Wallet","ours":"adult","live":true,"needs":""},
-         {"label":"Giant's Wallet","ours":"giant","live":true,"needs":""}
+         {"label":"Affordable","ours":"affordable","live":true,"needs":"","also":""},
+         {"label":"Cheap","ours":"cheap","live":true,"needs":"","also":""},
+         {"label":"Adult Wallet","ours":"adult","live":true,"needs":"","also":""},
+         {"label":"Giant's Wallet","ours":"giant","live":true,"needs":"","also":""}
         ],
         "kind":"pick"
        }
@@ -17895,11 +18005,11 @@
        "id":"shuffle_scrubs_a",
        "view":{
         "label":"Shuffle Scrubs",
-        "tip":"Off - Only the Hyrule Field grotto scrub.\n\nOne-Time Sales - Also the Death Mountain Crater scrub and the two Lost Woods upgrade scrubs.\n\nAll - Also the two ammo scrubs. Not built yet.",
+        "tip":"Off - Only the Hyrule Field grotto scrub.\n\nOne-Time Sales - Also the Death Mountain Crater scrub and the two Lost Woods upgrade scrubs.\n\nAll - Every Business Scrub. Each sells its item once. Untested in game.",
         "opts":[
-         {"label":"Off","ours":"false","live":true,"needs":""},
-         {"label":"One-Time Sales","ours":"true","live":true,"needs":""},
-         {"label":"All","ours":"","live":false,"needs":""}
+         {"label":"Off","ours":"false","live":true,"needs":"","also":"shuffle_scrubs_b=false"},
+         {"label":"One-Time Sales","ours":"true","live":true,"needs":"","also":"shuffle_scrubs_b=false"},
+         {"label":"All","ours":"true","live":true,"needs":"","also":"shuffle_scrubs_b=true"}
         ],
         "kind":"pick"
        }
@@ -17910,12 +18020,12 @@
         "label":"Scrubs Prices",
         "tip":"Vanilla - The usual price.\n\nCheap Balanced - 0 to 95 rupees.\n\nFixed - The price set below.\n\nBalanced, Range and Set By Wallet aren't built yet.",
         "opts":[
-         {"label":"Vanilla","ours":"vanilla","live":true,"needs":""},
-         {"label":"Cheap Balanced","ours":"cheap","live":true,"needs":""},
-         {"label":"Balanced","ours":"","live":false,"needs":""},
-         {"label":"Fixed","ours":"fixed","live":true,"needs":""},
-         {"label":"Range","ours":"","live":false,"needs":""},
-         {"label":"Set By Wallet","ours":"","live":false,"needs":""}
+         {"label":"Vanilla","ours":"vanilla","live":true,"needs":"","also":""},
+         {"label":"Cheap Balanced","ours":"cheap","live":true,"needs":"","also":""},
+         {"label":"Balanced","ours":"","live":false,"needs":"","also":""},
+         {"label":"Fixed","ours":"fixed","live":true,"needs":"","also":""},
+         {"label":"Range","ours":"","live":false,"needs":"","also":""},
+         {"label":"Set By Wallet","ours":"","live":false,"needs":"","also":""}
         ],
         "kind":"pick"
        }
@@ -17938,10 +18048,10 @@
         "label":"Shuffle Merchants",
         "tip":"Which merchants sell a random item.\n\nBean Merchant Only - The Bean Salesman.\n\nAll But Beans - Medigoron. Granny and the Carpet Salesman aren't built yet.\n\nAll - Both.\n\nThe Bean Salesman needs Skip Planting Beans on.",
         "opts":[
-         {"label":"Off","ours":"off","live":true,"needs":""},
-         {"label":"Bean Merchant Only","ours":"beans","live":true,"needs":"plant_beans"},
-         {"label":"All But Beans","ours":"no_beans","live":true,"needs":""},
-         {"label":"All","ours":"all","live":true,"needs":"plant_beans"}
+         {"label":"Off","ours":"off","live":true,"needs":"","also":""},
+         {"label":"Bean Merchant Only","ours":"beans","live":true,"needs":"plant_beans","also":""},
+         {"label":"All But Beans","ours":"no_beans","live":true,"needs":"","also":""},
+         {"label":"All","ours":"all","live":true,"needs":"plant_beans","also":""}
         ],
         "kind":"pick"
        }
@@ -17952,12 +18062,12 @@
         "label":"Merchant Prices",
         "tip":"Vanilla - The usual price.\n\nCheap Balanced - 0 to 95 rupees.\n\nFixed - The price set below.\n\nBalanced, Range and Set By Wallet aren't built yet.",
         "opts":[
-         {"label":"Vanilla","ours":"vanilla","live":true,"needs":""},
-         {"label":"Cheap Balanced","ours":"cheap","live":true,"needs":""},
-         {"label":"Balanced","ours":"","live":false,"needs":""},
-         {"label":"Fixed","ours":"fixed","live":true,"needs":""},
-         {"label":"Range","ours":"","live":false,"needs":""},
-         {"label":"Set By Wallet","ours":"","live":false,"needs":""}
+         {"label":"Vanilla","ours":"vanilla","live":true,"needs":"","also":""},
+         {"label":"Cheap Balanced","ours":"cheap","live":true,"needs":"","also":""},
+         {"label":"Balanced","ours":"","live":false,"needs":"","also":""},
+         {"label":"Fixed","ours":"fixed","live":true,"needs":"","also":""},
+         {"label":"Range","ours":"","live":false,"needs":"","also":""},
+         {"label":"Set By Wallet","ours":"","live":false,"needs":"","also":""}
         ],
         "kind":"pick"
        }
@@ -17980,12 +18090,12 @@
         "label":"Great Fairy Prices",
         "tip":"What Great Fairies ask for.\n\nVanilla - Their usual offering.\n\nCheap Balanced - 0 to 95 rupees.\n\nFixed - The price set below.\n\nBalanced, Range and Set By Wallet aren't built yet. Untested in game.",
         "opts":[
-         {"label":"Vanilla","ours":"vanilla","live":true,"needs":""},
-         {"label":"Cheap Balanced","ours":"cheap","live":true,"needs":""},
-         {"label":"Balanced","ours":"","live":false,"needs":""},
-         {"label":"Fixed","ours":"fixed","live":true,"needs":""},
-         {"label":"Range","ours":"","live":false,"needs":""},
-         {"label":"Set By Wallet","ours":"","live":false,"needs":""}
+         {"label":"Vanilla","ours":"vanilla","live":true,"needs":"","also":""},
+         {"label":"Cheap Balanced","ours":"cheap","live":true,"needs":"","also":""},
+         {"label":"Balanced","ours":"","live":false,"needs":"","also":""},
+         {"label":"Fixed","ours":"fixed","live":true,"needs":"","also":""},
+         {"label":"Range","ours":"","live":false,"needs":"","also":""},
+         {"label":"Set By Wallet","ours":"","live":false,"needs":"","also":""}
         ],
         "kind":"pick"
        }
@@ -18027,7 +18137,7 @@
        "view":{
         "label":"Shuffle Cows",
         "tip":"Each of the eight cows gives a random item the first time you talk to it. Milk works as usual.",
-        "opts":[{"label":"Off","ours":"false","live":true,"needs":""},{"label":"On","ours":"true","live":true,"needs":""}],
+        "opts":[{"label":"Off","ours":"false","live":true,"needs":"","also":""},{"label":"On","ours":"true","live":true,"needs":"","also":""}],
         "kind":"check"
        }
       },
@@ -18038,7 +18148,7 @@
        "view":{
         "label":"Big Poe Target Count",
         "tip":"How many Big Poes the Poe collector wants.",
-        "opts":[{"label":"1","ours":"true","live":true,"needs":""},{"label":"5","ours":"false","live":true,"needs":""}],
+        "opts":[{"label":"1","ours":"true","live":true,"needs":"","also":""},{"label":"5","ours":"false","live":true,"needs":"","also":""}],
         "kind":"steps",
         "min":1,
         "max":5
@@ -18069,10 +18179,10 @@
         "label":"Freestanding Items",
         "tip":"Items lying on the ground. Pieces of Heart are always shuffled.\n\nOff - Only Pieces of Heart.\n\nDungeons - Inside dungeons.\n\nOverworld - Outside dungeons.\n\nEverywhere - All of them.",
         "opts":[
-         {"label":"Off","ours":"off","live":true,"needs":""},
-         {"label":"Dungeons","ours":"dungeons","live":false,"needs":""},
-         {"label":"Overworld","ours":"overworld","live":false,"needs":""},
-         {"label":"Everywhere","ours":"all","live":true,"needs":""}
+         {"label":"Off","ours":"off","live":true,"needs":"","also":""},
+         {"label":"Dungeons","ours":"dungeons","live":false,"needs":"","also":""},
+         {"label":"Overworld","ours":"overworld","live":false,"needs":"","also":""},
+         {"label":"Everywhere","ours":"all","live":true,"needs":"","also":""}
         ],
         "kind":"pick"
        }
@@ -18250,6 +18360,18 @@
       {"id":"bridge_triforce"},
       {"id":"lacs_triforce"}
      ]
+    }
+   ]
+  },
+  {
+   "id":"skull_repeat",
+   "label":"Skulltula Repeat Reward",
+   "heading":"In Dev",
+   "sections":[
+    {
+     "label":"Skulltula Repeat Reward",
+     "ids":["skull_repeat_reward","skull_repeat_tokens","skull_repeat_shops"],
+     "items":[{"id":"skull_repeat_reward"},{"id":"skull_repeat_tokens"},{"id":"skull_repeat_shops"}]
     }
    ]
   },
@@ -18979,6 +19101,14 @@
    "ZR Upper Ruins Green Rupee 5":"Zora River",
    "ZR Riverbed Below Open Grotto Blue Rupee 3":"Zora River",
    "ZR Riverbed Below Open Grotto Green Rupee 5":"Zora River",
+   "Dodongos Cavern Business Scrub":"Dodongo's Cavern",
+   "Bottom of the Well Business Scrub":"the Bottom of the Well",
+   "Shadow Temple Business Scrub":"the Shadow Temple",
+   "HF Grotto South of LLR Wall Business Scrub Seeds":"Hyrule Field",
+   "HF Grotto South of LLR Wall Business Scrub Nuts":"Hyrule Field",
+   "HF Grotto South of LLR Wall Business Scrub Bombs":"Hyrule Field",
+   "LW Theater Business Scrub Potion":"the Lost Woods",
+   "LW Theater Business Scrub Bug":"the Lost Woods",
    "KF Adult Ledge Near Deku Tree Path Green Rupee 1":"Kokiri Forest",
    "KF Adult Ledge Near Deku Tree Path Green Rupee 2":"Kokiri Forest",
    "KF Adult Ledge Near Deku Tree Path Green Rupee 3":"Kokiri Forest",
