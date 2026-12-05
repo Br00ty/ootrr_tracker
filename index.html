@@ -1108,11 +1108,15 @@ const Auto = (() => {
   // The lake's rectangle reaches up into the field, so the tracker also wants Link south of z 383: where the
   // path down to the lake starts (measured live in Longshot, child Link at x -79, z 384).
   const SUB_AREAS = [["Lake Hylia", -200, 490, 422, 383], ["Lon Lon Ranch", -86, 239, 276]];
+  // Hyrule Field ground inside the lake's rectangle: the strip east of the lake entrance (measured live in Longshot
+  // 2026-12-05, child Link walked x -83 to 35 at z 388-414, height 139-148, all field; the entrance is at x -83, z 392)
+  const NOT_SUB = { "Lake Hylia": [[-84, Infinity, -Infinity, 425]] };
   const ASPECT = 2000 / 1440;
   function subArea(pos) {
     if (!pos) return null;
     for (const [name, cx, cz, h, minZ] of SUB_AREAS) {
       if (minZ != null && pos[2] < minZ) continue;
+      if ((NOT_SUB[name] || []).some(([x0, x1, z0, z1]) => pos[0] >= x0 && pos[0] <= x1 && pos[2] >= z0 && pos[2] <= z1)) continue;
       const u = 0.5 + (pos[0] - cx) / h, v = 0.5 + ((pos[2] - cz) / h) * ASPECT;
       if (u >= 0 && u <= 1 && v >= 0 && v <= 1) return name;
     }
@@ -5674,11 +5678,11 @@ $("#aboutBtn").onclick = () => {
 // Popout Map Tracker (the user, 2026-11-30, in place of "Hide all but Map"): the map in a window of its own,
 // to put on a second screen while the main window keeps everything else
 let PW = null;
-// The popout's address carries this page's build (32ef4d5a63, from tools/assemble.py), so a browser never shows it
+// The popout's address carries this page's build (6160378396, from tools/assemble.py), so a browser never shows it
 // from a copy it kept of an older page (2026-12-02: the popout kept its side columns after an update), and the
 // button always (re)loads it: an open popout from an older page is brought up to date too.
 function openPopout() {
-  const u = new URL(location.href); u.search = "?popout&v=32ef4d5a63"; u.hash = "";
+  const u = new URL(location.href); u.search = "?popout&v=6160378396"; u.hash = "";
   PW = window.open(u.href, "ootrr-popout-map", "popup=yes,width=1000,height=800");
   if (PW) try { PW.focus(); } catch (e) {}
   if (!PW) { $("#dlgBody").replaceChildren(h("h3", {}, "Popout Map Tracker"), h("p", {}, "The browser blocked the new window. Allow pop-ups for this page (the icon at the right end of the address bar), then click Popout Map Tracker again."), h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); }
@@ -6259,7 +6263,7 @@ function b64(u8) { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += 
 function saveDiag() {
   const { seed, ...state } = S;
   const rep = {
-    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "0.9.0", build: "32ef4d5a63",
+    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "0.9.0", build: "6160378396",
     app: window.OOTRR_APP ? { version: window.OOTRR_APP.version || null, linux: !!window.OOTRR_APP.linux } : null,
     browser: navigator.userAgent, url: location.href.split("?")[0],
     seed: seed || null, state,

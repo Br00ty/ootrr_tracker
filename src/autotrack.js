@@ -171,11 +171,15 @@ const Auto = (() => {
   // The lake's rectangle reaches up into the field, so the tracker also wants Link south of z 383: where the
   // path down to the lake starts (measured live in Longshot, child Link at x -79, z 384).
   const SUB_AREAS = [["Lake Hylia", -200, 490, 422, 383], ["Lon Lon Ranch", -86, 239, 276]];
+  // Hyrule Field ground inside the lake's rectangle: the strip east of the lake entrance (measured live in Longshot
+  // 2026-12-05, child Link walked x -83 to 35 at z 388-414, height 139-148, all field; the entrance is at x -83, z 392)
+  const NOT_SUB = { "Lake Hylia": [[-84, Infinity, -Infinity, 425]] };
   const ASPECT = 2000 / 1440;
   function subArea(pos) {
     if (!pos) return null;
     for (const [name, cx, cz, h, minZ] of SUB_AREAS) {
       if (minZ != null && pos[2] < minZ) continue;
+      if ((NOT_SUB[name] || []).some(([x0, x1, z0, z1]) => pos[0] >= x0 && pos[0] <= x1 && pos[2] >= z0 && pos[2] <= z1)) continue;
       const u = 0.5 + (pos[0] - cx) / h, v = 0.5 + ((pos[2] - cz) / h) * ASPECT;
       if (u >= 0 && u <= 1 && v >= 0 && v <= 1) return name;
     }
