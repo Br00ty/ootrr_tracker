@@ -193,6 +193,9 @@ const Seed = (() => {
     // 0.7: the LACS key option and a Dungeon rewards bridge count Stones and Medallions (medal_gate.rs, rainbow_bridge.rs)
     if (v.shuffle_ganon_bosskey === "lacs_dungeons") { out.push(["lacs_condition", "dungeons"]); out.push(["lacs_rewards", String(Math.max(1, Math.min(9, +(v.lacs_rewards ?? 9))))]); }
     if (v.bridge === "dungeons") { out.push(["bridge", "dungeons"]); out.push(["bridge_rewards", String(Math.max(0, Math.min(9, +(v.bridge_rewards ?? 9))))]); }
+    // rainbow_bridge.rs logic: Rainbow Bridge = Medallions (0 to 6). Missing until 2026-12-05, so such a seed got
+    // the vanilla bridge (Shadow and Spirit) and Ganon's Castle showed in logic too early (a player's report)
+    if (v.bridge === "medallions") { out.push(["bridge", "medallions"]); out.push(["bridge_medallions", String(Math.max(0, Math.min(6, +(v.bridge_medallions ?? 6))))]); }
     if (rewards && v.shuffle_potion_shop === true) out.push(["potion_shop_checks", "on"]);
     // 1.0.0-nightly.47 (scrubs_b/logic.rs): menu scrubs as one time sales add every Business Scrub with a menu
     if (rewards && v.shuffle_scrubs_b === true && !(gen && olderThan(gen, NIGHTLY47))) out.push(["menu_scrub_checks", "on"]);
