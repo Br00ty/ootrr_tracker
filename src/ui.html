@@ -436,6 +436,9 @@ function soulOnlyRows() {
     .map((d) => h("tr", {}, h("td", {}, d), h("td"), h("td"), soulCell(d)));
 }
 const swordShuffled = () => !!(S.seed && S.seed.vals && S.seed.vals.shuffle_master_sword === true);
+// Shuffle Master Sword off (or the manual settings without it): the sword is Link's as in the vanilla game, so its
+// tile is always on (the user's call, 2026-12-05). The logic reads Master_Sword only with the shuffle on.
+const swordVanilla = () => { const v = S.seed ? S.seed.vals : manualVals(); return !(v && v.shuffle_master_sword === true); };
 const GEAR = [
   ["Kokiri Sword","Kokiri Sword",1],["Master Sword","Master Sword",1],["Biggoron Sword","Biggoron Sword",1],["Progressive Shield","Shield",3],["Goron Tunic","Goron Tunic",1],["Zora Tunic","Zora Tunic",1],["Iron Boots","Iron Boots",1],
   ["Hover Boots","Hover Boots",1],["Progressive Strength Upgrade","Strength",3],["Progressive Scale","Scale",2],["Progressive Wallet","Wallet",2],["Gerudo Membership Card","Gerudo Card",1],
@@ -656,7 +659,7 @@ const silverShuffled = () => (S.seed ? S.seed.vals : manualVals()).shuffle_silve
 // its check wasn't ticked, and Zora's River stayed out of logic until the player ticked Bombs by hand, a player's
 // report via the user 2026-12-04.)
 const autoItem = (n) => S.auto.items[n] || 0;
-const have = (n) => SHIELDS.includes(n) ? +(shieldTier() > SHIELDS.indexOf(n)) : Math.max(S.items[n] || 0, autoItem(n), startOf(n), keysFound(n), itemsFound(n), n === "Progressive Shield" ? shieldStart() : 0, roomItem(n));
+const have = (n) => n === "Master Sword" && swordVanilla() ? 1 : SHIELDS.includes(n) ? +(shieldTier() > SHIELDS.indexOf(n)) : Math.max(S.items[n] || 0, autoItem(n), startOf(n), keysFound(n), itemsFound(n), n === "Progressive Shield" ? shieldStart() : 0, roomItem(n));
 // items the Archipelago room has sent this slot (apReceived): some leave no mark in the save (the Gerudo Membership
 // Card handed over by OOTRR's AP client sets no IsGet row, seen in the user's saves 2026-11-29)
 const roomItem = (n) => (S.apItems && S.apItems[n]) || 0;
@@ -1897,8 +1900,8 @@ const PIN_FIXES = {
   "Twinrova Boss Room Remake Pot 3": { place: "SpiritTemple_3F", u: 0.502, v: 0.133 },
   "Twinrova Boss Room Remake Pot 4": { place: "SpiritTemple_3F", u: 0.502, v: 0.1361 },
   "Twinrova": { place: "SpiritTemple_3F", u: 0.5023, v: 0.1491 },
-  // Shuffle Master Sword's pedestal, placed by the user (2026-12-05)
-  "ToT Master Sword": { place: "Market", u: 0.8099, v: 0.2468 },
+  // Shuffle Master Sword's pedestal: shares the ToT Reward from Rauru pin (the user, 2026-12-05)
+  "ToT Master Sword": { place: "Market", u: 0.8386, v: 0.2547 },  // on Rauru's reward's pin (the user's call)
   "Bottom of the Well Basement Silver Rupee Ladders Top": { place: "BottomOfTheWell_B2", u: 0.5852, v: 0.7079 },
   "Sheik in Ice Cavern": { place: "IceCavern_1F", u: 0.3002, v: 0.6921 },
   // placed in game by the user with Edit pins (2026-11-26): checks OOTRR's map index had no pin (or a wrong one) for

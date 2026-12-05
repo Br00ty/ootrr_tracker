@@ -3442,6 +3442,9 @@ function soulOnlyRows() {
     .map((d) => h("tr", {}, h("td", {}, d), h("td"), h("td"), soulCell(d)));
 }
 const swordShuffled = () => !!(S.seed && S.seed.vals && S.seed.vals.shuffle_master_sword === true);
+// Shuffle Master Sword off (or the manual settings without it): the sword is Link's as in the vanilla game, so its
+// tile is always on (the user's call, 2026-12-05). The logic reads Master_Sword only with the shuffle on.
+const swordVanilla = () => { const v = S.seed ? S.seed.vals : manualVals(); return !(v && v.shuffle_master_sword === true); };
 const GEAR = [
   ["Kokiri Sword","Kokiri Sword",1],["Master Sword","Master Sword",1],["Biggoron Sword","Biggoron Sword",1],["Progressive Shield","Shield",3],["Goron Tunic","Goron Tunic",1],["Zora Tunic","Zora Tunic",1],["Iron Boots","Iron Boots",1],
   ["Hover Boots","Hover Boots",1],["Progressive Strength Upgrade","Strength",3],["Progressive Scale","Scale",2],["Progressive Wallet","Wallet",2],["Gerudo Membership Card","Gerudo Card",1],
@@ -3662,7 +3665,7 @@ const silverShuffled = () => (S.seed ? S.seed.vals : manualVals()).shuffle_silve
 // its check wasn't ticked, and Zora's River stayed out of logic until the player ticked Bombs by hand, a player's
 // report via the user 2026-12-04.)
 const autoItem = (n) => S.auto.items[n] || 0;
-const have = (n) => SHIELDS.includes(n) ? +(shieldTier() > SHIELDS.indexOf(n)) : Math.max(S.items[n] || 0, autoItem(n), startOf(n), keysFound(n), itemsFound(n), n === "Progressive Shield" ? shieldStart() : 0, roomItem(n));
+const have = (n) => n === "Master Sword" && swordVanilla() ? 1 : SHIELDS.includes(n) ? +(shieldTier() > SHIELDS.indexOf(n)) : Math.max(S.items[n] || 0, autoItem(n), startOf(n), keysFound(n), itemsFound(n), n === "Progressive Shield" ? shieldStart() : 0, roomItem(n));
 // items the Archipelago room has sent this slot (apReceived): some leave no mark in the save (the Gerudo Membership
 // Card handed over by OOTRR's AP client sets no IsGet row, seen in the user's saves 2026-11-29)
 const roomItem = (n) => (S.apItems && S.apItems[n]) || 0;
@@ -4903,8 +4906,8 @@ const PIN_FIXES = {
   "Twinrova Boss Room Remake Pot 3": { place: "SpiritTemple_3F", u: 0.502, v: 0.133 },
   "Twinrova Boss Room Remake Pot 4": { place: "SpiritTemple_3F", u: 0.502, v: 0.1361 },
   "Twinrova": { place: "SpiritTemple_3F", u: 0.5023, v: 0.1491 },
-  // Shuffle Master Sword's pedestal, placed by the user (2026-12-05)
-  "ToT Master Sword": { place: "Market", u: 0.8099, v: 0.2468 },
+  // Shuffle Master Sword's pedestal: shares the ToT Reward from Rauru pin (the user, 2026-12-05)
+  "ToT Master Sword": { place: "Market", u: 0.8386, v: 0.2547 },  // on Rauru's reward's pin (the user's call)
   "Bottom of the Well Basement Silver Rupee Ladders Top": { place: "BottomOfTheWell_B2", u: 0.5852, v: 0.7079 },
   "Sheik in Ice Cavern": { place: "IceCavern_1F", u: 0.3002, v: 0.6921 },
   // placed in game by the user with Edit pins (2026-11-26): checks OOTRR's map index had no pin (or a wrong one) for
@@ -6154,11 +6157,11 @@ $("#aboutBtn").onclick = () => {
 // Popout Map Tracker (the user, 2026-11-30, in place of "Hide all but Map"): the map in a window of its own,
 // to put on a second screen while the main window keeps everything else
 let PW = null;
-// The popout's address carries this page's build (b5f28072b6, from tools/assemble.py), so a browser never shows it
+// The popout's address carries this page's build (4ba082c6f4, from tools/assemble.py), so a browser never shows it
 // from a copy it kept of an older page (2026-12-02: the popout kept its side columns after an update), and the
 // button always (re)loads it: an open popout from an older page is brought up to date too.
 function openPopout() {
-  const u = new URL(location.href); u.search = "?popout&v=b5f28072b6"; u.hash = "";
+  const u = new URL(location.href); u.search = "?popout&v=4ba082c6f4"; u.hash = "";
   PW = window.open(u.href, "ootrr-popout-map", "popup=yes,width=1000,height=800");
   if (PW) try { PW.focus(); } catch (e) {}
   if (!PW) { $("#dlgBody").replaceChildren(h("h3", {}, "Popout Map Tracker"), h("p", {}, "The browser blocked the new window. Allow pop-ups for this page (the icon at the right end of the address bar), then click Popout Map Tracker again."), h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); }
