@@ -4998,6 +4998,17 @@ const PIN_FIXES = {
   "Twinrova Boss Room Remake Pot 3": { place: "SpiritTemple_3F", u: 0.502, v: 0.133 },
   "Twinrova Boss Room Remake Pot 4": { place: "SpiritTemple_3F", u: 0.502, v: 0.1361 },
   "Twinrova": { place: "SpiritTemple_3F", u: 0.5023, v: 0.1491 },
+  // 1.0.0-nightly.47's menu scrubs, from OOTRR's own map index (tracker-cache index.json, by each scrub's
+  // object hash in data/scrubs_b.json). The three in the grotto south of the Lon Lon Ranch wall share one pin
+  // on the Hyrule Field map (their position put through the Hyrule Field map's scale)
+  "Dodongos Cavern Business Scrub": { place: "DodongoCavern_1F", u: 0.624, v: 0.1528 },
+  "Bottom of the Well Business Scrub": { place: "BottomOfTheWell_B1", u: 0.4134, v: 0.6898 },
+  "Shadow Temple Business Scrub": { place: "ShadowTemple_B3", u: 0.8257, v: 0.7522 },
+  "HF Grotto South of LLR Wall Business Scrub Seeds": { place: "HyruleField", u: 0.4664, v: 0.6997 },
+  "HF Grotto South of LLR Wall Business Scrub Nuts": { place: "HyruleField", u: 0.4664, v: 0.6997 },
+  "HF Grotto South of LLR Wall Business Scrub Bombs": { place: "HyruleField", u: 0.4664, v: 0.6997 },
+  "LW Theater Business Scrub Potion": { place: "LostWood", u: 0.5331, v: 0.3257 },
+  "LW Theater Business Scrub Bug": { place: "LostWood", u: 0.5155, v: 0.3604 },
   // placed by the user (2026-12-05)
   "Kak Near Windmill Crate": { place: "KakarikoVillage", u: 0.6689, v: 0.4834 },
   // Shuffle Master Sword's pedestal: shares the ToT Reward from Rauru pin (the user, 2026-12-05)
@@ -6254,11 +6265,11 @@ $("#aboutBtn").onclick = () => {
 // Popout Map Tracker (the user, 2026-11-30, in place of "Hide all but Map"): the map in a window of its own,
 // to put on a second screen while the main window keeps everything else
 let PW = null;
-// The popout's address carries this page's build (ccc495e571, from tools/assemble.py), so a browser never shows it
+// The popout's address carries this page's build (175b9234d1, from tools/assemble.py), so a browser never shows it
 // from a copy it kept of an older page (2026-12-02: the popout kept its side columns after an update), and the
 // button always (re)loads it: an open popout from an older page is brought up to date too.
 function openPopout() {
-  const u = new URL(location.href); u.search = "?popout&v=ccc495e571"; u.hash = "";
+  const u = new URL(location.href); u.search = "?popout&v=175b9234d1"; u.hash = "";
   PW = window.open(u.href, "ootrr-popout-map", "popup=yes,width=1000,height=800");
   if (PW) try { PW.focus(); } catch (e) {}
   if (!PW) { $("#dlgBody").replaceChildren(h("h3", {}, "Popout Map Tracker"), h("p", {}, "The browser blocked the new window. Allow pop-ups for this page (the icon at the right end of the address bar), then click Popout Map Tracker again."), h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); }
@@ -6841,7 +6852,7 @@ function b64(u8) { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += 
 function saveDiag() {
   const { seed, ...state } = S;
   const rep = {
-    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261205.47", build: "ccc495e571",
+    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261205.47", build: "175b9234d1",
     app: window.OOTRR_APP ? { version: window.OOTRR_APP.version || null, linux: !!window.OOTRR_APP.linux } : null,
     browser: navigator.userAgent, url: location.href.split("?")[0],
     seed: seed || null, state,
