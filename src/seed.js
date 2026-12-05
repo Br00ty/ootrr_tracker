@@ -991,10 +991,13 @@ const Seed = (() => {
   //     shuffled (shops/logic.rs extra()). Without them the logic buys Bugs with no bottle and plants them
   //     at the bean patch Gold Skulltulas. The same rules, from OOTRR's own table, apply to the vanilla shelves.
   //  2. "Bombchus in logic (experimental)": Bombchus count without a Bomb Bag, which OOTRR's own note says
-  //     didn't work in its test; the game needs a Bomb Bag. found_bombchus asks for one.
+  //     didn't work in its test; the game needs a Bomb Bag. found_bombchus asks for one. Only for seeds before
+  //     1.0.0-nightly.40: from .40 the Bombchu Bag is its own pouch and Bombchus work without a Bomb Bag, so
+  //     OOTRR's rule (Bombs = Bomb_Bag or Bombchus with the bag) stands (the user, 2026-12-05: the Fire Temple
+  //     Big Lava Room Blocked Door Chest stayed out of logic with the Bombchu Bag)
   const FIXES = [
     "Shop items that need a bottle, a bigger wallet or OOTRR's Bombchu rule require them on every shelf that keeps its normal item (OOTRR only adds these to shuffled shelves), so Bugs from a Potion Shop need a bottle.",
-    "Bombchus need a Bomb Bag, even with Bombchus in logic (experimental) on.",
+    "Bombchus need a Bomb Bag, even with Bombchus in logic (experimental) on (seeds before 1.0.0-nightly.40, which have no Bombchu Bag).",
     "GC Rolling Goron as Adult is adult only: OOTRR's rule only asks that he was stopped, so it let child collect the prize too.",
     "Kak Anju Trade Pocket Cucco is adult only: OOTRR's rule is the 'Cojiro Access' event, which either age can use once it has happened.",
     "LW Trade Cojiro and LW Trade Odd Potion are adult only: OOTRR's rules are trade events ('Odd Mushroom Access', 'Poachers Saw Access') either age can use once they have happened.",
@@ -1148,10 +1151,11 @@ const Seed = (() => {
   // shops: the seed's shelves ({ loc: { item, price, deal } }). A shuffled shelf (a deal) needs the wallet
   // for its price, as OOTRR's extra() asks (shops/price.rs rule(): over 200 Adult's, over 500 Giant's Wallet).
   function priceRule(p) { return p > 500 ? "(Progressive_Wallet, 2)" : p > 200 ? "Progressive_Wallet" : null; }
-  function withFixes(data, vals, placed, shops) {
+  function withFixes(data, vals, placed, shops, gen) {
     const helpers = { ...data.helpers };
-    if (helpers.found_bombchus) helpers.found_bombchus = `Bomb_Bag and (${helpers.found_bombchus})`;
-    if (helpers.has_bombchus) helpers.has_bombchus = `Bomb_Bag and (${helpers.has_bombchus})`;
+    const bagLogic = /\bBombchu_Bag\b/.test(helpers.found_bombchus || "") && !(gen && olderThan(gen, NIGHTLY40));
+    if (!bagLogic && helpers.found_bombchus) helpers.found_bombchus = `Bomb_Bag and (${helpers.found_bombchus})`;
+    if (!bagLogic && helpers.has_bombchus) helpers.has_bombchus = `Bomb_Bag and (${helpers.has_bombchus})`;
     const loc_fixes = {};
     for (const [loc, rule] of Object.entries(data.shop_rules || {})) if (!(placed && loc in placed)) loc_fixes[loc] = rule;
     for (const [loc, age] of Object.entries(AGE_ONLY)) loc_fixes[loc] = loc_fixes[loc] ? `${loc_fixes[loc]} and ${age}` : age;
