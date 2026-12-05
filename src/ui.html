@@ -610,7 +610,9 @@ const silverShuffled = () => (S.seed ? S.seed.vals : manualVals()).shuffle_silve
 // its check wasn't ticked, and Zora's River stayed out of logic until the player ticked Bombs by hand, a player's
 // report via the user 2026-12-04.)
 const autoItem = (n) => S.auto.items[n] || 0;
-const have = (n) => SHIELDS.includes(n) ? +(shieldTier() > SHIELDS.indexOf(n)) : Math.max(S.items[n] || 0, autoItem(n), startOf(n), keysFound(n), itemsFound(n), n === "Progressive Shield" ? shieldStart() : 0, roomItem(n));
+// OOTRR 0.9 has no Shuffle Master Sword: the sword is Link's as in the vanilla game, so its tile is always on
+// (the user's call, 2026-12-05; the logic never reads it)
+const have = (n) => n === "Master Sword" ? 1 : SHIELDS.includes(n) ? +(shieldTier() > SHIELDS.indexOf(n)) : Math.max(S.items[n] || 0, autoItem(n), startOf(n), keysFound(n), itemsFound(n), n === "Progressive Shield" ? shieldStart() : 0, roomItem(n));
 // items the Archipelago room has sent this slot (apReceived): some leave no mark in the save (the Gerudo Membership
 // Card handed over by OOTRR's AP client sets no IsGet row, seen in the user's saves 2026-11-29)
 const roomItem = (n) => (S.apItems && S.apItems[n]) || 0;

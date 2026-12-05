@@ -3194,7 +3194,9 @@ const silverShuffled = () => (S.seed ? S.seed.vals : manualVals()).shuffle_silve
 // its check wasn't ticked, and Zora's River stayed out of logic until the player ticked Bombs by hand, a player's
 // report via the user 2026-12-04.)
 const autoItem = (n) => S.auto.items[n] || 0;
-const have = (n) => SHIELDS.includes(n) ? +(shieldTier() > SHIELDS.indexOf(n)) : Math.max(S.items[n] || 0, autoItem(n), startOf(n), keysFound(n), itemsFound(n), n === "Progressive Shield" ? shieldStart() : 0, roomItem(n));
+// OOTRR 0.9 has no Shuffle Master Sword: the sword is Link's as in the vanilla game, so its tile is always on
+// (the user's call, 2026-12-05; the logic never reads it)
+const have = (n) => n === "Master Sword" ? 1 : SHIELDS.includes(n) ? +(shieldTier() > SHIELDS.indexOf(n)) : Math.max(S.items[n] || 0, autoItem(n), startOf(n), keysFound(n), itemsFound(n), n === "Progressive Shield" ? shieldStart() : 0, roomItem(n));
 // items the Archipelago room has sent this slot (apReceived): some leave no mark in the save (the Gerudo Membership
 // Card handed over by OOTRR's AP client sets no IsGet row, seen in the user's saves 2026-11-29)
 const roomItem = (n) => (S.apItems && S.apItems[n]) || 0;
@@ -5665,11 +5667,11 @@ $("#aboutBtn").onclick = () => {
 // Popout Map Tracker (the user, 2026-11-30, in place of "Hide all but Map"): the map in a window of its own,
 // to put on a second screen while the main window keeps everything else
 let PW = null;
-// The popout's address carries this page's build (cacc52cb4b, from tools/assemble.py), so a browser never shows it
+// The popout's address carries this page's build (918fd07d18, from tools/assemble.py), so a browser never shows it
 // from a copy it kept of an older page (2026-12-02: the popout kept its side columns after an update), and the
 // button always (re)loads it: an open popout from an older page is brought up to date too.
 function openPopout() {
-  const u = new URL(location.href); u.search = "?popout&v=cacc52cb4b"; u.hash = "";
+  const u = new URL(location.href); u.search = "?popout&v=918fd07d18"; u.hash = "";
   PW = window.open(u.href, "ootrr-popout-map", "popup=yes,width=1000,height=800");
   if (PW) try { PW.focus(); } catch (e) {}
   if (!PW) { $("#dlgBody").replaceChildren(h("h3", {}, "Popout Map Tracker"), h("p", {}, "The browser blocked the new window. Allow pop-ups for this page (the icon at the right end of the address bar), then click Popout Map Tracker again."), h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); }
