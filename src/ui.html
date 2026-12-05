@@ -3116,6 +3116,8 @@ $("#resetBtn").onclick = (e) => {
   // a reset is for a new run: saves written before it (the last run's) are no longer read by themselves (live
   // tracking or a watched folder), even after a restart; the next save the game writes is. Load saves still reads
   // any save on purpose (the user, 2026-12-05: the last run's items came back right after a reset)
+  // the room's items and hints go too (the nightly page's Archipelago; harmless here)
+  S.apItems = {}; S.apHints = {};
   S.resetAt = Date.now(); diagLog("reset progress"); save(); render();
 };
 // a save the game wrote before the last Reset progress (ms since 1970; undefined when unknown)
