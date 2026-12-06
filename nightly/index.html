@@ -76,6 +76,7 @@ h2{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--dim);
 .dtab td:first-child{color:var(--dim)}
 .cnt{display:inline-flex;align-items:center;gap:4px}
 .cnt button{width:19px;height:19px;border-radius:4px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;padding:0;line-height:1}
+.cnt button:disabled{opacity:.35;cursor:not-allowed}
 .cnt span{min-width:30px;text-align:center;font-variant-numeric:tabular-nums}
 .bk{white-space:nowrap;border:1px solid var(--line);border-radius:4px;padding:1px 7px;cursor:pointer;background:var(--panel);color:var(--faint)}
 .bk.on{background:#33301f;color:var(--gold);border-color:#6a5c32}
@@ -325,6 +326,7 @@ h2 .tilehelp{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
     <button class="btn" id="trkBtn" title="Show logic, Icons & Maps, Report a bug, About">Tracker Settings</button>
     <div class="menu" id="trkMenu" hidden>
     <button class="btn" id="logicBtn" title="Show or hide the logic (region and rule) under every check">Show logic</button>
+    <button class="btn" id="lockBtn" title="While auto-tracking (live or a watched save folder), the − and + of the Counters, Dungeon Keys and Silver Rupees can be locked so a stray click can't change them. They work as usual when you aren't auto-tracking.">Counters while auto-tracking: editable</button>
     <button class="btn" id="iconBtn" title="Item pictures from OOTRR's icon cache, and the game's maps for the Map Tracker">Icons &amp; Maps</button>
     <button class="btn" id="diagBtn" title="Saves a file with everything needed to look into a problem: your seed, the tracker's state, the last save it read, what live tracking saw and the last checks it ticked. Save it right when something looks wrong and send it with your report.">Save bug report file</button>
     <a class="btn" id="bugBtn" href="https://github.com/Br00ty/ootrr_tracker/issues/new?template=bug_report.yml" target="_blank" rel="noopener" title="Found something wrong? Open a bug report on GitHub (needs a GitHub account)">Report a bug</a>
@@ -4068,6 +4070,7 @@ function render() {
   // with a seed its settings are fixed (the seed's name in the top bar still shows them)
   $("#setBtn").hidden = !!S.seed;
   const lb = $("#logicBtn"); lb.classList.toggle("on", !!S.showLogic); lb.textContent = S.showLogic ? "Hide logic" : "Show logic";
+  const kb = $("#lockBtn"); kb.classList.toggle("on", !!S.lockCounts); kb.textContent = `Counters while auto-tracking: ${S.lockCounts ? "locked" : "editable"}`;
   save();
 }
 function tally(list) { const t = { g: 0, y: 0, r: 0, done: 0 }; for (const c of list) t[c.st]++; return t; }
@@ -5675,12 +5678,17 @@ function tile([name, label, max, cls]) {
     // counts always show; a picture that stays the same through the tiers (Bow, Bomb Bag...) gets the tier number
     max > 1 && v && (!tiers || (pic && !Array.isArray(ICON[name]))) ? h("span", { class: "n" }, v) : null);
 }
+// Tracker Settings > "Counters while auto-tracking": locked, the Counters', Dungeon Keys' and Silver Rupees' − and +
+// do nothing while live tracking or a watched save folder is on (the user, 2026-12-06)
+const autoTracking = () => { try { return !!(LIVE.on || W.timer); } catch (e) { return false; } };  // (before they exist at startup)
+const countsLocked = () => !!S.lockCounts && autoTracking();
 function counter(name, max, step = 1) {
-  const v = shownCount(name);
+  const v = shownCount(name), lock = countsLocked();
+  const tip = lock ? "Locked while auto-tracking (Tracker Settings > Counters while auto-tracking)" : undefined;
   return h("span", { class: "cnt" },
-    h("button", { onclick: () => bump(name, max, -step), "aria-label": "less" }, "−"),
+    h("button", { onclick: () => { if (!countsLocked()) bump(name, max, -step); }, "aria-label": "less", disabled: lock, title: tip }, "−"),
     h("span", {}, `${v}/${max}`),
-    h("button", { onclick: () => bump(name, max, step), "aria-label": "more" }, "+"));
+    h("button", { onclick: () => { if (!countsLocked()) bump(name, max, step); }, "aria-label": "more", disabled: lock, title: tip }, "+"));
 }
 // ---------- gossip stone hints ----------
 // The seed decides what each of the 40 stones says (Seed.hintsOf, OOTRR hints.rs). An item a stone you've heard
@@ -6318,11 +6326,11 @@ $("#aboutBtn").onclick = () => {
 // Popout Map Tracker (the user, 2026-11-30, in place of "Hide all but Map"): the map in a window of its own,
 // to put on a second screen while the main window keeps everything else
 let PW = null;
-// The popout's address carries this page's build (9f1164e277, from tools/assemble.py), so a browser never shows it
+// The popout's address carries this page's build (0be23a46ab, from tools/assemble.py), so a browser never shows it
 // from a copy it kept of an older page (2026-12-02: the popout kept its side columns after an update), and the
 // button always (re)loads it: an open popout from an older page is brought up to date too.
 function openPopout() {
-  const u = new URL(location.href); u.search = "?popout&v=9f1164e277"; u.hash = "";
+  const u = new URL(location.href); u.search = "?popout&v=0be23a46ab"; u.hash = "";
   PW = window.open(u.href, "ootrr-popout-map", "popup=yes,width=1000,height=800");
   if (PW) try { PW.focus(); } catch (e) {}
   if (!PW) { $("#dlgBody").replaceChildren(h("h3", {}, "Popout Map Tracker"), h("p", {}, "The browser blocked the new window. Allow pop-ups for this page (the icon at the right end of the address bar), then click Popout Map Tracker again."), h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); }
@@ -6339,6 +6347,7 @@ $("#trkBtn").onclick = (e) => { e.stopPropagation(); $("#trkMenu").hidden = !$("
 // a choice in the menu, or a click anywhere else, closes it
 document.addEventListener("click", (e) => { const m = $("#trkMenu"); if (!m.hidden && (!m.contains(e.target) || e.target.closest(".btn"))) m.hidden = true; });
 $("#logicBtn").onclick = () => { S.showLogic = !S.showLogic; render(); };
+$("#lockBtn").onclick = () => { S.lockCounts = !S.lockCounts; save(); render(); };
 $("#resetBtn").onclick = (e) => {
   const b = e.currentTarget;
   if (!armed) { b.textContent = "Click again to clear"; b.style.borderColor = "var(--red)"; armed = setTimeout(() => { armed = 0; b.textContent = "Reset progress"; b.style.borderColor = ""; }, 3000); return; }
@@ -6914,7 +6923,7 @@ function b64(u8) { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += 
 function saveDiag() {
   const { seed, ...state } = S;
   const rep = {
-    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261206.49", build: "9f1164e277",
+    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261206.49", build: "0be23a46ab",
     app: window.OOTRR_APP ? { version: window.OOTRR_APP.version || null, linux: !!window.OOTRR_APP.linux } : null,
     browser: navigator.userAgent, url: location.href.split("?")[0],
     seed: seed || null, state,
@@ -7086,6 +7095,7 @@ function startWatch(dir) {
   if (LIVE.on) liveStop();
   W.dir = dir; W.mode = "watch"; lastSig = "";
   stopEvery(W.timer); W.timer = every(2000, poll); poll();
+  if (S.lockCounts) render();
 }
 // Chrome won't let a page watch any folder inside AppData ("contains system files"), and that's where the games
 // keep their saves: Longshot and Hookshot in %APPDATA%\Longshot\save (\Hookshot\save), Lichii in %APPDATA%\lichii\nand\user\save. A folder link (junction) doesn't help: Chrome follows it back
@@ -7180,6 +7190,7 @@ async function disconnect() {
   W.dir = null; W.saved = null; W.mode = ""; W.err = ""; W.read = null; W.where = ""; W.name = ""; lastSig = "";
   try { const db = await idb(); db.transaction("h", "readwrite").objectStore("h").delete("dir"); } catch (e) {}
   paintAuto();
+  if (S.lockCounts) render();
 }
 async function reconnect() {
   try { if ((await W.saved.requestPermission({ mode: "read" })) === "granted") startWatch(W.saved); } catch (e) { W.err = e.message; paintAuto(); }
@@ -7755,11 +7766,13 @@ function liveStart() {
   stopEvery(W.timer); W.timer = 0; W.dir = null; W.mode = "live";
   LIVE.on = true; LIVE.saveSig = ""; S.live = true; save();
   stopEvery(LIVE.timer); LIVE.timer = every(1000, livePoll); livePoll();
+  if (S.lockCounts) render();  // the counters' − and + lock
 }
 function liveStop() {
   stopEvery(LIVE.timer); LIVE.timer = 0; LIVE.on = false; LIVE.state = null; LIVE.err = ""; LIVE.where = false; LIVE.whereKey = "";
   if (W.mode === "live") W.mode = "";
   S.live = false; save(); paintAuto();
+  if (S.lockCounts) render();
 }
 // the game's name as the helper reports it (its exe: "longshot" → "Longshot")
 const liveGame = (st) => { const g = (st && st.game) || "the game"; return g.charAt(0).toUpperCase() + g.slice(1); };
