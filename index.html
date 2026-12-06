@@ -3693,7 +3693,7 @@ if (!S.fixes.bossUntick && S.ignore) {
 }
 // 2026-11-22: the Great Fairies now go by their own fountain's flags; ticks from another fairy's gift item are
 // cleared once, and the ones really done come back with the next read
-if (!S.fixes.labDive) { if (S.auto) delete S.auto.done["LH Lab Dive"]; S.fixes.labDive = 1; }
+if (!S.fixes.labDive2) { if (S.auto) delete S.auto.done["LH Lab Dive"]; S.fixes.labDive = S.fixes.labDive2 = 1; }
 // 2026-12-05: the fountain scene no longer ticks a Great Fairy (it played before her offering was paid); clear
 // ticks it left, the next save read sets them again for the fairies really done
 if (!S.fixes.fairyPaid) { if (S.auto) for (const z of ["DMT", "HC", "ZF", "Colossus", "OGC", "DMC"]) delete S.auto.done[`${z} Great Fairy Reward`]; S.fixes.fairyPaid = 1; }
@@ -6312,11 +6312,11 @@ $("#aboutBtn").onclick = () => {
 // Popout Map Tracker (the user, 2026-11-30, in place of "Hide all but Map"): the map in a window of its own,
 // to put on a second screen while the main window keeps everything else
 let PW = null;
-// The popout's address carries this page's build (c5b69c5866, from tools/assemble.py), so a browser never shows it
+// The popout's address carries this page's build (787d8ac717, from tools/assemble.py), so a browser never shows it
 // from a copy it kept of an older page (2026-12-02: the popout kept its side columns after an update), and the
 // button always (re)loads it: an open popout from an older page is brought up to date too.
 function openPopout() {
-  const u = new URL(location.href); u.search = "?popout&v=c5b69c5866"; u.hash = "";
+  const u = new URL(location.href); u.search = "?popout&v=787d8ac717"; u.hash = "";
   PW = window.open(u.href, "ootrr-popout-map", "popup=yes,width=1000,height=800");
   if (PW) try { PW.focus(); } catch (e) {}
   if (!PW) { $("#dlgBody").replaceChildren(h("h3", {}, "Popout Map Tracker"), h("p", {}, "The browser blocked the new window. Allow pop-ups for this page (the icon at the right end of the address bar), then click Popout Map Tracker again."), h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); }
@@ -6514,10 +6514,9 @@ const OWN_FLAGS = {
   // was shuffled. Confirmed in a real save 2026-11-21 (OOTRR's target only looks for the vanilla Ocarina's get event)
   "HF Ocarina of Time Item": ["HavePlayedEvent.HyruleField_DoorOfTime_GetOcarinaOfTime"],
   // the lab dive: OOTRR's tracker target is the Piece of Heart's get event, set by any Piece of Heart (2026-11-23:
-  // ticked without the dive done). The scientist's own flags instead: his dive event (OOTRR npc_flags.rs, adult),
-  // the child one, and touching the bottom
-  "LH Lab Dive": ["HavePlayedEvent.Npc_Hylia_045_AdultDivingChallenge", "HavePlayedEvent.Npc_Hylia_045_ChildDivingChallenge",
-    "Npc_Hylia_045_DivingChallenge_IsOncedTouchtheBottom_Adult", "Npc_Hylia_045_DivingChallenge_IsOncedTouchtheBottom_Child"],
+  // ticked without the dive done). The scientist's own flags instead: touching the bottom of his tank. (His dive
+  // events play when he offers the challenge: 2026-12-06, the user's save had the adult one without the dive done)
+  "LH Lab Dive": ["Npc_Hylia_045_DivingChallenge_IsOncedTouchtheBottom_Adult", "Npc_Hylia_045_DivingChallenge_IsOncedTouchtheBottom_Child"],
   // 0.8.3-nightly.20261123.5 shuffles both (flow_extra/sun.rs, goron_pot.rs), and OOTRR's data has no tracker
   // target for either: the sun shot's sub event finishing, and the Goron pot's own Heart Piece flag (its TAKEN)
   "LH Sun": ["SubEvent_GetFireArrow_IsCompleted_Exp", "HavePlayedEvent.GetFireArrow_FireArrowAppear"],
@@ -6706,6 +6705,8 @@ const OOTRR_FLAGS = {
 // "unmatched_oot"). The save keeps the object's key once it's done.
 // the Lost Woods ledge chest's flag belongs to KF West Ledge Chest (confirmed in game), not the grotto's chest
 const DROP_FLAGS = {
+  // the scientist's dive event plays when he offers the challenge, not when it's done (OOTRR npc_flags.rs OWN)
+  "LH Lab Dive": ["HavePlayedEvent.Npc_Hylia_045_AdultDivingChallenge", "HavePlayedEvent.Npc_Hylia_045_ChildDivingChallenge"],
   // the Great Fairies' fountain scene plays when you talk to her, before her offering is paid (see OWN_FLAGS)
   "DMT Great Fairy Reward": ["HavePlayedEvent.Dm_FairyFountain_Din"],
   "HC Great Fairy Reward": ["HavePlayedEvent.Dm_FairyFountain_Power"],
@@ -6907,7 +6908,7 @@ function b64(u8) { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += 
 function saveDiag() {
   const { seed, ...state } = S;
   const rep = {
-    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261205.47", build: "c5b69c5866",
+    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261205.47", build: "787d8ac717",
     app: window.OOTRR_APP ? { version: window.OOTRR_APP.version || null, linux: !!window.OOTRR_APP.linux } : null,
     browser: navigator.userAgent, url: location.href.split("?")[0],
     seed: seed || null, state,
