@@ -76,7 +76,6 @@ h2{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--dim);
 .dtab td:first-child{color:var(--dim)}
 .cnt{display:inline-flex;align-items:center;gap:4px}
 .cnt button{width:19px;height:19px;border-radius:4px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;padding:0;line-height:1}
-.cnt button:disabled{opacity:.35;cursor:not-allowed}
 .cnt span{min-width:30px;text-align:center;font-variant-numeric:tabular-nums}
 .bk{white-space:nowrap;border:1px solid var(--line);border-radius:4px;padding:1px 7px;cursor:pointer;background:var(--panel);color:var(--faint)}
 .bk.on{background:#33301f;color:var(--gold);border-color:#6a5c32}
@@ -326,7 +325,7 @@ h2 .tilehelp{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
     <button class="btn" id="trkBtn" title="Show logic, Icons & Maps, Report a bug, About">Tracker Settings</button>
     <div class="menu" id="trkMenu" hidden>
     <button class="btn" id="logicBtn" title="Show or hide the logic (region and rule) under every check">Show logic</button>
-    <button class="btn" id="lockBtn" title="While auto-tracking (live or a watched save folder), the − and + of the Counters, Dungeon Keys and Silver Rupees can be locked so a stray click can't change them. They work as usual when you aren't auto-tracking.">Counters while auto-tracking: editable</button>
+    <button class="btn" id="lockBtn" title="While auto-tracking (live or a watched save folder), the − and + of the Counters, Dungeon Keys and Silver Rupees can be hidden so a stray click can't change them. They work as usual when you aren't auto-tracking.">Counters while auto-tracking: editable</button>
     <button class="btn" id="iconBtn" title="Item pictures from OOTRR's icon cache, and the game's maps for the Map Tracker">Icons &amp; Maps</button>
     <button class="btn" id="diagBtn" title="Saves a file with everything needed to look into a problem: your seed, the tracker's state, the last save it read, what live tracking saw and the last checks it ticked. Save it right when something looks wrong and send it with your report.">Save bug report file</button>
     <a class="btn" id="bugBtn" href="https://github.com/Br00ty/ootrr_tracker/issues/new?template=bug_report.yml" target="_blank" rel="noopener" title="Found something wrong? Open a bug report on GitHub (needs a GitHub account)">Report a bug</a>
@@ -2557,12 +2556,13 @@ function tile([name, label, max, cls]) {
 const autoTracking = () => { try { return !!(LIVE.on || W.timer); } catch (e) { return false; } };  // (before they exist at startup)
 const countsLocked = () => !!S.lockCounts && autoTracking();
 function counter(name, max, step = 1) {
-  const v = shownCount(name), lock = countsLocked();
-  const tip = lock ? "Locked while auto-tracking (Tracker Settings > Counters while auto-tracking)" : undefined;
+  const v = shownCount(name);
+  // locked: no − and + at all, only the count (the user, 2026-12-06: removed rather than greyed out)
+  if (countsLocked()) return h("span", { class: "cnt", title: "Locked while auto-tracking (Tracker Settings > Counters while auto-tracking)" }, h("span", {}, `${v}/${max}`));
   return h("span", { class: "cnt" },
-    h("button", { onclick: () => { if (!countsLocked()) bump(name, max, -step); }, "aria-label": "less", disabled: lock, title: tip }, "−"),
+    h("button", { onclick: () => { if (!countsLocked()) bump(name, max, -step); }, "aria-label": "less" }, "−"),
     h("span", {}, `${v}/${max}`),
-    h("button", { onclick: () => { if (!countsLocked()) bump(name, max, step); }, "aria-label": "more", disabled: lock, title: tip }, "+"));
+    h("button", { onclick: () => { if (!countsLocked()) bump(name, max, step); }, "aria-label": "more" }, "+"));
 }
 // ---------- gossip stone hints ----------
 // The seed decides what each of the 40 stones says (Seed.hintsOf, OOTRR hints.rs). An item a stone you've heard
