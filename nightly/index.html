@@ -1236,6 +1236,11 @@ const Auto = (() => {
       "Shadow Medallion": ["Item_Medal_Shadow"], "Spirit Medallion": ["Item_Medal_Spirit"], "Light Medallion": ["Item_Medal_Light"],
     };
     for (const [n, a] of Object.entries(ONE)) set(n, one(...a));
+    // Boss souls (OOTRR boss_souls.rs): each soul is a saved flag of its own, set when it's found. They weren't read,
+    // so a found soul never counted and its boss stayed out of logic (cloud200510's Bongo Bongo, 2026-12-06)
+    const SOUL = { "Queen Gohma Soul": "Gohma", "King Dodongo Soul": "Dodongo", "Barinade Soul": "Barinade", "Phantom Ganon Soul": "Phantom",
+      "Volvagia Soul": "Volvagia", "Morpha Soul": "Morpha", "Bongo Bongo Soul": "Bongo", "Twinrova Soul": "Twinrova", "Ganondorf Soul": "Ganon" };
+    for (const [n, f] of Object.entries(SOUL)) set(n, p.on(`Ootrr_BossSoul_${f}`) ? 1 : 0);
     const SONG = { "Zeldas Lullaby": "ZeldaLullaby", "Eponas Song": "EponaSong", "Sarias Song": "SariaSong", "Suns Song": "SunSong", "Song of Time": "TimeSong", "Song of Storms": "StormSong", "Minuet of Forest": "ForestMinuet", "Bolero of Fire": "FireBolero", "Serenade of Water": "WaterSerenade", "Requiem of Spirit": "SpiritRequiem", "Nocturne of Shadow": "ShadowNocturne", "Prelude of Light": "LightPrelude" };
     for (const [n, a] of Object.entries(SONG)) set(n, p.on(`IsGet.Item_Melody_${a}`) ? 1 : 0);
     set("Magic Bean", p.int("PouchData.Item_MagicBean.StockNum"));
@@ -6326,11 +6331,11 @@ $("#aboutBtn").onclick = () => {
 // Popout Map Tracker (the user, 2026-11-30, in place of "Hide all but Map"): the map in a window of its own,
 // to put on a second screen while the main window keeps everything else
 let PW = null;
-// The popout's address carries this page's build (65e929857b, from tools/assemble.py), so a browser never shows it
+// The popout's address carries this page's build (ab02858354, from tools/assemble.py), so a browser never shows it
 // from a copy it kept of an older page (2026-12-02: the popout kept its side columns after an update), and the
 // button always (re)loads it: an open popout from an older page is brought up to date too.
 function openPopout() {
-  const u = new URL(location.href); u.search = "?popout&v=65e929857b"; u.hash = "";
+  const u = new URL(location.href); u.search = "?popout&v=ab02858354"; u.hash = "";
   PW = window.open(u.href, "ootrr-popout-map", "popup=yes,width=1000,height=800");
   if (PW) try { PW.focus(); } catch (e) {}
   if (!PW) { $("#dlgBody").replaceChildren(h("h3", {}, "Popout Map Tracker"), h("p", {}, "The browser blocked the new window. Allow pop-ups for this page (the icon at the right end of the address bar), then click Popout Map Tracker again."), h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); }
@@ -6923,7 +6928,7 @@ function b64(u8) { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += 
 function saveDiag() {
   const { seed, ...state } = S;
   const rep = {
-    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261206.49", build: "65e929857b",
+    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261206.49", build: "ab02858354",
     app: window.OOTRR_APP ? { version: window.OOTRR_APP.version || null, linux: !!window.OOTRR_APP.linux } : null,
     browser: navigator.userAgent, url: location.href.split("?")[0],
     seed: seed || null, state,

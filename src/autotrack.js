@@ -137,6 +137,11 @@ const Auto = (() => {
       "Shadow Medallion": ["Item_Medal_Shadow"], "Spirit Medallion": ["Item_Medal_Spirit"], "Light Medallion": ["Item_Medal_Light"],
     };
     for (const [n, a] of Object.entries(ONE)) set(n, one(...a));
+    // Boss souls (OOTRR boss_souls.rs): each soul is a saved flag of its own, set when it's found. They weren't read,
+    // so a found soul never counted and its boss stayed out of logic (cloud200510's Bongo Bongo, 2026-12-06)
+    const SOUL = { "Queen Gohma Soul": "Gohma", "King Dodongo Soul": "Dodongo", "Barinade Soul": "Barinade", "Phantom Ganon Soul": "Phantom",
+      "Volvagia Soul": "Volvagia", "Morpha Soul": "Morpha", "Bongo Bongo Soul": "Bongo", "Twinrova Soul": "Twinrova", "Ganondorf Soul": "Ganon" };
+    for (const [n, f] of Object.entries(SOUL)) set(n, p.on(`Ootrr_BossSoul_${f}`) ? 1 : 0);
     const SONG = { "Zeldas Lullaby": "ZeldaLullaby", "Eponas Song": "EponaSong", "Sarias Song": "SariaSong", "Suns Song": "SunSong", "Song of Time": "TimeSong", "Song of Storms": "StormSong", "Minuet of Forest": "ForestMinuet", "Bolero of Fire": "FireBolero", "Serenade of Water": "WaterSerenade", "Requiem of Spirit": "SpiritRequiem", "Nocturne of Shadow": "ShadowNocturne", "Prelude of Light": "LightPrelude" };
     for (const [n, a] of Object.entries(SONG)) set(n, p.on(`IsGet.Item_Melody_${a}`) ? 1 : 0);
     set("Magic Bean", p.int("PouchData.Item_MagicBean.StockNum"));
