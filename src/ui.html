@@ -823,7 +823,9 @@ function compute() {
     for (const b of ["A", "C up", "C down", "C left", "C right"]) { const i = w.items.find(`Ocarina ${b} Button`); if (i !== undefined) counts.push([i, 1]); }
     // Treasure Chest Game keys aren't given: they're in their vanilla rooms (the seller and each room's top chest),
     // which the logic collects as it reaches them, so the reward needs Lens of Truth like in OOTRR.
-    const names = new Set([...Object.keys(S.items), ...Object.keys(S.auto.items), ...Object.keys(startTable()), ...SHIELDS]);
+    // (Archipelago: the items the room sent count too. They were left out here, so a player whose save didn't hold
+    // them yet saw almost nothing in logic though the tiles were lit; a friend's seed, 2026-12-06)
+    const names = new Set([...Object.keys(S.items), ...Object.keys(S.auto.items), ...Object.keys(startTable()), ...Object.keys((S.seed && S.seed.ap && S.apItems) || {}), ...SHIELDS]);
     for (const n of names) { const i = w.items.find(n), c = have(n); if (i !== undefined && c > 0) counts.push([i, n === "Pocket Egg" ? 1 : c]); }
     // the Pocket Egg tile's second stage is the Pocket Cucco (what wakes Talon)
     if (have("Pocket Egg") >= 2) { const i = w.items.find("Pocket Cucco"); if (i !== undefined) counts.push([i, 1]); }
