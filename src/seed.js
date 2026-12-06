@@ -1053,6 +1053,9 @@ const Seed = (() => {
     // confirmed in game 2026-11-21: won with the game's rental Bombchus and no Bomb Bag or Bombchus of your own
     // (OOTRR: found_bombchus; in 0.8 the alley is open from the start, the First and Second Prize are already True)
     "Market Bombchu Bowling Bombchus": "True",
+    // the user, 2026-12-06 (watched live): playing Song of Storms to the frogs on its own gives this check's item
+    // (OOTRR: all six frog songs, the original's ocarina game)
+    "ZR Frogs Ocarina Game": "is_child and can_play(Song_of_Storms)",
     // the user, 2026-12-06: a Bombchu stops the rolling Goron too (OOTRR: is_child and Bomb_Bag)
     "GC Rolling Goron as Child": "is_child and (Bomb_Bag or has_bombchus)",
     // the user, 2026-12-06: in the remake bombs no longer clear the way to the Death Mountain Trail soil, so only a

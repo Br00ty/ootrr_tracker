@@ -3720,8 +3720,11 @@ const OWN_FLAGS = {
   // (boss rewards: see BOSS_FLAGS; the boss beaten counters and Gohma_DefeatBoss count up at the kill)
   "ZR Frogs Zeldas Lullaby": ["MiniGame_FrogTenors_ZeldaLullaby"], "ZR Frogs Eponas Song": ["MiniGame_FrogTenors_EponaSong"],
   "ZR Frogs Sarias Song": ["MiniGame_FrogTenors_SariaSong"], "ZR Frogs Suns Song": ["MiniGame_FrogTenors_SunSong"],
+  // Song of Storms on its own pays out OOTRR's "ZR Frogs Ocarina Game" (its frogs.rs: the Song of Storms Heart Piece is
+  // that check; seen live 2026-12-06: only MiniGame_FrogTenors_StormSong set, and the seed's item for it came out).
+  // OOTRR places nothing at "ZR Frogs in the Rain"
   "ZR Frogs Song of Time": ["MiniGame_FrogTenors_TimeSong"], "ZR Frogs in the Rain": ["MiniGame_FrogTenors_StormSong"],
-  "ZR Frogs Ocarina Game": ["MiniGame_FrogTenors_SongClear"], "ZR Frogs Bug Game": ["MiniGame_FrogTenors_InsectRepellent_ClearAfter"],
+  "ZR Frogs Ocarina Game": ["MiniGame_FrogTenors_StormSong"], "ZR Frogs Bug Game": ["MiniGame_FrogTenors_InsectRepellent_ClearAfter"],
   // confirmed in a real save: the first bowling win (with First Prize's item)
   "Market Bombchu Bowling Bombchus": ["MiniGame_BombchuBowling_ClearFirstTime"],
   // the later wins by the same flags (not seen yet). They replace OOTRR's rule, whose "got a Piece of
