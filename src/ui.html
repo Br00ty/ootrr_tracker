@@ -325,7 +325,7 @@ h2 .tilehelp{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
     <button class="btn" id="trkBtn" title="Show logic, Icons & Maps, Report a bug, About">Tracker Settings</button>
     <div class="menu" id="trkMenu" hidden>
     <button class="btn" id="logicBtn" title="Show or hide the logic (region and rule) under every check">Show logic</button>
-    <button class="btn" id="lockBtn" title="While auto-tracking (live or a watched save folder), the − and + of the Counters, Dungeon Keys and Silver Rupees can be hidden so a stray click can't change them. They work as usual when you aren't auto-tracking.">Counters while auto-tracking: editable</button>
+    <button class="btn" id="lockBtn" title="While auto-tracking (live or a watched save folder), the − and + of the Counters, Dungeon Keys and Silver Rupees can be hidden so a stray click can't change them. They work as usual when you aren't auto-tracking.">Lock counters while auto-tracking: off</button>
     <button class="btn" id="iconBtn" title="Item pictures from OOTRR's icon cache, and the game's maps for the Map Tracker">Icons &amp; Maps</button>
     <button class="btn" id="diagBtn" title="Saves a file with everything needed to look into a problem: your seed, the tracker's state, the last save it read, what live tracking saw and the last checks it ticked. Save it right when something looks wrong and send it with your report.">Save bug report file</button>
     <a class="btn" id="bugBtn" href="https://github.com/Br00ty/ootrr_tracker/issues/new?template=bug_report.yml" target="_blank" rel="noopener" title="Found something wrong? Open a bug report on GitHub (needs a GitHub account)">Report a bug</a>
@@ -943,7 +943,7 @@ function render() {
   // with a seed its settings are fixed (the seed's name in the top bar still shows them)
   $("#setBtn").hidden = !!S.seed;
   const lb = $("#logicBtn"); lb.classList.toggle("on", !!S.showLogic); lb.textContent = S.showLogic ? "Hide logic" : "Show logic";
-  const kb = $("#lockBtn"); kb.classList.toggle("on", !!S.lockCounts); kb.textContent = `Counters while auto-tracking: ${S.lockCounts ? "locked" : "editable"}`;
+  const kb = $("#lockBtn"); kb.classList.toggle("on", !!S.lockCounts); kb.textContent = `Lock counters while auto-tracking: ${S.lockCounts ? "on" : "off"}`;
   save();
 }
 function tally(list) { const t = { g: 0, y: 0, r: 0, done: 0 }; for (const c of list) t[c.st]++; return t; }
@@ -2551,14 +2551,14 @@ function tile([name, label, max, cls]) {
     // counts always show; a picture that stays the same through the tiers (Bow, Bomb Bag...) gets the tier number
     max > 1 && v && (!tiers || (pic && !Array.isArray(ICON[name]))) ? h("span", { class: "n" }, v) : null);
 }
-// Tracker Settings > "Counters while auto-tracking": locked, the Counters', Dungeon Keys' and Silver Rupees' − and +
+// Tracker Settings > "Lock counters while auto-tracking": on, the Counters', Dungeon Keys' and Silver Rupees' − and +
 // do nothing while live tracking or a watched save folder is on (the user, 2026-12-06)
 const autoTracking = () => { try { return !!(LIVE.on || W.timer); } catch (e) { return false; } };  // (before they exist at startup)
 const countsLocked = () => !!S.lockCounts && autoTracking();
 function counter(name, max, step = 1) {
   const v = shownCount(name);
   // locked: no − and + at all, only the count (the user, 2026-12-06: removed rather than greyed out)
-  if (countsLocked()) return h("span", { class: "cnt", title: "Locked while auto-tracking (Tracker Settings > Counters while auto-tracking)" }, h("span", {}, `${v}/${max}`));
+  if (countsLocked()) return h("span", { class: "cnt", title: "Locked while auto-tracking (Tracker Settings > Lock counters while auto-tracking)" }, h("span", {}, `${v}/${max}`));
   return h("span", { class: "cnt" },
     h("button", { onclick: () => { if (!countsLocked()) bump(name, max, -step); }, "aria-label": "less" }, "−"),
     h("span", {}, `${v}/${max}`),
