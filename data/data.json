@@ -117,7 +117,7 @@
    },
    "e":{"Showed Mido Sword & Shield":"is_child and Kokiri_Sword and Deku_Shield"},
    "x":{
-    "Deku Tree Lobby":"                 is_child or                 (shuffle_dungeon_entrances and (open_forest == 'open' or 'Showed Mido Sword & Shield'))",
+    "Deku Tree Lobby":"                 is_child or                 ((shuffle_dungeon_entrances or remove_dungeon_blockages) and                     (open_forest == 'open' or 'Showed Mido Sword & Shield'))",
     "Kokiri Forest":"is_adult or open_forest == 'open' or 'Showed Mido Sword & Shield'"
    }
   },
@@ -960,7 +960,7 @@
     "Kak Windmill":"True",
     "Kak Bazaar":"is_adult and at_day",
     "Kak Shooting Gallery":"is_adult and at_day",
-    "Bottom of the Well":"'Drain Well' and (is_child or shuffle_dungeon_entrances)",
+    "Bottom of the Well":"'Drain Well' and (is_child or shuffle_dungeon_entrances or remove_dungeon_blockages)",
     "Kak Potion Shop Front":"is_child or at_day",
     "Kak Redead Grotto":"can_open_bomb_grotto",
     "Kak Impas Ledge":"is_adult and can_use(Hookshot)",
@@ -1326,7 +1326,7 @@
     "DMC Central Nearby":"True",
     "DMC Lower Nearby":"                 is_adult and (Hover_Boots or Hookshot or here(can_plant_bean) or plant_beans)",
     "DMC Upper Nearby":"is_adult and (here(can_plant_bean) or plant_beans)",
-    "DMC Fire Temple Entrance":"is_adult or shuffle_dungeon_entrances",
+    "DMC Fire Temple Entrance":"is_adult or shuffle_dungeon_entrances or remove_dungeon_blockages",
     "DMC Pierre Platform":"can_use(Distant_Scarecrow)"
    }
   },
@@ -4359,6 +4359,7 @@
   "open_kakariko":"closed",
   "plant_beans":false,
   "prelude_medallion":false,
+  "remove_dungeon_blockages":false,
   "scarecrow_behavior":"normal",
   "selected_adult_trade_item":"Pocket Egg",
   "shuffle_dungeon_entrances":false,
@@ -11385,6 +11386,17 @@
    "tag":"common"
   },
   {
+   "num":231,
+   "id":"remove_dungeon_blockages",
+   "kind":"toggle",
+   "default":false,
+   "wire":false,
+   "deps":[],
+   "label":"Remove Blockages from Dungeons",
+   "group":"world",
+   "tag":"common"
+  },
+  {
    "num":240,
    "id":"skull_repeat_reward",
    "kind":"toggle",
@@ -12177,6 +12189,7 @@
   "shuffle_skulltulas":{"off":"Off","all":"Everywhere","dungeons":"Only Dungeons","_":"Gold Skulltulas"},
   "bombchu_bowling":{"vanilla":"Vanilla","bomb_bag":"Bomb Bag","bombchu_bag":"Bombchu Bag","_":"Bombchu Bowling"},
   "no_logic_lockout_guard":{"_":"Ensure no locked-out items"},
+  "remove_dungeon_blockages":{"_":"Remove Blockages from Dungeons"},
   "skull_repeat_reward":{"_":"Skulltula repeat reward"},
   "skull_repeat_tokens":{"_":"Tokens for the repeat reward"},
   "skull_repeat_shops":{"off":"Off","adult":"Adult's Wallet or bigger","giant":"Giant's Wallet only","_":"Pricey purchases need it"},
@@ -12649,6 +12662,9 @@
   "no_logic_lockout_guard":{
    "_":"With No Logic, a fill that puts an item behind itself is rolled again: the Song of Storms in a Song of Storms grotto, the last Strength upgrade behind a silver boulder, Epona's Song at a cow that needs it, and every other item whose own spot needs it under the normal logic."
   },
+  "remove_dungeon_blockages":{
+   "_":"Takes away what keeps one age out of a dungeon entrance. The logic may send you through the entrances this opens.\n\nDeku Tree - The wall and the debris in the adult tree's mouth are gone, so you can walk in as an adult.\n\nBottom of the Well - You can enter as an adult. The well stays full until you play the Song of Storms in the windmill as a child.\n\nFire Temple - The boulders and invisible walls between the Bolero warp pad and the door are gone, so you can walk in as a child.\n\nForest Temple - The child's invisible walls at the gate are gone. The gate still takes the Hookshot to reach, so the logic never sends you there as a child.\n\nUntested in game."
+  },
   "skull_repeat_reward":{
    "_":"The 100 token reward isn't shuffled. Once you have enough tokens, the father in the House of Skulltula turns human and gives 200 Rupees every time you talk to him. Untested in game."
   },
@@ -12838,6 +12854,7 @@
    "settings":{
     "logic_rules":"no_logic",
     "no_logic_lockout_guard":true,
+    "remove_dungeon_blockages":true,
     "open_forest":"open",
     "skip_child_zelda":true,
     "open_kakariko":"open",
@@ -17555,6 +17572,7 @@
      "ids":[
       "logic_rules",
       "no_logic_lockout_guard",
+      "remove_dungeon_blockages",
       "starting_age",
       "blue_fire_arrows",
       "sunlight_arrows",
@@ -17578,6 +17596,7 @@
        }
       },
       {"id":"no_logic_lockout_guard"},
+      {"id":"remove_dungeon_blockages"},
       {
        "id":"starting_age",
        "view":{

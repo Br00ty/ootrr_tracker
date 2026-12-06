@@ -267,6 +267,9 @@ const Seed = (() => {
       if (v.skull_repeat_shops === "adult") out.push(["ootrr_skull_repeat_shops", "1"]);
       else if (v.skull_repeat_shops === "giant") out.push(["ootrr_skull_repeat_shops", "2"]);
     }
+    // Remove Blockages from Dungeons (nightly after .47, dungeon_blockages.rs): adult Deku Tree, adult Bottom of the
+    // Well and a child's way into the Fire Temple, which the logic files test as remove_dungeon_blockages
+    if (v.remove_dungeon_blockages === true) out.push(["remove_dungeon_blockages", "true"]);
     // No Logic (slice/no_logic.rs) turns every rule True in OOTRR's own world (its LOGIC_KEY). The tracker keeps the
     // real logic for these seeds, as OOTRR's real_world does for their playthrough: "in logic" still means what the
     // normal logic would let you reach, which is what a player wants to see (all green would say nothing)
