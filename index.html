@@ -1933,7 +1933,16 @@ const Seed = (() => {
     "Hyrule Field": { "HF South Gossip Stone Grotto": "at('Hyrule Field', is_adult and can_open_bomb_grotto)" },
   };
   // ways between regions that need something more (added to OOTRR's rule with "and")
+  // 2026-12-06, the user: in the remake the Shadow Temple's torch door is inside the dungeon, not on the ledge outside
+  // it. OOTRR asks for Din's Fire (or the Fire Arrows trick) on the way from the warp pad into whatever dungeon is
+  // there; the tracker asks for it inside the Shadow Temple instead, wherever that is. With vanilla entrances nothing
+  // changes (the first hall needs the fire anyway); with dungeon entrances shuffled, the dungeon at the warp pad no
+  // longer needs Din's Fire, and the Shadow Temple needs it wherever it is
+  const EXIT_SET = {
+    "Graveyard Warp Pad Region": { "Shadow Temple Entryway": "True" },
+  };
   const EXIT_AND = {
+    "Shadow Temple Entryway": { "Shadow Temple Beginning": "can_use(Dins_Fire) or (logic_shadow_fire_arrow_entry and can_use(Fire_Arrows))" },
     // 2026-11-27, the user: child Link can't get past the enemy blocking the door into the area beyond the metal
     // bridges without blowing it up. Bombs (or bombchus where they count), not the Hammer: this is the child side
     "Spirit Temple Lobby": { "Child Spirit Temple Beyond Metal Bridges": "Bombs" },
@@ -2010,6 +2019,13 @@ const Seed = (() => {
       if (!add) return r;
       const x = { ...(r.x || {}) };
       for (const [to, q] of Object.entries(add)) x[to] = x[to] ? `(${x[to]}) or (${q})` : q;
+      return { ...r, x };
+    });
+    if (regions) regions = regions.map((r) => {
+      const set = EXIT_SET[r.n];
+      if (!set || !r.x) return r;
+      const x = { ...r.x };
+      for (const [to, q] of Object.entries(set)) if (to in x) x[to] = q;
       return { ...r, x };
     });
     if (regions) regions = regions.map((r) => {
@@ -5680,11 +5696,11 @@ $("#aboutBtn").onclick = () => {
 // Popout Map Tracker (the user, 2026-11-30, in place of "Hide all but Map"): the map in a window of its own,
 // to put on a second screen while the main window keeps everything else
 let PW = null;
-// The popout's address carries this page's build (34f5f464de, from tools/assemble.py), so a browser never shows it
+// The popout's address carries this page's build (e06fb0c56b, from tools/assemble.py), so a browser never shows it
 // from a copy it kept of an older page (2026-12-02: the popout kept its side columns after an update), and the
 // button always (re)loads it: an open popout from an older page is brought up to date too.
 function openPopout() {
-  const u = new URL(location.href); u.search = "?popout&v=34f5f464de"; u.hash = "";
+  const u = new URL(location.href); u.search = "?popout&v=e06fb0c56b"; u.hash = "";
   PW = window.open(u.href, "ootrr-popout-map", "popup=yes,width=1000,height=800");
   if (PW) try { PW.focus(); } catch (e) {}
   if (!PW) { $("#dlgBody").replaceChildren(h("h3", {}, "Popout Map Tracker"), h("p", {}, "The browser blocked the new window. Allow pop-ups for this page (the icon at the right end of the address bar), then click Popout Map Tracker again."), h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); }
@@ -6265,7 +6281,7 @@ function b64(u8) { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += 
 function saveDiag() {
   const { seed, ...state } = S;
   const rep = {
-    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "0.9.0", build: "34f5f464de",
+    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "0.9.0", build: "e06fb0c56b",
     app: window.OOTRR_APP ? { version: window.OOTRR_APP.version || null, linux: !!window.OOTRR_APP.linux } : null,
     browser: navigator.userAgent, url: location.href.split("?")[0],
     seed: seed || null, state,
