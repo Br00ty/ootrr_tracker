@@ -318,6 +318,7 @@ h2 .tilehelp{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
   <div class="seedbox" id="seedBox"></div>
   <button class="btn" id="castBtn" title="Open a clean item tracker in its own window, for streaming (for example as an OBS window capture)">Broadcast view</button>
   <input type="file" id="iconFile" webkitdirectory directory multiple hidden>
+  <input type="file" id="nupFile" accept=".nup" hidden>
   <button class="btn" id="setBtn">Settings</button>
   <button class="btn" id="resetBtn" title="Clear items and checked locations">Reset progress</button>
   <!-- the user, 2026-11-30: the top bar was crowded, so these three share one menu -->
@@ -1165,6 +1166,100 @@ async function useGameFiles(files) {
   if (mapPicks(files).size) { await useMapFiles(files); if (n) { mapMsg += tail; openIcons(); } }
   else { mapMsg = n ? `Loaded ${n} item pictures from the game.${common ? "" : " For the songs, stones and medallions, pick the whole UI folder (they're in its Layout2Archive folder)."}` : MAP_NONE; iconView = "main"; openIcons(); render(); }
 }
+// ---------- the game as a .nup ----------
+// OOTRR can build from the game packed into one file instead of extracted folders: a .nup (a55uka's NX Package
+// format, SPEC.md v1; OOTRR randomizer/core/src/container/nup.rs). Its files are already decrypted, each stored
+// as is or zstd-compressed, so the UI folder's pictures and maps can be read straight out of it: the tracker reads
+// the table of contents, then only the files it wants, with File.slice (the package is many GB; it's never read
+// whole and nothing is unpacked to disk). Each file's SHA-256 is checked, as OOTRR does.
+const Nup = (() => {
+  const err = (m) => { throw new Error(m); };
+  const sha = async (b) => new Uint8Array(await crypto.subtle.digest("SHA-256", b));
+  const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+  async function bytes(file, off, len) { return new Uint8Array(await file.slice(off, off + len).arrayBuffer()); }
+  async function open(file) {
+    const h = await bytes(file, 0, 0x80);
+    if (h.length < 0x80 || h[0] !== 0x4e || h[1] !== 0x55 || h[2] !== 0x50) err("this file is not a .nup game package");
+    if (h[3] !== 1) err(`.nup format version ${h[3]} isn't supported (only 1)`);
+    const dv = new DataView(h.buffer);
+    const u64 = (v, o) => Number(v.getBigUint64(o, true)), u32 = (v, o) => v.getUint32(o, true);
+    const headerSize = dv.getUint16(4, true), tocOff = u64(dv, 8), tocSize = u64(dv, 0x10), blob = u64(dv, 0x38), fileSize = u64(dv, 0x40), pkgCount = u32(dv, 0x48);
+    if (headerSize < 0x80 || tocOff !== headerSize) err("the .nup's header is damaged");
+    if (fileSize !== file.size) err(`the .nup says it is ${fileSize} bytes but the file is ${file.size}: it's incomplete or damaged`);
+    if (tocSize > 1 << 30 || blob > fileSize || blob < tocOff + tocSize || !pkgCount) err("the .nup's layout is damaged");
+    const toc = await bytes(file, tocOff, tocSize);
+    if (!same(await sha(toc), h.subarray(0x18, 0x38))) err("the .nup's table of contents doesn't match its checksum: the file is damaged");
+    const tv = new DataView(toc.buffer);
+    if (toc[0] !== 0x54 || toc[1] !== 0x4f || toc[2] !== 0x43 || toc[3] !== 1 || u32(tv, 4) !== pkgCount) err("the .nup's table of contents is damaged");
+    const dirCount = u64(tv, 8), fileCount = u64(tv, 0x10), poolOff = u64(tv, 0x18), poolSize = u64(tv, 0x20);
+    if (poolOff + poolSize > toc.length) err("the .nup's table of contents is truncated");
+    const pool = toc.subarray(poolOff, poolOff + poolSize), dec = new TextDecoder();
+    const name = (o, l) => { if (o + l > pool.length) err("a .nup name is out of bounds"); const s = dec.decode(pool.subarray(o, o + l)); if (!s || s === "." || s === ".." || /[\/\\\0:]/.test(s)) err(`unsafe file name ${JSON.stringify(s)} in the .nup`); return s; };
+    let pos = 0x30;
+    const pkgs = [], dirs = [], files = [];
+    for (let i = 0; i < pkgCount; i++, pos += 0x40) pkgs.push({ exefs: u32(tv, pos + 0x0c), romfs: u32(tv, pos + 0x10), version: u32(tv, pos + 0x14), kind: toc[pos + 0x18], title: tv.getBigUint64(pos, true) });
+    for (let i = 0; i < dirCount; i++, pos += 0x18) dirs.push({ name: [u32(tv, pos), u32(tv, pos + 4)], first: u32(tv, pos + 8), count: u32(tv, pos + 12) });
+    for (let i = 0; i < fileCount; i++, pos += 0x50) {
+      const codec = toc[pos + 0x40];
+      if (codec > 1) err(`unknown .nup codec ${codec}`);
+      files.push({ name: [u32(tv, pos), u32(tv, pos + 4)], size: u64(tv, pos + 8), off: u64(tv, pos + 0x10), stored: u64(tv, pos + 0x18), sha: toc.slice(pos + 0x20, pos + 0x40), codec });
+    }
+    const children = [];
+    for (; pos + 4 <= poolOff; pos += 4) children.push(u32(tv, pos));
+    // one package's romfs as path → file record (folders walked from its romfs folder)
+    const walk = (top) => {
+      const out = new Map(), stack = [[top, "romfs"]], seen = new Set();
+      while (stack.length) {
+        const [d, pre] = stack.pop();
+        if (seen.has(d)) err("the .nup's folder tree loops"); seen.add(d);
+        const node = dirs[d];
+        if (!node || node.first + node.count > children.length) err("a .nup folder is out of bounds");
+        for (const c of children.slice(node.first, node.first + node.count)) {
+          if (c < dirCount) stack.push([c, `${pre}/${name(...dirs[c].name)}`]);
+          else { const f = files[c - dirCount]; if (!f) err("a .nup file index is out of bounds"); out.set(`${pre}/${name(...f.name)}`, f); }
+        }
+      }
+      return out;
+    };
+    // the game: its newest base or update package, laid over the base when the update holds only what it changes
+    const games = pkgs.filter((p) => p.kind === 0 || p.kind === 1);
+    if (!games.length) err("the .nup holds no game");
+    const top = Math.max(...games.map((p) => p.version));
+    const newest = games.filter((p) => p.version === top);
+    if (newest.length !== 1 || newest[0].romfs === 0xffffffff) err("the .nup's newest package has no romfs");
+    const base = games.find((p) => p.kind === 0 && p.version !== top);
+    const tree = new Map([...(base && base.romfs !== 0xffffffff ? walk(base.romfs) : []), ...walk(newest[0].romfs)]);
+    async function read(f) {
+      if (!f.size) return new Uint8Array(0);
+      if (f.off < blob || f.off + f.stored > file.size) err("a .nup file is out of bounds");
+      let b = await bytes(file, f.off, f.stored);
+      if (f.codec === 1) b = TexDec.decompress(b);
+      if (b.length !== f.size || !same(await sha(b), f.sha)) err("a file in the .nup doesn't match its checksum: the package is damaged");
+      return b;
+    }
+    return { tree, read, version: top };
+  }
+  // the package's UI folder as file-like objects (name, path, arrayBuffer), read only when asked for
+  async function uiFiles(file) {
+    const g = await open(file), out = [];
+    for (const [path, f] of g.tree) {
+      if (!path.startsWith("romfs/UI/")) continue;
+      const nm = path.slice(path.lastIndexOf("/") + 1);
+      out.push({ name: nm, webkitRelativePath: path.slice("romfs/".length), size: f.size, lastModified: file.lastModified, arrayBuffer: async () => { const b = await g.read(f); return b.byteOffset === 0 && b.byteLength === b.buffer.byteLength ? b.buffer : b.slice().buffer; } });
+    }
+    return out;
+  }
+  return { open, uiFiles };
+})();
+async function useNup(file) {
+  mapBusy = true; mapMsg = `Opening ${file.name}…`; iconView = "main"; openIcons();
+  let files;
+  try { files = await Nup.uiFiles(file); }
+  catch (e) { mapBusy = false; mapMsg = `Couldn't read ${file.name}: ${e.message}`; openIcons(); return; }
+  mapBusy = false;
+  if (!files.length) { mapMsg = `${file.name} has no UI folder in its romfs. Is it the right game?`; openIcons(); return; }
+  return useGameFiles(files);
+}
 const MAP_NONE = "No maps or pictures were found in that folder. Pick the UI folder inside your game files: romfs → UI.";
 function pickMaps() {
   iconMsg = ""; mapMsg = ""; iconView = "mapfind"; openIcons();
@@ -1221,7 +1316,7 @@ function openIcons() {
   } else {
     const first = !n && !nMaps();
     body = [h("h3", {}, first ? "Show the game's pictures and maps?" : "Item pictures and maps"),
-      h("p", {}, "The tracker can show the game's own pictures for items, songs, stones, medallions and keys, and the game's own maps in the Map Tracker. They come from your copy of the game, so they aren't included with the tracker: pick the ", h("b", {}, "UI"), " folder in your extracted game files (romfs → UI) and both are read from it."),
+      h("p", {}, "The tracker can show the game's own pictures for items, songs, stones, medallions and keys, and the game's own maps in the Map Tracker. They come from your copy of the game, so they aren't included with the tracker: pick the ", h("b", {}, "UI"), " folder in your extracted game files (romfs → UI), or your game's ", h("b", {}, ".nup"), " file, and both are read from it."),
       iconMsg ? h("p", { style: "color:var(--gold)" }, iconMsg) : null,
       mapMsg ? h("p", { style: "color:var(--gold)" }, mapMsg) : null,
       mapBusy ? null : h("p", { style: "color:var(--dim)" }, n || nMaps() ? [
@@ -1230,7 +1325,8 @@ function openIcons() {
         ` of ${ICON_IDS.size} pictures and ${nMaps()} maps stored in this browser.`] : "Nothing stored yet."),
       mapBusy ? null : h("div", { style: "display:flex;gap:8px;flex-wrap:wrap" },
         h("button", { class: "btn", style: "border-color:var(--gold)", onclick: () => pickMaps() }, n || nMaps() ? "Load them again from the UI folder" : "Pick the game's UI folder"),
-        h("span", { style: "color:var(--dim);font-size:12px;align-self:center" }, "or drag the UI folder onto the tracker")),
+        h("button", { class: "btn", title: "The game packed into one .nup file (as OOTRR can build from): the pictures and maps are read straight out of it, nothing is unpacked", onclick: () => $("#nupFile").click() }, "Pick the game's .nup file"),
+        h("span", { style: "color:var(--dim);font-size:12px;align-self:center" }, "or drag the UI folder or the .nup onto the tracker")),
       row(n ? h("button", { class: "btn", onclick: () => { PICS = {}; try { localStorage.removeItem(ICON_KEY); } catch (e) {} iconMsg = "Pictures removed."; render(); openIcons(); } }, "Remove pictures") : null,
         nMaps() ? h("button", { class: "btn", onclick: async () => { await mapsClear(); mapMsg = "Maps removed."; render(); openIcons(); } }, "Remove maps") : null,
         first ? h("button", { class: "btn", title: "You can still add them from the Icons & Maps button", onclick: () => { try { localStorage.setItem(ASK_KEY, "no"); } catch (e) {} close(); } }, "Don't ask again") : null,
@@ -3173,6 +3269,7 @@ $("#dlg").addEventListener("close", () => $("#dlg").classList.remove("wide"));
 $("#castBtn").onclick = openBroadcast;
 $("#iconBtn").onclick = () => { iconMsg = ""; openIcons(); };
 $("#iconFile").onchange = (e) => { const files = [...e.target.files]; e.target.value = ""; usePicked(files); };
+$("#nupFile").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) useNup(f); };
 // the folder window was closed without picking
 $("#iconFile").addEventListener("cancel", () => { if (iconView === "mapfind") { iconView = "main"; openIcons(); } });
 let armed = 0;
@@ -4096,6 +4193,9 @@ document.addEventListener("drop", (e) => {
   e.preventDefault(); document.body.classList.remove("drag");
   const files = [...e.dataTransfer.files];
   const seed = files.find((f) => /\.(ootrr|apootrr|json)$/i.test(f.name));
+  // the game as a .nup: its pictures and maps
+  const nup = files.find((f) => /\.nup$/i.test(f.name));
+  if (nup) { useNup(nup); return; }
   // entries must be taken now: the drop's items are gone once anything is awaited
   const entries = [...e.dataTransfer.items].map((it) => it.webkitGetAsEntry && it.webkitGetAsEntry()).filter(Boolean);
   const folder = entries.some((x) => x.isDirectory);
