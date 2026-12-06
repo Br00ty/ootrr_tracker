@@ -4266,16 +4266,19 @@ async function useGameFiles(files) {
   const icons = files.filter((f) => ICON_IDS.has(f.name.replace(/\.bntx\.zs$/i, "")) && !/CustomTex/i.test(f.webkitRelativePath || ""));
   const common = files.find((f) => /^Common\..*\.bntx\.zs$/i.test(f.name));
   let n = 0;
+  // one bar for the whole load: each icon and map a step, the big Common file COMMON_STEPS of them
+  LOAD = { done: 0, total: Math.max(1, icons.length + (common ? COMMON_STEPS : 0) + mapPicks(files).size), label: "Reading item pictures…" };
   if (icons.length || common) {
-    mapBusy = true; mapMsg = "Reading item pictures…"; iconView = "main"; openIcons();
+    mapBusy = true; mapMsg = ""; iconView = "main"; openIcons();
     const next = { ...PICS };
     for (const f of icons) {
       const id = f.name.replace(/\.bntx\.zs$/i, "");
       try { next[id] = await texPic(TexDec.readTextures(new Uint8Array(await f.arrayBuffer()))[0]); n++; } catch (e) { console.warn("icon", id, e); }
+      loadStep(`Reading item pictures… ${n} of ${icons.length}`, 1);
       await new Promise((r) => setTimeout(r, 0));
     }
     if (common) {
-      mapMsg = "Reading the song, stone and medallion pictures…"; openIcons();
+      loadStep("Reading the song, stone and medallion pictures (the biggest file, this step takes longest)…");
       await new Promise((r) => setTimeout(r, 30));
       try {
         // a big file (about 65 MB): unpacked once, and only these few of its textures are decoded
@@ -4288,6 +4291,7 @@ async function useGameFiles(files) {
         }
         b = null;
       } catch (e) { console.warn("common", e); }
+      loadStep("", COMMON_STEPS);
     }
     PICS = next;
     try { localStorage.setItem(ICON_KEY, JSON.stringify(PICS)); } catch (e) {}
@@ -4295,7 +4299,7 @@ async function useGameFiles(files) {
   }
   const tail = n ? ` ${n} item pictures too.` : "";
   if (mapPicks(files).size) { await useMapFiles(files); if (n) { mapMsg += tail; openIcons(); } }
-  else { mapMsg = n ? `Loaded ${n} item pictures from the game.${common ? "" : " For the songs, stones and medallions, pick the whole UI folder (they're in its Layout2Archive folder)."}` : MAP_NONE; iconView = "main"; openIcons(); render(); }
+  else { LOAD = null; mapMsg = n ? `Loaded ${n} item pictures from the game.${common ? "" : " For the songs, stones and medallions, pick the whole UI folder (they're in its Layout2Archive folder)."}` : MAP_NONE; iconView = "main"; openIcons(); render(); }
 }
 // ---------- the game as a .nup ----------
 // OOTRR can build from the game packed into one file instead of extracted folders: a .nup (a55uka's NX Package
@@ -4383,12 +4387,12 @@ const Nup = (() => {
   return { open, uiFiles };
 })();
 async function useNup(file) {
-  mapBusy = true; mapMsg = `Opening ${file.name}…`; iconView = "main"; openIcons();
+  mapBusy = true; mapMsg = ""; LOAD = { done: 0, total: 1, label: `Opening ${file.name}…` }; iconView = "main"; openIcons();
   let files;
   try { files = await Nup.uiFiles(file); }
-  catch (e) { mapBusy = false; mapMsg = `Couldn't read ${file.name}: ${e.message}`; openIcons(); return; }
+  catch (e) { mapBusy = false; LOAD = null; mapMsg = `Couldn't read ${file.name}: ${e.message}`; openIcons(); return; }
   mapBusy = false;
-  if (!files.length) { mapMsg = `${file.name} has no UI folder in its romfs. Is it the right game?`; openIcons(); return; }
+  if (!files.length) { LOAD = null; mapMsg = `${file.name} has no UI folder in its romfs. Is it the right game?`; openIcons(); return; }
   return useGameFiles(files);
 }
 const MAP_NONE = "No maps or pictures were found in that folder. Pick the UI folder inside your game files: romfs → UI.";
@@ -4450,6 +4454,12 @@ function openIcons() {
       h("p", {}, "The tracker can show the game's own pictures for items, songs, stones, medallions and keys, and the game's own maps in the Map Tracker. They come from your copy of the game, so they aren't included with the tracker: pick the ", h("b", {}, "UI"), " folder in your extracted game files (romfs → UI), or your game's ", h("b", {}, ".nup"), " file, and both are read from it."),
       iconMsg ? h("p", { style: "color:var(--gold)" }, iconMsg) : null,
       mapMsg ? h("p", { style: "color:var(--gold)" }, mapMsg) : null,
+      LOAD ? h("div", { style: "margin:10px 0" },
+        h("div", { style: "display:flex;align-items:center;gap:8px" },
+          h("progress", { id: "loadBar", value: LOAD.done, max: LOAD.total, style: "flex:1;height:14px;accent-color:var(--gold)" }),
+          h("b", { id: "loadPct", style: "min-width:38px;text-align:right" }, `${Math.floor((100 * LOAD.done) / LOAD.total)}%`)),
+        h("p", { id: "loadLabel", style: "color:var(--dim);font-size:12px;margin:4px 0 0" }, LOAD.label),
+        h("p", { style: "color:var(--faint);font-size:11px;margin:2px 0 0" }, "This can take a minute. Keep this window open.")) : null,
       mapBusy ? null : h("p", { style: "color:var(--dim)" }, n || nMaps() ? [
         // fewer than this version looks for: the number in red (load the UI folder again to fill it in)
         n < ICON_IDS.size ? h("span", { style: "color:var(--red);font-weight:700", title: "Some pictures are missing: load the UI folder again" }, String(n)) : String(n),
@@ -4725,6 +4735,20 @@ const floorRank = (f) => (f[0] === "B" ? -+f[1] : +f[0]);  // 5F … 1F, B1 … 
 let MAPS = new Map();      // texture key → Blob
 const MAP_URL = new Map(); // texture key → object URL
 let mapMsg = "", mapBusy = false;
+// the loading bar of Icons & Maps (the user, 2026-12-06: a long load looked frozen): { done, total, label }
+let LOAD = null;
+const COMMON_STEPS = 20;
+function loadStep(label, add = 0) {
+  if (!LOAD) return;
+  LOAD.done = Math.min(LOAD.total, LOAD.done + add);
+  if (label) LOAD.label = label;
+  const bar = document.getElementById("loadBar");
+  if (bar && $("#dlg").open) {
+    bar.value = LOAD.done; bar.max = LOAD.total;
+    $("#loadPct").textContent = `${Math.floor((100 * LOAD.done) / LOAD.total)}%`;
+    $("#loadLabel").textContent = LOAD.label;
+  } else { iconView = "main"; openIcons(); }
+}
 // Pins: OOTRR's map index (tracker-cache\<game>\index.json, made by OOTRR's tracker from the game files)
 // gives each location object its spot on the game's maps as fractions of the map picture (u across, v down).
 // The tracker finds a check's objects through the hashes in its save detection. The spots come with the tracker
@@ -5410,8 +5434,9 @@ async function useMapFiles(files) {
   mapBusy = true;
   let done = 0, bad = 0;
   const got = [];
+  if (!LOAD) LOAD = { done: 0, total: picks.size, label: "" };
   for (const [key, { f }] of picks) {
-    mapMsg = `Reading maps… ${done} of ${picks.size}`; iconView = "main"; openIcons();
+    loadStep(`Reading maps… ${done} of ${picks.size}`, done ? 1 : 0);
     await new Promise((r) => setTimeout(r, 0));
     try {
       const tex = TexDec.readTextures(new Uint8Array(await f.arrayBuffer()))[0];
@@ -5423,8 +5448,9 @@ async function useMapFiles(files) {
     } catch (e) { bad++; console.warn("map", key, e); }
     done++;
   }
+  loadStep("Storing the maps…", 1);
   await mapsStore(got);
-  mapBusy = false;
+  mapBusy = false; LOAD = null;
   mapMsg = `Loaded ${got.length} maps.` + (bad ? ` ${bad} could not be read.` : "");
   openIcons(); render();
 }
@@ -6428,11 +6454,11 @@ $("#aboutBtn").onclick = () => {
 // Popout Map Tracker (the user, 2026-11-30, in place of "Hide all but Map"): the map in a window of its own,
 // to put on a second screen while the main window keeps everything else
 let PW = null;
-// The popout's address carries this page's build (d9a3bae24b, from tools/assemble.py), so a browser never shows it
+// The popout's address carries this page's build (2add464982, from tools/assemble.py), so a browser never shows it
 // from a copy it kept of an older page (2026-12-02: the popout kept its side columns after an update), and the
 // button always (re)loads it: an open popout from an older page is brought up to date too.
 function openPopout() {
-  const u = new URL(location.href); u.search = "?popout&v=d9a3bae24b"; u.hash = "";
+  const u = new URL(location.href); u.search = "?popout&v=2add464982"; u.hash = "";
   PW = window.open(u.href, "ootrr-popout-map", "popup=yes,width=1000,height=800");
   if (PW) try { PW.focus(); } catch (e) {}
   if (!PW) { $("#dlgBody").replaceChildren(h("h3", {}, "Popout Map Tracker"), h("p", {}, "The browser blocked the new window. Allow pop-ups for this page (the icon at the right end of the address bar), then click Popout Map Tracker again."), h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); }
@@ -7025,7 +7051,7 @@ function b64(u8) { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += 
 function saveDiag() {
   const { seed, ...state } = S;
   const rep = {
-    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261206.49", build: "d9a3bae24b",
+    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261206.49", build: "2add464982",
     app: window.OOTRR_APP ? { version: window.OOTRR_APP.version || null, linux: !!window.OOTRR_APP.linux } : null,
     browser: navigator.userAgent, url: location.href.split("?")[0],
     seed: seed || null, state,
