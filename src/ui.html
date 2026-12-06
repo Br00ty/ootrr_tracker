@@ -1004,10 +1004,15 @@ function itemPic(item) {
 // time from Icons & Maps > Custom icons, or a whole icon pack: a folder of images named after the item
 // ("Boomerang.png", "Progressive Hookshot.png" for its first tier, "Longshot.png" by a tier's name) or the
 // picture id ("Item_Boomerang.png"). Shrunk to 64px like the game's (the user, 2026-12-06).
-const CUSTOM_KEY = "ootrr-tracker-icons-custom";
-let CUSTOM = {};
-try { CUSTOM = JSON.parse(localStorage.getItem(CUSTOM_KEY) || "{}") || {}; } catch (e) { CUSTOM = {}; }
-const pic = (id) => CUSTOM[id] || PICS[id] || null;
+// (var and a function declaration: the page draws before this part of the script has run, 2026-12-06's v0.3.16 failed
+// to start with "Cannot access 'pic' before initialization")
+var CUSTOM_KEY = "ootrr-tracker-icons-custom";
+var CUSTOM;
+function pic(id) {
+  if (!CUSTOM) { try { CUSTOM = JSON.parse(localStorage.getItem("ootrr-tracker-icons-custom") || "{}") || {}; } catch (e) { CUSTOM = {}; } }
+  return CUSTOM[id] || (typeof PICS !== "undefined" && PICS[id]) || null;
+}
+pic("");
 function saveCustom() { try { localStorage.setItem(CUSTOM_KEY, JSON.stringify(CUSTOM)); return true; } catch (e) { return false; } }
 // every picture a player can replace: [id, label], in the item tracker's order
 function customSlots() {
