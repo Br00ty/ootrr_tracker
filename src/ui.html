@@ -1470,6 +1470,13 @@ const doorKey = (d) => `${d} (entrance)`;
 // drained only as a child, the Ice Cavern is reachable once the fountain has frozen over, and the Water Temple's
 // door (under the lake) only as an adult (the user, 2026-11-27)
 const DOOR_AGE = { "Jabu Jabu's Belly": "child", "Bottom of the Well": "child", "Ice Cavern": "adult", "Water Temple": "adult" };
+// Remove Blockages from Dungeons (OOTRR dungeon_blockages.rs) lets the other age into these: their doors show on both
+// ages' maps then (the user, 2026-12-06). The Deku Tree's and the Fire Temple's already do; the well's is child-only
+const BLOCKAGE_DOORS = new Set(["Deku Tree", "Bottom of the Well", "Fire Temple"]);
+const doorAge = (d) => {
+  if (BLOCKAGE_DOORS.has(d)) { const v = S.seed ? S.seed.vals : manualVals(); if (v && v.remove_dungeon_blockages === true) return null; }
+  return DOOR_AGE[d] || null;
+};
 // the dungeon behind a door: with dungeon entrances shuffled, the seed's layout says
 function behindDoor(d) {
   for (const [door, dun] of Object.entries(LAYOUT)) if (areaName(door) === d) return areaName(dun);
@@ -1480,7 +1487,7 @@ const doorHidden = (d) => entrancesShuffled() && POOL.has(d) && !S.reveal[behind
 // the doors on a game map (by its place: "KokiriForest")
 const doorsOn = (key) => {
   const place = key.replace(/_(Child|Adult)$/, ""), age = (/_(Child|Adult)$/.exec(key) || [])[1];
-  return Object.keys(DOORS).filter((d) => MAP_ZONES[DOORS[d]] === place && !(age && DOOR_AGE[d] && DOOR_AGE[d] !== age.toLowerCase()));
+  return Object.keys(DOORS).filter((d) => MAP_ZONES[DOORS[d]] === place && !(age && doorAge(d) && doorAge(d) !== age.toLowerCase()));
 };
 const MAP_DB = "ootrr-tracker-maps";
 const FIELD_RE = /^(?!Mini_)([A-Za-z]+)_(Child|Adult)_00$/;
