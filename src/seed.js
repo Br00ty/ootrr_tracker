@@ -795,14 +795,13 @@ const Seed = (() => {
   // ways between regions that need something more (added to OOTRR's rule with "and")
   // 2026-12-06, the user: in the remake the Shadow Temple's torch door is inside the dungeon, not on the ledge outside
   // it. OOTRR asks for Din's Fire (or the Fire Arrows trick) on the way from the warp pad into whatever dungeon is
-  // there; the tracker asks for it inside the Shadow Temple instead, wherever that is. With vanilla entrances nothing
-  // changes (the first hall needs the fire anyway); with dungeon entrances shuffled, the dungeon at the warp pad no
-  // longer needs Din's Fire, and the Shadow Temple needs it wherever it is
+  // there; the tracker drops that, and the Shadow Temple's own first hall rule (Din's Fire, or Fire Arrows as adult)
+  // stands for the door, wherever the temple is. (2026-12-06: ANDing the outside rule into the first hall as well
+  // took adult Fire Arrows away without the trick; cloud200510's seed showed the whole temple out of logic)
   const EXIT_SET = {
     "Graveyard Warp Pad Region": { "Shadow Temple Entryway": "True" },
   };
   const EXIT_AND = {
-    "Shadow Temple Entryway": { "Shadow Temple Beginning": "can_use(Dins_Fire) or (logic_shadow_fire_arrow_entry and can_use(Fire_Arrows))" },
     // 2026-11-27, the user: child Link can't get past the enemy blocking the door into the area beyond the metal
     // bridges without blowing it up. Bombs (or bombchus where they count), not the Hammer: this is the child side
     "Spirit Temple Lobby": { "Child Spirit Temple Beyond Metal Bridges": "Bombs" },
