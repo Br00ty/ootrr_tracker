@@ -1010,9 +1010,9 @@ var CUSTOM_KEY = "ootrr-tracker-icons-custom";
 var CUSTOM;
 function pic(id) {
   if (!CUSTOM) { try { CUSTOM = JSON.parse(localStorage.getItem("ootrr-tracker-icons-custom") || "{}") || {}; } catch (e) { CUSTOM = {}; } }
-  return CUSTOM[id] || (typeof PICS !== "undefined" && PICS[id]) || null;
+  if (CUSTOM[id]) return CUSTOM[id];
+  try { return PICS[id] || null; } catch (e) { return null; }
 }
-pic("");
 function saveCustom() { try { localStorage.setItem(CUSTOM_KEY, JSON.stringify(CUSTOM)); return true; } catch (e) { return false; } }
 // every picture a player can replace: [id, label], in the item tracker's order
 function customSlots() {
