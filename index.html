@@ -318,7 +318,7 @@ h2 .tilehelp{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
   <div class="seedbox" id="seedBox"></div>
   <button class="btn" id="castBtn" title="Open a clean item tracker in its own window, for streaming (for example as an OBS window capture)">Broadcast view</button>
   <input type="file" id="iconFile" webkitdirectory directory multiple hidden>
-  <input type="file" id="nupFile" accept=".nup" hidden>
+  <input type="file" id="nupFile" accept=".nup,.nx" hidden>
   <button class="btn" id="setBtn">Settings</button>
   <button class="btn" id="resetBtn" title="Clear items and checked locations">Reset progress</button>
   <!-- the user, 2026-11-30: the top bar was crowded, so these three share one menu -->
@@ -4307,6 +4307,126 @@ async function useGameFiles(files) {
 // as is or zstd-compressed, so the UI folder's pictures and maps can be read straight out of it: the tracker reads
 // the table of contents, then only the files it wants, with File.slice (the package is many GB; it's never read
 // whole and nothing is unpacked to disk). Each file's SHA-256 is checked, as OOTRR does.
+// The game as a .nx (fab918's nxformat, SPEC.md release 1.0.3, wire versions 0.2 and 0.3; OOTRR
+// randomizer/core/src/container/nx.rs). Two header slots (at 0 and 4096), each with a CRC-32C: the newest
+// generation whose catalog, manifest and block index match their SHA-256 is used. Files are lists of blocks
+// (raw or zstd), read with File.slice; each snapshot is a complete tree, so the newest is read on its own.
+const NxPack = (() => {
+  const err = (m) => { throw new Error(m); };
+  const sha = async (b) => new Uint8Array(await crypto.subtle.digest("SHA-256", b));
+  const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+  async function bytes(file, off, len) { return new Uint8Array(await file.slice(off, off + len).arrayBuffer()); }
+  let CRC = null;
+  function crc32c(b) {
+    if (!CRC) { CRC = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? (c >>> 1) ^ 0x82f63b78 : c >>> 1; CRC[n] = c >>> 0; } }
+    let c = 0xffffffff;
+    for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  }
+  const view = (b) => new DataView(b.buffer, b.byteOffset, b.byteLength);
+  const u64 = (v, o) => Number(v.getBigUint64(o, true)), u32 = (v, o) => v.getUint32(o, true), u16 = (v, o) => v.getUint16(o, true);
+  function header(raw, size) {
+    if (raw[0] !== 0x4e || raw[1] !== 0x58 || raw[2] !== 0x41 || raw[3] !== 0x52) err("not an NX header");
+    const v = view(raw), ver = [u16(v, 4), u16(v, 6)];
+    if (ver[0] !== 0 || (ver[1] !== 2 && ver[1] !== 3)) err(`NX version ${ver.join(".")} isn't supported`);
+    if (u32(v, 8) !== 256 || u16(v, 12) !== 1 || u16(v, 14) !== 0) err("unsupported NX header size or features");
+    if (crc32c(raw.subarray(0, 252)) !== u32(v, 252)) err("header checksum (CRC-32C) mismatch");
+    if (u64(v, 16) > size) err("the archive is incomplete");
+    const shas = [0, 1, 2].map((i) => raw.slice(120 + i * 32, 152 + i * 32));
+    return { gen: u64(v, 216), catalog: [u64(v, 24), u64(v, 32)], manifest: [u64(v, 72), u64(v, 80)], index: [u64(v, 88), u64(v, 96) * 24], integrity: [u64(v, 104), u64(v, 112)], shas, blocks: u64(v, 96), raw };
+  }
+  async function get(file, [off, len], what) { if (off + len > file.size) err(`the NX ${what} is outside the file`); return bytes(file, off, len); }
+  async function mount(file, h) {
+    const catalog = await get(file, h.catalog, "catalog");
+    if (!same(await sha(catalog), h.shas[0])) err("catalog checksum mismatch");
+    const m = await get(file, h.manifest, "manifest");
+    if (!same(await sha(m), h.shas[1])) err("manifest checksum mismatch");
+    let index = new Uint8Array(0);
+    if (h.index[1] > 0) {
+      const a = await get(file, h.index, "block index"), b = await get(file, h.integrity, "integrity table");
+      index = new Uint8Array(a.length + b.length); index.set(a); index.set(b, a.length);
+    }
+    if (!same(await sha(index), h.shas[2])) err("block index checksum mismatch");
+    index = index.subarray(0, h.index[1]);
+    // the catalog: applications own a range of snapshots
+    const c = view(catalog);
+    if (String.fromCharCode(...catalog.subarray(0, 4)) !== "NXCT" || u64(c, 8) !== catalog.length) err("bad NX catalog");
+    const appsN = u32(c, 20), snapsN = u32(c, 28), appsAt = u64(c, 48), snapsAt = u64(c, 64);
+    if (appsAt + appsN * 80 > catalog.length || snapsAt + snapsN * 120 > catalog.length) err("the NX catalog is truncated");
+    const owner = new Map();
+    for (let a = 0; a < appsN; a++) { const o = appsAt + a * 80, first = u32(c, o + 20), count = u32(c, o + 24); for (let s = first; s < first + count; s++) owner.set(s, c.getBigUint64(o, true)); }
+    const snaps = [];
+    for (let s = 0; s < snapsN; s++) { const o = snapsAt + s * 120; if (!owner.has(s)) err("an NX snapshot belongs to no application"); snaps.push({ app: owner.get(s), kind: catalog[o + 4], version: u32(c, o + 8), root: u32(c, o + 12) }); }
+    const mv = view(m);
+    if (String.fromCharCode(...m.subarray(0, 4)) !== "NXMF" || u64(mv, 8) !== m.length) err("bad NX manifest");
+    const t = (at, n, w) => { const off = u64(mv, at); if (off + n * w > m.length) err("an NX table is out of bounds"); return [off, n]; };
+    return { m, mv, index, blockCount: h.index[1] / 24, snaps, dirs: t(32, u32(mv, 16), 16), files: t(40, u32(mv, 20), 64), entries: t(48, u32(mv, 24), 24), refs: t(56, u32(mv, 28), 4), pool: [u64(mv, 64), u64(mv, 72)] };
+  }
+  async function open(file) {
+    const size = file.size, valid = [], why = [];
+    for (const off of [0, 4096]) {
+      try { if (off + 256 > size) err("missing"); valid.push(header(await bytes(file, off, 256), size)); } catch (e) { why.push(e.message); }
+    }
+    if (!valid.length) err(`no valid NX header (${why.join("; ")})`);
+    valid.sort((a, b) => b.gen - a.gen);
+    let x = null, last = null;
+    for (const h of valid) { try { x = await mount(file, h); break; } catch (e) { last = e; } }
+    if (!x) err(`the .nx can't be read: ${last && last.message}`);
+    const { m, mv, index, blockCount, snaps, dirs, files, entries, refs, pool } = x, dec = new TextDecoder();
+    const fileRec = (id) => {
+      if (id >= files[1]) err("an NX file id is out of range");
+      const o = files[0] + id * 64, size = u64(mv, o), first = u32(mv, o + 8), count = u32(mv, o + 12), log2 = m[o + 16];
+      if (log2 < 16 || log2 > 20 || count !== Math.ceil(size / 2 ** log2) || first + count > refs[1]) err("an NX file's blocks don't match its size");
+      return { size, first, count, chunk: 2 ** log2, sha: m.slice(o + 20, o + 52) };
+    };
+    const tree = (s) => {
+      const out = new Map(), stack = [[s.root, ""]], seen = new Set();
+      while (stack.length) {
+        const [d, pre] = stack.pop();
+        if (d >= dirs[1] || seen.has(d)) err("an NX folder is out of range or reached twice"); seen.add(d);
+        const first = u32(mv, dirs[0] + d * 16), count = u32(mv, dirs[0] + d * 16 + 4);
+        if (first + count > entries[1]) err("an NX folder's entries are out of bounds");
+        for (let e = first; e < first + count; e++) {
+          const o = entries[0] + e * 24, no = u64(mv, o), nl = u32(mv, o + 8), target = u32(mv, o + 12), kind = m[o + 16];
+          if (no < pool[0] || no + nl > pool[0] + pool[1]) err("an NX name is outside the path pool");
+          const nm = dec.decode(m.subarray(no, no + nl));
+          if (!nm || nm === "." || nm === ".." || /[\/\\\0:]/.test(nm)) err(`unsafe file name ${JSON.stringify(nm)} in the .nx`);
+          const path = pre ? `${pre}/${nm}` : nm;
+          if (kind === 1) stack.push([target, path]);
+          else if (kind === 2) out.set(path, fileRec(target));
+          else err(`bad NX entry kind ${kind}`);
+        }
+      }
+      return out;
+    };
+    const games = snaps.filter((s) => s.kind === 0 || s.kind === 1 || s.kind === 3);
+    if (!games.length || new Set(games.map((s) => s.app)).size !== 1) err("the .nx must hold the base or update of exactly one game");
+    const top = Math.max(...games.map((s) => s.version)), newest = games.filter((s) => s.version === top);
+    if (newest.length !== 1) err("the .nx has more than one snapshot of its newest version");
+    const t = tree(newest[0]);
+    if (![...t.keys()].some((p) => p.startsWith("romfs/"))) err("this .nx has no romfs folder (it was probably packed from a decrypted NSP, which stores native NCAs). Use a .nup or the extracted UI folder instead");
+    async function block(id, want) {
+      if (id >= blockCount) err("an NX block is out of range");
+      const iv = view(index), o = id * 24, off = u64(iv, o), stored = u32(iv, o + 8), logical = u32(iv, o + 12), codec = index[o + 16];
+      if (!stored || stored > (1 << 20) + (64 << 10) || !logical || logical > 1 << 20 || off + stored > file.size) err("an NX block has a bad size");
+      let b = await bytes(file, off, stored);
+      if (codec === 1) b = TexDec.decompress(b); else if (codec !== 0 || stored !== logical) err("an NX block has an unknown codec");
+      if (b.length !== logical || b.length !== want) err("an NX block's size doesn't match its file");
+      return b;
+    }
+    async function read(f) {
+      const out = new Uint8Array(f.size);
+      for (let k = 0; k < f.count; k++) {
+        const id = u32(mv, refs[0] + (f.first + k) * 4), want = Math.min(f.chunk, f.size - k * f.chunk);
+        out.set(await block(id, want), k * f.chunk);
+      }
+      if (!same(await sha(out), f.sha)) err("a file in the .nx doesn't match its checksum: the archive is damaged");
+      return out;
+    }
+    return { tree: t, read, version: top };
+  }
+  return { open, crc32c };
+})();
 const Nup = (() => {
   const err = (m) => { throw new Error(m); };
   const sha = async (b) => new Uint8Array(await crypto.subtle.digest("SHA-256", b));
@@ -4374,9 +4494,11 @@ const Nup = (() => {
     }
     return { tree, read, version: top };
   }
-  // the package's UI folder as file-like objects (name, path, arrayBuffer), read only when asked for
+  // the package's UI folder as file-like objects (name, path, arrayBuffer), read only when asked for; a .nup or
+  // a .nx, told apart by their first bytes
   async function uiFiles(file) {
-    const g = await open(file), out = [];
+    const head = await bytes(file, 0, 4), nx = head[0] === 0x4e && head[1] === 0x58 && head[2] === 0x41 && head[3] === 0x52;
+    const g = nx ? await NxPack.open(file) : await open(file), out = [];
     for (const [path, f] of g.tree) {
       if (!path.startsWith("romfs/UI/")) continue;
       const nm = path.slice(path.lastIndexOf("/") + 1);
@@ -4451,7 +4573,7 @@ function openIcons() {
   } else {
     const first = !n && !nMaps();
     body = [h("h3", {}, first ? "Show the game's pictures and maps?" : "Item pictures and maps"),
-      h("p", {}, "The tracker can show the game's own pictures for items, songs, stones, medallions and keys, and the game's own maps in the Map Tracker. They come from your copy of the game, so they aren't included with the tracker: pick the ", h("b", {}, "UI"), " folder in your extracted game files (romfs → UI), or your game's ", h("b", {}, ".nup"), " file, and both are read from it."),
+      h("p", {}, "The tracker can show the game's own pictures for items, songs, stones, medallions and keys, and the game's own maps in the Map Tracker. They come from your copy of the game, so they aren't included with the tracker: pick the ", h("b", {}, "UI"), " folder in your extracted game files (romfs → UI), or your game's ", h("b", {}, ".nup"), " or ", h("b", {}, ".nx"), " file, and both are read from it."),
       iconMsg ? h("p", { style: "color:var(--gold)" }, iconMsg) : null,
       mapMsg ? h("p", { style: "color:var(--gold)" }, mapMsg) : null,
       LOAD ? h("div", { style: "margin:10px 0" },
@@ -4466,8 +4588,8 @@ function openIcons() {
         ` of ${ICON_IDS.size} pictures and ${nMaps()} maps stored in this browser.`] : "Nothing stored yet."),
       mapBusy ? null : h("div", { style: "display:flex;gap:8px;flex-wrap:wrap" },
         h("button", { class: "btn", style: "border-color:var(--gold)", onclick: () => pickMaps() }, n || nMaps() ? "Load them again from the UI folder" : "Pick the game's UI folder"),
-        h("button", { class: "btn", title: "The game packed into one .nup file (as OOTRR can build from): the pictures and maps are read straight out of it, nothing is unpacked", onclick: () => $("#nupFile").click() }, "Pick the game's .nup file"),
-        h("span", { style: "color:var(--dim);font-size:12px;align-self:center" }, "or drag the UI folder or the .nup onto the tracker")),
+        h("button", { class: "btn", title: "The game packed into one .nup or .nx file (as OOTRR can build from): the pictures and maps are read straight out of it, nothing is unpacked", onclick: () => $("#nupFile").click() }, "Pick the game's .nup or .nx file"),
+        h("span", { style: "color:var(--dim);font-size:12px;align-self:center" }, "or drag the UI folder, .nup or .nx onto the tracker")),
       row(n ? h("button", { class: "btn", onclick: () => { PICS = {}; try { localStorage.removeItem(ICON_KEY); } catch (e) {} iconMsg = "Pictures removed."; render(); openIcons(); } }, "Remove pictures") : null,
         nMaps() ? h("button", { class: "btn", onclick: async () => { await mapsClear(); mapMsg = "Maps removed."; render(); openIcons(); } }, "Remove maps") : null,
         first ? h("button", { class: "btn", title: "You can still add them from the Icons & Maps button", onclick: () => { try { localStorage.setItem(ASK_KEY, "no"); } catch (e) {} close(); } }, "Don't ask again") : null,
@@ -6454,11 +6576,11 @@ $("#aboutBtn").onclick = () => {
 // Popout Map Tracker (the user, 2026-11-30, in place of "Hide all but Map"): the map in a window of its own,
 // to put on a second screen while the main window keeps everything else
 let PW = null;
-// The popout's address carries this page's build (2add464982, from tools/assemble.py), so a browser never shows it
+// The popout's address carries this page's build (404b1e8b2f, from tools/assemble.py), so a browser never shows it
 // from a copy it kept of an older page (2026-12-02: the popout kept its side columns after an update), and the
 // button always (re)loads it: an open popout from an older page is brought up to date too.
 function openPopout() {
-  const u = new URL(location.href); u.search = "?popout&v=2add464982"; u.hash = "";
+  const u = new URL(location.href); u.search = "?popout&v=404b1e8b2f"; u.hash = "";
   PW = window.open(u.href, "ootrr-popout-map", "popup=yes,width=1000,height=800");
   if (PW) try { PW.focus(); } catch (e) {}
   if (!PW) { $("#dlgBody").replaceChildren(h("h3", {}, "Popout Map Tracker"), h("p", {}, "The browser blocked the new window. Allow pop-ups for this page (the icon at the right end of the address bar), then click Popout Map Tracker again."), h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); }
@@ -7051,7 +7173,7 @@ function b64(u8) { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += 
 function saveDiag() {
   const { seed, ...state } = S;
   const rep = {
-    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261206.49", build: "2add464982",
+    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261206.49", build: "404b1e8b2f",
     app: window.OOTRR_APP ? { version: window.OOTRR_APP.version || null, linux: !!window.OOTRR_APP.linux } : null,
     browser: navigator.userAgent, url: location.href.split("?")[0],
     seed: seed || null, state,
@@ -7351,7 +7473,7 @@ document.addEventListener("drop", (e) => {
   const files = [...e.dataTransfer.files];
   const seed = files.find((f) => /\.(ootrr|apootrr|json)$/i.test(f.name));
   // the game as a .nup: its pictures and maps
-  const nup = files.find((f) => /\.nup$/i.test(f.name));
+  const nup = files.find((f) => /\.(nup|nx)$/i.test(f.name));
   if (nup) { useNup(nup); return; }
   // entries must be taken now: the drop's items are gone once anything is awaited
   const entries = [...e.dataTransfer.items].map((it) => it.webkitGetAsEntry && it.webkitGetAsEntry()).filter(Boolean);
