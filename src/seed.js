@@ -1053,6 +1053,9 @@ const Seed = (() => {
     // confirmed in game 2026-11-21: won with the game's rental Bombchus and no Bomb Bag or Bombchus of your own
     // (OOTRR: found_bombchus; in 0.8 the alley is open from the start, the First and Second Prize are already True)
     "Market Bombchu Bowling Bombchus": "True",
+    // the user, 2026-12-06: in the remake bombs no longer clear the way to the Death Mountain Trail soil, so only a
+    // Strength upgrade (or the Boomerang trick) does (OOTRR: Bombs or Progressive_Strength_Upgrade or the trick)
+    "DMT GS Bean Patch": "can_plant_bugs and can_child_attack and (Progressive_Strength_Upgrade or (logic_dmt_soil_gs and can_use(Boomerang)))",
     // (Graveyard Heart Piece Grave Chest: no Sun's Song, the user 2026-11-25; OOTRR made it True in
     // 0.9.0-nightly.20261128.27, so ours is dropped)
     // the user, 2026-11-26: with Zelda's Escape Not Required (the Ocarina of Time waiting in the moat from the start),
