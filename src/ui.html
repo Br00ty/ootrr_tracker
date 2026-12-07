@@ -378,14 +378,51 @@ const RENAMES = {
   // Remake Rupee 1 → LH Adult Lakebed Water Temple Gate Blue Rupee, our HF Fairy Pond Rupee 1-9 → HF Child Zora River
   // Waterfall ..., our DMT SoS Grotto Rupee 1-6 → DMT Storms Grotto ..., our HF East Rupee Grotto Rupee 1-3 → HF
   // Grotto Near Zora River Green Rupee 1-3. It also fixed the GV GS Pillar / Behind Tent swap.
+  // the user, 2026-12-07 (watched live): four pots in the Deku Scrub grotto that only opens with explosives, which
+  // OOTRR named after the ranch's Rain Shed and Front pots (its guess). Seed.MOVE_REGION puts them in the grotto's logic
+  "LLR Rain Shed Pot 1": { name: "HF Inside Fence Grotto Pot 1", area: "Hyrule Field" },
+  "LLR Rain Shed Pot 2": { name: "HF Inside Fence Grotto Pot 2", area: "Hyrule Field" },
+  "LLR Rain Shed Pot 3": { name: "HF Inside Fence Grotto Pot 3", area: "Hyrule Field" },
+  "LLR Front Pot 4": { name: "HF Inside Fence Grotto Pot 4", area: "Hyrule Field" },
+  // the user, 2026-12-07: three crates underwater in a Song of Storms grotto in the field (adult, Iron Boots)
+  "Lon Lon Ranch Child Remake Crate 1": { name: "HF Storms Grotto Underwater Crate 1", area: "Hyrule Field" },
+  "Lon Lon Ranch Child Remake Crate 2": { name: "HF Storms Grotto Underwater Crate 2", area: "Hyrule Field" },
+  "Lon Lon Ranch Child Remake Crate 3": { name: "HF Storms Grotto Underwater Crate 3", area: "Hyrule Field" },
+  // the user, 2026-12-07: the HF Cow Grotto's second pot ("Pot 1" is OOTRR's own name for another check, so not that)
+  "LLR Talons House Pot 1": { name: "HF Cow Grotto Other Pot", area: "Hyrule Field" },
+  // the user, 2026-12-07 (found in game, child, nothing needed): three pots outdoors on the Lake Hylia shore by the west
+  // cliffs, the spot where the adult has the Poe chest. OOTRR named them after Lon Lon Ranch pots (its guess)
+  "LLR Front Pot 3": { name: "LH West Cliff Pot 1", area: "Lake Hylia" },
+  "LLR Talons House Pot 2": { name: "LH West Cliff Pot 2", area: "Lake Hylia" },
+  "LLR Talons House Pot 3": { name: "LH West Cliff Pot 3", area: "Lake Hylia" },
+  // 2026-12-07, from the game's map (HyruleField_*_Static): grass OOTRR filed under Hyrule Field that grows at Lake Hylia.
+  // Grass 2-4 by the west cliffs (beside the West Cliff pots), Adult Grass 5-8 on the scarecrow island, Grass 9 next to
+  // the gossip stone on the warp pad island above the Water Temple. Seed.MOVE_REGION puts them in Lake Hylia's logic
+  "HF Child Grass 2": { name: "LH West Cliff Child Grass 1", area: "Lake Hylia" },
+  "HF Child Grass 3": { name: "LH West Cliff Child Grass 2", area: "Lake Hylia" },
+  "HF Child Grass 4": { name: "LH West Cliff Child Grass 3", area: "Lake Hylia" },
+  "HF Adult Grass 2": { name: "LH West Cliff Adult Grass 1", area: "Lake Hylia" },
+  "HF Adult Grass 3": { name: "LH West Cliff Adult Grass 2", area: "Lake Hylia" },
+  "HF Adult Grass 4": { name: "LH West Cliff Adult Grass 3", area: "Lake Hylia" },
+  "HF Adult Grass 5": { name: "LH Scarecrow Island Adult Grass 1", area: "Lake Hylia" },
+  "HF Adult Grass 6": { name: "LH Scarecrow Island Adult Grass 2", area: "Lake Hylia" },
+  "HF Adult Grass 7": { name: "LH Scarecrow Island Adult Grass 3", area: "Lake Hylia" },
+  "HF Adult Grass 8": { name: "LH Scarecrow Island Adult Grass 4", area: "Lake Hylia" },
+  "HF Child Grass 9": { name: "LH Warp Pad Island Child Grass", area: "Lake Hylia" },
+  "HF Adult Grass 9": { name: "LH Warp Pad Island Adult Grass", area: "Lake Hylia" },
+  // the user, 2026-12-07 (in game): the crate at the bottom of the Lakeside Lab pool, adult with the Iron Boots
+  "Lake Hylia Child Remake Crate 1": { name: "LH Lab Pool Child Crate", area: "Lake Hylia" },
+  "LH Lab Adult Remake Crate 1": { name: "LH Lab Pool Adult Crate", area: "Lake Hylia" },
 };
-for (const [n, r] of Object.entries(RENAMES)) if (DATA.checks[n] && r.area) DATA.checks[n] = [r.area, ...DATA.checks[n].slice(1)];
+for (const [n, r] of Object.entries(RENAMES)) if (DATA.checks[n] && r.area) { r.from = DATA.checks[n][0]; DATA.checks[n] = [r.area, ...DATA.checks[n].slice(1)]; }
+// checks the tracker's logic moves to another region (Seed.MOVE_REGION) show that region too
+for (const [n, to] of Object.entries(Seed.MOVE_REGION || {})) if (DATA.checks[n]) DATA.checks[n] = [DATA.checks[n][0], DATA.checks[n][1], to, ...DATA.checks[n].slice(3)];
 // The remake calls OoTR's Gerudo Training Ground the Gerudo Proving Ground. OOTRR keeps the old name
 // for its checks, regions and items (seed import and the logic match on it), so the tracker shows the
 // new name and lists OOTRR's under each check.
 const gpg = (s) => String(s).replace(/Gerudo Training Ground/g, "Gerudo Proving Ground");
-const shownName = (n) => (RENAMES[n] ? RENAMES[n].name : gpg(n));
-const renamed = (n) => !!RENAMES[n] || shownName(n) !== n;
+const shownName = (n) => (RENAMES[n] && RENAMES[n].name ? RENAMES[n].name : gpg(n));
+const renamed = (n) => shownName(n) !== n;
 const $ = (s, r = document) => r.querySelector(s);
 const K = (...a) => a.flat(3).filter((x) => x != null && x !== false);
 const h = (tag, attrs = {}, ...kids) => {
@@ -3243,6 +3280,7 @@ function describe(n, logic = true) {
     // Skulltulas whose OoTR name is OOTRR's guess or placeholder for a remake spot: OOTRR's own note on where it is
     skullNote(n),
     renamed(n) ? h("div", { class: "cross" }, `OOTRR name: ${n}`) : null,
+    RENAMES[n] && RENAMES[n].from && RENAMES[n].from !== area ? h("div", { class: "cross" }, (Seed.MOVE_REGION || {})[n] ? `OOTRR lists this under ${RENAMES[n].from}; it is in ${region}, and the tracker's logic follows that region.` : `OOTRR lists this under ${RENAMES[n].from}, but its item sits in ${area}; the logic still follows OOTRR's rule.`) : null,
     h("div", {}, "Region: ", h("b", {}, gpg(region))),
     // the rule the logic really uses: OOTRR's, after the seed's patches (strict Skulltula rules…) and the tracker's own fixes
     h("code", { class: "q" }, ruleShown(n, rule) || "True"),
