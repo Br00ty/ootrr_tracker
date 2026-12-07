@@ -571,8 +571,11 @@ const Seed = (() => {
   // the old "KF Bean Platform Green Rupee 1-6" and "Red Rupee" had no save key and no partner in .40: their
   // placements are dropped rather than put on the rupees that took their names
   const GONE40 = ["KF Bean Platform Green Rupee 1", "KF Bean Platform Green Rupee 2", "KF Bean Platform Green Rupee 3", "KF Bean Platform Green Rupee 4", "KF Bean Platform Green Rupee 5", "KF Bean Platform Green Rupee 6", "KF Bean Platform Red Rupee"];
+  // OOTRR 0.9.1 (a release made after nightly .40, from nightly fixes) already writes the .40 names: the KF rupees
+  // and the swapped Kakariko Skulltulas. Its version sorts before 1.0.0, so it must not be renamed again.
+  function names40Release(gen) { const k = genKey(gen); return !!k && k[3] === 1e9 && !before(gen, [0, 9, 1]); }
   function upgrade40(pl, gen) {
-    if (!pl || !olderThan(gen, NIGHTLY40)) return pl;
+    if (!pl || !olderThan(gen, NIGHTLY40) || names40Release(gen)) return pl;
     const out = {};
     for (const [n, it] of Object.entries(pl)) if (!GONE40.includes(n)) out[RENAMES40[n] || n] = it;
     return out;
@@ -607,7 +610,7 @@ const Seed = (() => {
   }
   // the names the seed's generator used, for the hints: a 0.8.2-data seed's stones were written from its own names
   function generatorNames(pl, gen) {
-    if (!pl || !olderThan(gen, NIGHTLY40)) return pl;
+    if (!pl || !olderThan(gen, NIGHTLY40) || names40Release(gen)) return pl;
     const out = {};
     // before .40: the names that seed's generator used (RENAMES40 back; GONE40 placements were dropped on load)
     const back = Object.fromEntries(Object.entries(RENAMES40).map(([o, n]) => [n, o]));
