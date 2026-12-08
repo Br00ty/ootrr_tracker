@@ -277,6 +277,13 @@ body.popout .mapareas,body.popout .mapside{display:none!important}
 .pin:hover{transform:translate(-50%,-50%) scale(1.25);z-index:3}
 .pin.g{background:var(--green)}.pin.y{background:var(--yellow)}.pin.r{background:var(--red);color:#fff}.pin.done{background:var(--grey);opacity:.75}
 .pin.sel{outline:2px solid var(--gold);outline-offset:2px;z-index:3}
+/* an item seen at a check (dragged onto it): a small picture on the pin's corner, and beside the check's name */
+.pin .pinseen{position:absolute;right:-15px;top:-15px;width:20px;height:20px;border-radius:5px;background:#000c;border:1px solid var(--gold);display:flex;align-items:center;justify-content:center;pointer-events:none;color:var(--gold);font-size:12px}
+.pin .pinseen img{width:18px;height:18px;object-fit:contain}
+.ck .seenat{display:inline-flex;align-items:center;margin-left:6px;padding:0 3px;border:1px solid var(--gold);border-radius:5px;background:#0006;color:var(--gold);font-size:11px;cursor:pointer;vertical-align:middle}
+.ck .seenat img{width:18px;height:18px;object-fit:contain}
+.droptgt{outline:2px dashed var(--gold);outline-offset:2px}
+[data-drag]{-webkit-user-drag:element}
 .linkmark{position:absolute;width:42px;height:42px;margin:-21px 0 0 -21px;z-index:4;pointer-events:none;transition:left .9s linear,top .9s linear;filter:drop-shadow(0 0 2px #000) drop-shadow(0 0 4px rgba(0,0,0,.6))}
 .linkmark>*{width:100%;height:100%;display:block;transition:transform .3s}
 .linkmark.old{opacity:.6}
@@ -481,6 +488,7 @@ const DEFAULT = {
   heard: {},   // gossip stones the player has talked to: { GOSSIP_label: 1 }
   showLogic: false,
   focus: false,  // "Hide all but Map/Locations": only the map, or only the location lists  // every check shows its logic under it (the "Show logic" button)
+  seenAt: {},  // items the player saw at checks they can't take yet (dragged from a tile onto the check): { check: item }
   shopSeen: {},  // shops whose shelves the player has looked at: { "Market Bazaar": 1 } (the item and price show then)
   castLayout: "classic",  // Broadcast view layout: "classic" (every tile) or "card" (the Compact layout)
   lastFound: null,  // the newest item found at a check, for the Compact layout: { item, area }
@@ -2728,10 +2736,13 @@ function mapPins(area, key, list) {
     const n = g.cs.length, open = pinOpen === g.id;
     fit.append(h("div", {
       class: `pin ${g.st} ${n > 1 ? "many" : ""} ${g.pie ? "pie" : ""} ${open ? "sel" : ""} ${g.cs.some((c) => apHintOf(c.n)) ? "aphint" : ""}`, style: `left:${g.u * 100}%;top:${g.v * 100}%${g.pie ? `;background:${g.pie}` : ""}`,
-      title: g.cs.map((c) => shownName(c.n) + (c.vanilla ? ` (${c.vanilla})` : "") + (apHintOf(c.n) ? `\n  ${apHintText(c.n)}` : "")).join("\n") + (n === 1 ? "\nDouble-click to mark it done" : ""),
+      title: g.cs.map((c) => shownName(c.n) + (c.vanilla ? ` (${c.vanilla})` : "") + (seenAt(c.n) ? ` · saw ${seenAt(c.n)}` : "") + (apHintOf(c.n) ? `\n  ${apHintText(c.n)}` : "")).join("\n") + (n === 1 ? "\nDouble-click to mark it done" : "") + "\nDrop an item tile here to mark what you saw",
       onclick: (e) => { e.stopPropagation(); clearTimeout(clickTimer); const id = g.id; clickTimer = setTimeout(() => { pinOpen = pinOpen === id ? null : id; openCheck = null; renderMap(); }, 230); },
       ondblclick: (e) => { e.stopPropagation(); clearTimeout(clickTimer); if (n === 1) toggleDone(g.cs[0].n); },
-    }, n > 1 && left(g.cs) ? String(left(g.cs)) : ""));
+      // a pin for one check takes the item; a pin for several opens, to drop it on the right one
+      ...dropOn(n === 1 ? g.cs[0].n : null, () => { if (pinOpen !== g.id) { pinOpen = g.id; openCheck = null; renderMap(); } }),
+    }, n > 1 && left(g.cs) ? String(left(g.cs)) : "",
+      (() => { const c = g.cs.find((x) => seenAt(x.n)); const p = c && itemPic(seenAt(c.n)); return c ? h("span", { class: "pinseen", title: `Saw ${seenAt(c.n)}` }, p ? h("img", { src: p, alt: "" }) : "•") : null; })()));
     if (open) {
       const left = g.u > 0.6, top = g.v > 0.6;
       fit.append(h("div", { class: "pinpop", style: `${left ? "right" : "left"}:${(left ? 1 - g.u : g.u) * 100 + 1.5}%;${top ? "bottom" : "top"}:${(top ? 1 - g.v : g.v) * 100 + 1.5}%`, onclick: (e) => e.stopPropagation() },
@@ -2794,7 +2805,7 @@ function tile([name, label, max, cls]) {
   const tip = tiers ? `${tiers.join(" → ")}${v ? `\nYou have: ${tiers[Math.min(v, tiers.length) - 1]}` : ""}` : `${label.replace("-", "")}${max > 1 ? ` (${v}/${max})` : ""}`;
   const pic = picOf(name, v), told = hintTip(name);
   return h("div", {
-    class: `it ${cls || ""} ${v ? "on" : ""} ${fromSave ? "auto" : ""} ${pic ? "pic" : ""} ${told ? "hinted" : ""}`, "data-name": name, title: `${tip}${fromSave ? "\nRead from your save" : ""}${told}\nClick to add, right-click to remove`,
+    class: `it ${cls || ""} ${v ? "on" : ""} ${fromSave ? "auto" : ""} ${pic ? "pic" : ""} ${told ? "hinted" : ""}`, "data-name": name, draggable: "true", "data-drag": name, title: `${tip}${fromSave ? "\nRead from your save" : ""}${told}\nClick to add, right-click to remove`,
     onclick: () => bump(name, max, max === 1 && v ? -1 : 1),
     oncontextmenu: (e) => { e.preventDefault(); bump(name, max, -1); },
   }, pic ? h("img", { src: pic, alt: text }) : text,
@@ -2945,7 +2956,7 @@ function openStones() {
 }
 const WIDE = window.matchMedia("(min-width:1500px)");
 WIDE.addEventListener("change", () => render());
-const ITEMS_HELP = "Click an item to add it, right-click to take one away. Logic, settings and data come from OOTRR {{OOTRR}} (GPL-3.0-or-later), and so this tracker is GPL-3.0-or-later too.";
+const ITEMS_HELP = "Click an item to add it, right-click to take one away. Saw an item at a check you can't take yet? Drag its tile (or a counter, key or silver rupee row) onto the check or its map pin to remember it. Logic, settings and data come from OOTRR {{OOTRR}} (GPL-3.0-or-later), and so this tracker is GPL-3.0-or-later too.";
 function renderItems() {
   const el = $("#items"), el2 = $("#items2"); const top = el.scrollTop, top2 = el2.scrollTop;
   const wide = WIDE.matches;
@@ -2968,14 +2979,14 @@ function renderItems() {
   const g = "grid";
   const more = [
     h("h2", {}, "Counters"),
-    h("table", { class: "dtab" }, COUNTERS.map(([n, l, m]) => h("tr", {}, h("td", {}, picOf(n, 1) ? h("img", { class: "ico", src: picOf(n, 1), alt: "" }) : null, l), h("td", { style: "text-align:right" }, counter(n, n === "Piece of Heart" ? 36 : maxOf(m)))))),
+    h("table", { class: "dtab" }, COUNTERS.map(([n, l, m]) => h("tr", { draggable: "true", "data-drag": n }, h("td", {}, picOf(n, 1) ? h("img", { class: "ico", src: picOf(n, 1), alt: "" }) : null, l), h("td", { style: "text-align:right" }, counter(n, n === "Piece of Heart" ? 36 : maxOf(m)))))),
     h("h2", {}, "Dungeon keys"),
     h("table", { class: "dtab" }, DUNGEONS.map(([d, sk, m, bk]) => h("tr", { title: hintTip(sk).trim() || undefined, class: hintTip(sk) ? "hinted" : "" },
-      h("td", {}, d), h("td", {}, pic("Item_Dungeon_SmallKey") ? h("img", { class: "ico", src: pic("Item_Dungeon_SmallKey"), alt: "small keys", title: "Small keys" }) : null, counter(sk, m)),
-      h("td", { style: "text-align:right" }, bk ? h("span", { class: `bk ${have(bk) ? "on" : ""} ${pic("Item_Dungeon_BossKey") ? "pic" : ""}`, title: "Boss key", onclick: () => bump(bk, 1, S.items[bk] ? -1 : 1) }, pic("Item_Dungeon_BossKey") ? h("img", { src: pic("Item_Dungeon_BossKey"), alt: "Boss key" }) : "Boss key") : "")))),
+      h("td", {}, d), h("td", { draggable: "true", "data-drag": sk }, pic("Item_Dungeon_SmallKey") ? h("img", { class: "ico", src: pic("Item_Dungeon_SmallKey"), alt: "small keys", title: "Small keys" }) : null, counter(sk, m)),
+      h("td", { style: "text-align:right" }, bk ? h("span", { class: `bk ${have(bk) ? "on" : ""} ${pic("Item_Dungeon_BossKey") ? "pic" : ""}`, draggable: "true", "data-drag": bk, title: "Boss key", onclick: () => bump(bk, 1, S.items[bk] ? -1 : 1) }, pic("Item_Dungeon_BossKey") ? h("img", { src: pic("Item_Dungeon_BossKey"), alt: "Boss key" }) : "Boss key") : "")))),
     // the rooms whose Silver Rupees OOTRR can shuffle; when it doesn't, they're where they always are and count as you find them
     h("h2", { title: silverShuffled() ? "Silver rupees are shuffled: find five for a room to open it." : "Silver rupees aren't shuffled in these settings: each room's five are where they always are, and the logic counts them as you find them." }, "Silver rupees"),
-    h("table", { class: "dtab" }, SILVER.map(([d, room, it]) => h("tr", { title: `${d}: ${room}${hintTip(it)}`, class: hintTip(it) ? "hinted" : "" },
+    h("table", { class: "dtab" }, SILVER.map(([d, room, it]) => h("tr", { draggable: "true", "data-drag": it, title: `${d}: ${room}${hintTip(it)}`, class: hintTip(it) ? "hinted" : "" },
       h("td", {}, d, SILVER.filter((x) => x[0] === d).length > 1 ? h("span", { style: "color:var(--faint);font-size:11px;margin-left:5px" }, room) : null), h("td", { style: "text-align:right" }, counter(it, 5))))),
     // seven to a row, so the child trade fits on one line and the column needs no scroll bar on a 1080p screen (2026-12-04)
     h("h2", {}, "Child trade"), h("div", { class: g + " trade" }, CHILD_TRADE.map(tile)),
@@ -3190,6 +3201,39 @@ function shopLine(n) {
     price != null ? h("span", { class: "price", title: "Price in this seed" }, `${price} rupees`) : null);
 }
 const KIND = { chest: "chest", npc: "npc", song: "song", boss: "boss", gs: "skull", pot: "pot", crate: "crate", rock: "rock", grass: "grass", hive: "hive", cow: "cow", shop: "shop", silver: "silver", scrub: "scrub", free: "item", other: "other" };
+// ---------- items seen at checks ----------
+// An item you can see at a check but can't take yet (a freestanding heart piece on a ledge, a key behind bars...):
+// drag its tile (items, arrows, equipment, songs, stones and medallions, trade items, a counter, a dungeon key or
+// boss key, a silver rupee row) onto the check's row or its map pin, and the check shows it until you take it (the
+// user, 2026-12-08). A click on the mark takes it away.
+let DRAG = null, dragOpen = null;
+document.addEventListener("dragstart", (e) => {
+  const el = e.target && e.target.closest ? e.target.closest("[data-drag]") : null;
+  if (!el) return;
+  DRAG = el.getAttribute("data-drag");
+  try { e.dataTransfer.setData("text/plain", DRAG); e.dataTransfer.effectAllowed = "copy"; const im = el.querySelector("img"); if (im) e.dataTransfer.setDragImage(im, 16, 16); } catch (er) {}
+});
+document.addEventListener("dragend", () => { DRAG = null; clearTimeout(dragOpen); document.querySelectorAll(".droptgt").forEach((x) => x.classList.remove("droptgt")); });
+const seenAt = (n) => (S.seenAt && S.seenAt[n] && !isDone(n) ? S.seenAt[n] : null);
+function markSeen(n, item) { S.seenAt = { ...(S.seenAt || {}), [n]: item }; save(); render(); }
+function clearSeen(n) { if (!S.seenAt) return; delete S.seenAt[n]; save(); render(); }
+// the handlers that take a dragged item onto a check (several = a map pin for more than one: it opens instead)
+function dropOn(n, open) {
+  return {
+    ondragover: (e) => { if (!DRAG) return; e.preventDefault(); try { e.dataTransfer.dropEffect = "copy"; } catch (er) {} e.currentTarget.classList.add("droptgt");
+      if (!n && open && !dragOpen) dragOpen = setTimeout(() => { dragOpen = null; open(); }, 350); },
+    ondragleave: (e) => { e.currentTarget.classList.remove("droptgt"); clearTimeout(dragOpen); dragOpen = null; },
+    ondrop: (e) => { if (!DRAG) return; e.preventDefault(); e.stopPropagation(); e.currentTarget.classList.remove("droptgt"); const it = DRAG; DRAG = null;
+      if (n) markSeen(n, it); else if (open) open(); },
+  };
+}
+function seenMark(n) {
+  const it = seenAt(n);
+  if (!it) return null;
+  const p = itemPic(it);
+  return h("span", { class: "seenat", title: `You saw ${it} here (click to take the mark away)`, onclick: (e) => { e.stopPropagation(); clearTimeout(clickTimer); clearSeen(n); } },
+    p ? h("img", { src: p, alt: it }) : it);
+}
 // one check's row (and its description when open); again() redraws the list it sits in
 function ckRow(c, again, open = false) {
   return [h("div", {
@@ -3197,7 +3241,8 @@ function ckRow(c, again, open = false) {
     // one click opens the description; a double click marks the check done and cancels the pending click
     onclick: () => { clearTimeout(clickTimer); clickTimer = setTimeout(() => { openCheck = openCheck === c.n ? null : c.n; again(); }, 230); },
     ondblclick: () => { clearTimeout(clickTimer); toggleDone(c.n); },
-  }, h("span", { class: "dot" }), h("span", { class: "nm" }, shownName(c.n), c.vanilla ? h("span", { class: "vsong", title: KEY_SPOTS.has(c.n) ? "Keys aren't shuffled here in this seed: this spot holds its usual key" : "Songs aren't shuffled in this seed: this spot teaches its usual song" }, ` · ${c.vanilla}`) : null, shopLine(c.n)),
+    ...dropOn(c.n),
+  }, h("span", { class: "dot" }), h("span", { class: "nm" }, shownName(c.n), seenMark(c.n), c.vanilla ? h("span", { class: "vsong", title: KEY_SPOTS.has(c.n) ? "Keys aren't shuffled here in this seed: this spot holds its usual key" : "Songs aren't shuffled in this seed: this spot teaches its usual song" }, ` · ${c.vanilla}`) : null, shopLine(c.n)),
     h("span", { class: `age ${c.child}`, title: "Child" }, "C"), h("span", { class: `age ${c.adult}`, title: "Adult" }, "A"),
     c.fromSave ? h("span", { class: "sv", title: "Found in your save" }, "save") : null,
     !c.fromSave && S.auto.pend && S.auto.pend[c.n] !== undefined && !isDone(c.n) ? (BOSS_HEART_WAIT.has(c.n)
@@ -3469,7 +3514,7 @@ $("#resetBtn").onclick = (e) => {
 // any save on purpose (the user, 2026-12-05: the last run's items came back right after a reset). Used by Reset
 // progress and by loading a different seed (the user, 2026-12-05: a new seed showed the last run's medallions/stones)
 function newRun(why) {
-  S.items = {}; S.done = {}; S.auto = { items: {}, done: {} }; S.ignore = {}; S.heard = {}; S.shopSeen = {}; S.lastFound = null; seenDone = null; lastSig = ""; lastMap = ""; lastFloor = ""; LIVE.saveSig = "";
+  S.items = {}; S.done = {}; S.auto = { items: {}, done: {} }; S.ignore = {}; S.heard = {}; S.shopSeen = {}; S.seenAt = {}; S.lastFound = null; seenDone = null; lastSig = ""; lastMap = ""; lastFloor = ""; LIVE.saveSig = "";
   // the room's items and hints go too; a connected room sends its items again at once (they belong to the game)
   S.apItems = {}; S.apHints = {}; if (typeof AP === "object" && AP && AP.done) AP.done = new Set();
   S.resetAt = Date.now(); diagLog(why);
@@ -4341,10 +4386,12 @@ $("#saveFile").onchange = (e) => {
   if (!f) { W.err = "No save in that folder. Pick the save folder that holds slot_00, slot_01 …"; paintAuto(); return; }
   loadFile(f, slotOf(f));
 };
-document.addEventListener("dragover", (e) => { e.preventDefault(); document.body.classList.add("drag"); });
+// (an item tile dragged onto a check, DRAG, is no file: no drop-a-file outline, and a drop beside a check does nothing)
+document.addEventListener("dragover", (e) => { if (DRAG) return; e.preventDefault(); document.body.classList.add("drag"); });
 document.addEventListener("dragleave", (e) => { if (!e.relatedTarget) document.body.classList.remove("drag"); });
 document.addEventListener("drop", (e) => {
   e.preventDefault(); document.body.classList.remove("drag");
+  if (DRAG) { DRAG = null; return; }
   const files = [...e.dataTransfer.files];
   const seed = files.find((f) => /\.(ootrr|apootrr|json)$/i.test(f.name));
   // the game as a .nup: its pictures and maps
