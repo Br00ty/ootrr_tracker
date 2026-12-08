@@ -708,6 +708,7 @@ const Seed = (() => {
     "Ganons Castle Shadow Trial Front Chest can also be reached with the Bow (OOTRR's coming fix).",
     "GF GS Top Floor needs no Gerudo Membership Card (OOTRR's strict Skulltula rules guess it does).",
     "Bottom of the Well Front Center Bombable Chest needs Zelda's Lullaby, not explosives.",
+    "Kak Impas House Cow is played to from the back room only (Kak Impas House Back, like the Freestanding PoH). OOTRR also allows the front room.",
     "Water Temple Map Chest needs no Zelda's Lullaby.",
     "Child can go into the HF South Gossip Stone Grotto once adult has opened it (with the Hammer or Bombs).",
     "Death Mountain Summit can't be reached on the Death Mountain bean plant (OOTRR: adult with a planted or pre-planted bean).",
@@ -803,6 +804,9 @@ const Seed = (() => {
   // took adult Fire Arrows away without the trick; cloud200510's seed showed the whole temple out of logic)
   const EXIT_SET = {
     "Graveyard Warp Pad Region": { "Shadow Temple Entryway": "True" },
+    // 2026-12-08, the user: in the remake the cow in Impa's House is played to from the back room only (the house's
+    // front room doesn't reach it), so the cow needs Kak Impas House Back like the Freestanding PoH
+    "Kak Impas House": { "Kak Impas House Near Cow": "False" },
   };
   const EXIT_AND = {
     // 2026-11-27, the user: child Link can't get past the enemy blocking the door into the area beyond the metal
