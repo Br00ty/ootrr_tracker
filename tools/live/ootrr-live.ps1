@@ -479,6 +479,118 @@ public static class OotrrLive
             if (s.Trim().Length > 0) roots.Add(Environment.ExpandEnvironmentVariables(s.Trim().Trim('"')));
         return roots;
     }
+    // ---------- the save folder the running game mounted ----------
+    // Longshot logs it: "<game folder>\diagnostics\logs\longshot_log.txt" has "fs: mounted save: -> <folder>"
+    // (the launcher build, Dec 2026: the profile's saves\save-work\<id>, a working copy of saves\save that the
+    // launcher copies back when the game closes, so only save-work is current while it runs). Read from the
+    // running game's own log, so the tracker follows the Longshot it reads, whichever install that is.
+    static string mounted = "";
+    static string mountedFrom = "";   // the log it came from
+    static DateTime nextMountCheck = DateTime.MinValue;
+    static string MountedSave()
+    {
+        if (game.Length == 0 || gameImage.Length == 0) { mounted = ""; return ""; }
+        if (DateTime.UtcNow < nextMountCheck) return mounted;
+        nextMountCheck = DateTime.UtcNow.AddSeconds(5);
+        try
+        {
+            string dir = Path.GetDirectoryName(gameImage);
+            List<string> logs = new List<string>();
+            for (int up = 0; up < 3 && !string.IsNullOrEmpty(dir); up++)
+            {
+                foreach (string sub in new string[] { @"diagnostics\logs", "logs", @"user\logs", "" })
+                {
+                    string d = sub.Length > 0 ? Path.Combine(dir, sub) : dir;
+                    if (Directory.Exists(d)) foreach (string f in Directory.GetFiles(d, "longshot_log*.txt")) logs.Add(f);
+                }
+                dir = Path.GetDirectoryName(dir);
+            }
+            // the log being written now (the newest); the numbered ones are older runs
+            logs.Sort((a, b) => File.GetLastWriteTimeUtc(b).CompareTo(File.GetLastWriteTimeUtc(a)));
+            foreach (string log in logs)
+            {
+                string found = MountLine(log);
+                if (found.Length > 0) { if (found != mounted) Console.WriteLine("The game's save folder (its log): " + found); mounted = found; mountedFrom = log; return mounted; }
+                break;   // only the current log counts: an older run's folder may not be this one's
+            }
+        }
+        catch { }
+        mounted = "";
+        return "";
+    }
+    static string MountLine(string log)
+    {
+        const string KEY = "fs: mounted save: -> ";
+        string last = "";
+        using (FileStream fs = new FileStream(log, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+        using (StreamReader r = new StreamReader(fs))
+        {
+            // the line comes early (the first few hundred); a long run's log can be big, so stop after 8 MB
+            long limit = 8L << 20;
+            string line;
+            while ((line = r.ReadLine()) != null && fs.Position <= limit + 65536)
+            {
+                int i = line.IndexOf(KEY, StringComparison.Ordinal);
+                if (i >= 0) last = line.Substring(i + KEY.Length).Trim().Trim('"');
+                if (fs.Position > limit) break;
+            }
+        }
+        if (last.Length == 0) return "";
+        last = Environment.ExpandEnvironmentVariables(last);
+        return Directory.Exists(last) ? last : "";
+    }
+    // A working copy starts as a byte-for-byte copy of every slot, all written at the game's start: until the game
+    // saves a slot, rank it by its original's time (saves\save\... beside saves\save-work\...), so the slot played
+    // last still wins over the one copied last.
+    static Dictionary<string, long> copyTimes = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+    static long RankTime(FileInfo f)
+    {
+        long t = f.LastWriteTimeUtc.Ticks;
+        string p = f.FullName;
+        int i = p.IndexOf(@"\save-work\", StringComparison.OrdinalIgnoreCase);
+        if (i < 0) return t;
+        string key = p + "|" + t + "|" + f.Length;
+        long known;
+        if (copyTimes.TryGetValue(key, out known)) return known;
+        long rank = t;
+        try
+        {
+            FileInfo o = new FileInfo(p.Substring(0, i) + @"\save\" + p.Substring(i + 11));
+            if (o.Exists && o.Length == f.Length && o.LastWriteTimeUtc.Ticks < t)
+            {
+                byte[] a = ReadShared(f.FullName), b = ReadShared(o.FullName);
+                bool same = a != null && b != null && a.Length == b.Length;
+                for (int k = 0; same && k < a.Length; k++) if (a[k] != b[k]) same = false;
+                if (same) rank = o.LastWriteTimeUtc.Ticks;
+            }
+        }
+        catch { }
+        copyTimes[key] = rank;
+        return rank;
+    }
+    static byte[] ReadShared(string path)
+    {
+        try
+        {
+            using (FileStream fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            {
+                byte[] b = new byte[fs.Length]; int n = 0, k;
+                while (n < b.Length && (k = fs.Read(b, n, b.Length - n)) > 0) n += k;
+                return n == b.Length ? b : null;
+            }
+        }
+        catch { return null; }
+    }
+    static void FindNewestRanked(DirectoryInfo dir, int depth, ref FileInfo best, ref long bestRank)
+    {
+        try
+        {
+            foreach (FileInfo f in dir.GetFiles("progress.sav")) { long r = RankTime(f); if (best == null || r > bestRank) { best = f; bestRank = r; } }
+            if (depth < 6) foreach (DirectoryInfo d in dir.GetDirectories()) FindNewestRanked(d, depth + 1, ref best, ref bestRank);
+        }
+        catch { }
+    }
+
     static FileInfo newest = null;
     static string saidSave = null;   // the save last named in this window ("" for none)
     static DateTime nextSaveScan = DateTime.MinValue;
@@ -497,8 +609,11 @@ public static class OotrrLive
         {
             nextSaveScan = DateTime.UtcNow.AddSeconds(1);
             FileInfo best = null;
+            // the folder the running game mounted first: then no other install's newer save can take over
+            string m = MountedSave();
+            if (m.Length > 0) { long rank = 0; FindNewestRanked(new DirectoryInfo(m), 0, ref best, ref rank); }
             HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (string root in SaveRoots()) if (seen.Add(root) && Directory.Exists(root)) FindNewest(new DirectoryInfo(root), 0, ref best);
+            if (best == null) foreach (string root in SaveRoots()) if (seen.Add(root) && Directory.Exists(root)) FindNewest(new DirectoryInfo(root), 0, ref best);
             string now = best != null ? best.FullName : "";
             if (saidSave != now) Console.WriteLine(best != null ? "Save: " + now : "No progress.sav found yet. For a portable Longshot or saves somewhere else, see the tracker's Longshot window.");
             saidSave = now;
@@ -518,7 +633,8 @@ public static class OotrrLive
             foreach (string r in SaveRoots()) { if (!first) sb.Append(','); first = false; sb.Append(Str(r)); }
             return sb.Append(']').Append(ModSeedJson()).ToString();
         }
-        return ",\"save\":{\"slot\":" + Str(f.Directory.Name) + ",\"path\":" + Str(f.FullName) + ",\"sig\":" + Str(f.LastWriteTimeUtc.Ticks + ":" + f.Length) + "}" + ModSeedJson();
+        bool fromGame = mounted.Length > 0 && f.FullName.StartsWith(mounted, StringComparison.OrdinalIgnoreCase);
+        return ",\"save\":{\"slot\":" + Str(f.Directory.Name) + ",\"path\":" + Str(f.FullName) + ",\"sig\":" + Str(f.LastWriteTimeUtc.Ticks + ":" + f.Length) + ",\"fromGame\":" + (fromGame ? "true" : "false") + "}" + ModSeedJson();
     }
 
     // ---------- the seed file inside the Longshot mod ----------
