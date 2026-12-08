@@ -691,6 +691,20 @@ const Seed = (() => {
         } },
     };
   }
+  // OOTRR's race seeds (race.rs, 0.9.1 and nightly): the shared file holds only what the seed is made from (seed text,
+  // settings string, game, generator) and the finished seed's checksum; where items went is in nobody's file. The
+  // tracker takes its settings, like a seed's settings without the seed (manual settings).
+  function parseRace(text, data) {
+    let j;
+    try { j = JSON.parse(text); } catch (e) { return null; }
+    if (!j || j.format !== "ootrr-race") return null;
+    if (j.version !== 1) throw new Error(`race file version ${j.version} is newer than this tracker understands`);
+    if (typeof j.settings !== "string") throw new Error("the race file has no settings");
+    if (tooNew(j.generator)) throw new Error(tooNewText(j.generator));
+    const gen = String(j.generator || "");
+    const { vals, warn } = decodeSettings(j.settings, data.schema, isLegacy(gen), gen);
+    return { race: true, seed: String(j.seed || ""), hash: String(j.hash || ""), generator: gen, settingsString: j.settings, game: String(j.game || ""), vals, warn };
+  }
   function parseFile(text, data) {
     let j;
     try { j = JSON.parse(text); } catch (e) { throw new Error("this is not a seed file (not JSON)"); }
@@ -1504,6 +1518,6 @@ const Seed = (() => {
     }
     return out.length ? out : null;
   }
-  return { hintMix, startReward, rollDoors, soulItems, doorWires, wireDoors, hintsFromModOnly, RENAMES40, NIGHTLY40, followsStable, stableVersion, tooNew, tooNewText, enabled, poolOf, hintsFromGame, tradeShuffle, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, applyEntrances, applySpawns, withFixes, shopFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9, RENAMES33 };
+  return { hintMix, startReward, rollDoors, soulItems, doorWires, wireDoors, hintsFromModOnly, RENAMES40, NIGHTLY40, followsStable, stableVersion, tooNew, tooNewText, enabled, poolOf, hintsFromGame, tradeShuffle, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, parseRace, applyEntrances, applySpawns, withFixes, shopFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9, RENAMES33 };
 })();
 if (typeof module !== "undefined") module.exports = Seed;

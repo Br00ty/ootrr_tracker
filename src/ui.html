@@ -3615,7 +3615,7 @@ async function unzipJson(b) {
 }
 async function parseSeedBytes(buf) {
   const b = new Uint8Array(buf);
-  if (!(b[0] === 0x50 && b[1] === 0x4b)) return Seed.parseFile(new TextDecoder().decode(b), DATA);
+  if (!(b[0] === 0x50 && b[1] === 0x4b)) { const t = new TextDecoder().decode(b); return Seed.parseRace(t, DATA) || Seed.parseFile(t, DATA); }
   const files = await unzipJson(b);
   const name = "patch.json" in files ? "patch.json" : Object.keys(files).find((n) => n !== "archipelago.json");
   if (!name) throw new Error("the archive holds no patch");
@@ -3648,7 +3648,22 @@ function addModParts(sd) {
   if (ent !== cur.entrances || shops !== cur.shops) { S.seed = { ...cur, entrances: ent, shops }; save(); render(); }
   return true;
 }
+// A race seed (OOTRR race.rs): no file says where items are, for anyone. The tracker takes its settings as the manual
+// settings (no seed loaded, so every check counts by the settings) and keeps which race it is (S.race) to show it
+// and to know the mod's race file when the helper finds it again.
+const raceId = (r) => `race|${r.seed}|${r.settingsString}|${r.hash}`;
+function useRace(r) {
+  const prev = S.runSeed || (S.seed && seedId(S.seed)) || "", fresh = prev !== raceId(r);
+  S.seed = null;
+  S.settings = Object.fromEntries(DATA.schema.filter((x) => x.id in r.vals).map((x) => [x.id, r.vals[x.id]]));
+  S.race = { seed: r.seed, hash: r.hash, generator: r.generator, settingsString: r.settingsString, warn: r.warn || [] };
+  S.runSeed = raceId(r);
+  if (fresh) { newRun("new race seed: " + raceId(r)); S.reveal = {}; if (!prev) S.resetAt = 0; }
+  save(); W.err = ""; render();
+}
 function useSeed(sd) {
+  if (sd && sd.race) return useRace(sd);
+  S.race = null;
   if (addModParts(sd)) return;
   sd = withMixHints(withRolledDoors(sd));
   // a different seed from the run being tracked is a new run (unloading and loading the same seed again isn't)
@@ -3684,6 +3699,9 @@ function paintSeed() {
   if (S.seed) {
     box.replaceChildren(h("span", { class: "seed", title: `${S.seed.settingsString}\nClick to see the seed's settings`, onclick: openSettings }, S.seed.ap ? `Archipelago: ${S.seed.ap.slot}` : `Seed ${S.seed.seed}`),
       h("button", { class: "btn", onclick: () => $("#seedFile").click(), title: "Load a different .ootrr seed file (or an Archipelago .apootrr)" }, "Load seed"));
+  } else if (S.race) {
+    box.replaceChildren(h("span", { class: "seed", title: `A race seed: the tracker follows its settings\n${S.race.settingsString}\nClick to see the settings`, onclick: openSettings }, `Race seed ${S.race.seed}`),
+      h("button", { class: "btn", onclick: () => $("#seedFile").click(), title: "Load a different .ootrr seed file (or an Archipelago .apootrr)" }, "Load seed"));
   } else {
     box.replaceChildren(h("button", { class: "btn", onclick: () => $("#seedFile").click(), title: "Load the .ootrr file OOTRR generated, or your Archipelago .apootrr: the tracker takes its settings and shuffled locations" }, "Load seed"));
   }
@@ -3691,6 +3709,10 @@ function paintSeed() {
   box.append(apChip());
   // what a seed asks for that the tracker cannot model yet
   const notes = [];
+  if (!S.seed && S.race) {
+    notes.push("A race seed: its file holds only the settings, not where items are (that's how OOTRR keeps a race blind for everyone). The tracker follows its settings, so every check shows by its logic as usual, and auto-tracking ticks what you find.");
+    if (S.race.warn.length) notes.push("Settings notes: " + S.race.warn.join("; "));
+  }
   if (S.seed) {
     const v = S.seed.vals;
     if (doorsMissing(S.seed)) notes.push(h("span", {}, "Dungeon entrances are shuffled in this Archipelago game, but OOTRR's .apootrr doesn't say which door leads where (OOTRR works that out when it builds your mod, and doesn't write it down), so the map and logic use vanilla entrances for now. If you have this game's Seed.ootrr, ",
@@ -4655,15 +4677,19 @@ async function checkModSeed(ms) {
     if (!r.ok) throw new Error("The helper couldn't open the file (it may be in use, or was just moved).");
     sd = await parseSeedBytes(await r.arrayBuffer());
   } catch (e) { modSeedProblem(ms, e.message); return; }
-  if (addModParts(sd)) { modHints(ms); return; }
-  if (S.seed && seedId(S.seed) === seedId(sd)) { modHints(ms); return; }
+  if (sd.race) {
+    if (!S.seed && S.race && S.runSeed === raceId(sd)) return;
+    if (!S.seed && !S.race) { useRace(sd); return; }
+  }
+  if (!sd.race && addModParts(sd)) { modHints(ms); return; }
+  if (!sd.race && S.seed && seedId(S.seed) === seedId(sd)) { modHints(ms); return; }
   if (!S.seed) { useSeed(sd); modHints(ms); return; }
   const show = () => { $("#dlgBody").replaceChildren(h("h3", {}, "New seed in your Longshot mod"),
     h("p", {}, `Your Longshot mod "${ms.mod}" has a different seed from the one loaded here.`),
     h("p", {}, "Load it? A different seed starts a new run in the tracker, so this run's ticks and items are cleared."),
     h("div", { class: "foot" }, h("span"),
       h("button", { class: "btn", onclick: () => { S.modSeedNo = ms.sig; save(); $("#dlg").close(); } }, "Keep the current seed"),
-      h("button", { class: "btn", style: "border-color:var(--gold)", onclick: () => { $("#dlg").close(); useSeed(sd); modHints(ms); } }, "Load the mod's seed")));
+      h("button", { class: "btn", style: "border-color:var(--gold)", onclick: () => { $("#dlg").close(); useSeed(sd); if (!sd.race) modHints(ms); } }, "Load the mod's seed")));
     $("#dlg").showModal(); };
   if ($("#dlg").open) $("#dlg").addEventListener("close", () => setTimeout(show, 50), { once: true }); else show();
 }
