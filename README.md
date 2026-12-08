@@ -4,13 +4,13 @@ A location and item tracker for **OOTRR**, the [Ocarina of Time remake randomize
 
 **▶ Open the tracker: [br00ty.github.io/ootrr_tracker](https://br00ty.github.io/ootrr_tracker/)**
 
-**Nightly:** [br00ty.github.io/ootrr_tracker/nightly](https://br00ty.github.io/ootrr_tracker/nightly/) follows OOTRR's [nightly builds](https://github.com/ootrando/ootrr/releases/tag/nightly-build) (built from the `nightly` branch). Use it with seeds made by an OOTRR nightly newer than 0.9.0; the main tracker follows OOTRR 0.9.0 and takes seeds from 0.9.0 and earlier. The Nightly tracker keeps its own progress, separate from the main tracker (the main tracker offers once to bring a Nightly run over).
+**Nightly:** [br00ty.github.io/ootrr_tracker/nightly](https://br00ty.github.io/ootrr_tracker/nightly/) follows OOTRR's [nightly builds](https://github.com/ootrando/ootrr/releases/tag/nightly-build) (built from the `nightly` branch). Use it with seeds made by an OOTRR nightly newer than 0.9.1; the main tracker follows OOTRR 0.9.1 and takes seeds from 0.9.1 and earlier. The Nightly tracker keeps its own progress, separate from the main tracker (the main tracker offers once to bring a Nightly run over).
 
 **Desktop app (Windows):** download `OOTRR-Tracker.zip` from the [latest release](https://github.com/Br00ty/ootrr_tracker/releases/latest), unzip it anywhere you can write to (not Program Files) and run `OOTRR Tracker.exe`. It's the same tracker in its own window, with the Longshot live helper built in (no PowerShell window), both the stable and nightly trackers (the Switch to Nightly / Stable button), and updates itself: it offers each new release when it starts. It isn't code-signed yet, so Windows may warn about an unknown publisher ("More info", then "Run anyway"). The source is in `app/`.
 
 > **Disclaimer:** this tracker was built with the help of AI (Claude, by Anthropic). Every feature has been tested by people, in real playthroughs of the game with OOTRR seeds, and pin spots and auto-tracking were checked in game. If you find something wrong, please use **Report a bug** on the tracker or [open an issue](https://github.com/Br00ty/ootrr_tracker/issues/new?template=bug_report.yml).
 
-- **Logic from OOTRR itself.** The checks you can get right now are worked out with OOTRR 0.9.0's own logic, exported from ootrr-core and run in the page. Green = in logic, yellow = only with tricks, red = not yet, grey = done. C/A shows which age can get it.
+- **Logic from OOTRR itself.** The checks you can get right now are worked out with OOTRR 0.9.1's own logic, exported from ootrr-core and run in the page. Green = in logic, yellow = only with tricks, red = not yet, grey = done. C/A shows which age can get it.
 - **Or set the settings by hand.** Without a seed file, Settings works like OOTRR's own settings page: the same groups, presets, labels and help text, settings that only count when another one is on, and a box for an OOTRR settings string. The tracker then lists exactly the locations OOTRR would shuffle with those settings.
 - **Load your seed.** Load the `.ootrr` file OOTRR generated (or drop it on the page). The tracker reads every setting from it, lists exactly the locations your seed shuffles, and counts your starting items.
 - **Dungeon entrance shuffle.** With Entrances set to Dungeons, the logic follows which dungeon is behind each door, exactly like OOTRR's. Each dungeon in the list shows **door: ?** until you click it (or until your save has Link inside it), so the layout isn't spoiled.
@@ -63,7 +63,7 @@ A few checks are listed under a different name (and sometimes area) than OOTRR g
 
 ## Not handled yet
 
-- Shuffled entrances: only **dungeon entrance shuffle** is followed (the only kind OOTRR 0.9.0 can generate besides vanilla). Overworld and other entrance pools will come when OOTRR builds them.
+- Shuffled entrances: only **dungeon entrance shuffle** is followed (the only kind OOTRR 0.9.1 can generate besides vanilla). Overworld and other entrance pools will come when OOTRR builds them.
 - Shuffled shop shelves: shop items and prices aren't tracked.
 
 The page shows a banner when a loaded seed uses entrance or shop shuffle.
@@ -78,7 +78,7 @@ The page shows a banner when a loaded seed uses entrance or shop shuffle.
 | `src/seed.js` | `.ootrr` seed files and settings strings |
 | `src/autotrack.js` | `progress.sav` reading and save-based detection |
 | `src/texdec.js` | Game texture reading for the map tracker: zstd, BNTX, block-linear swizzle and ASTC (ported from ootrr-core's `tex` module) |
-| `data/data.json` | Logic, settings schema, locations and tracker targets from OOTRR 0.9.0 |
+| `data/data.json` | Logic, settings schema, locations and tracker targets from OOTRR 0.9.1 |
 | `tools/deal_room.py` | Measures how many special deals fit with each setting (`tools/out/deal_room.json`), for the manual settings' shop shelves |
 | `tools/pool_matrix.py` | Runs OOTRR's generator once per setting value and records which locations each one adds or removes (`tools/out/pools.json`), for the manual settings |
 | `tools/` | Scripts that rebuild `data/data.json` for a new OOTRR version, and the cross-check |

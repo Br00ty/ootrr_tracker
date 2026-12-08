@@ -1,7 +1,7 @@
 {
   "format": "ootrr-seed",
   "version": 1,
-  "generator": "ootrr-core 0.9.0",
+  "generator": "ootrr-core 0.9.1",
   "seed": "7",
   "settings": "OOTRR1-AMAQAJQBAETQCAJTAEAU4AICNEAQBBYBAEANEAIBAHRAIAIBJX7Q",
   "game": "oot-remake:4d51612e6228acca",

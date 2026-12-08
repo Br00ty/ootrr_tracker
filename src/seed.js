@@ -502,9 +502,47 @@ const Seed = (() => {
     return out;
   }
   // the names the seed's generator used, for the hints: a 0.8.2-data seed's stones were written from its own names
+  // OOTRR 0.9.1 (from 1.0.0-nightly.40): Kokiri Forest's freestanding rupees renamed (some names now mean another
+  // rupee) and the two Kakariko house/gate guard Skulltulas' names swapped to their real spots. Matched by save key:
+  // old name → new name, for seeds older than 0.9.1 (a swap and reused names, so not by presence)
+  const V091 = "ootrr-core 0.9.1";
+  const RENAMES091 = {
+    "Kak GS House Under Construction": "Kak GS Near Gate Guard",
+    "Kak GS Near Gate Guard": "Kak GS House Under Construction",
+    "KF Adult Ledge Near Deku Tree Path Green Rupee 1": "KF Bean Platform Green Rupee 6",
+    "KF Adult Ledge Near Deku Tree Path Green Rupee 2": "KF Bean Platform Green Rupee 1",
+    "KF Adult Ledge Near Deku Tree Path Green Rupee 3": "KF Bean Platform Green Rupee 4",
+    "KF Adult Ledge Near Deku Tree Path Green Rupee 4": "KF Bean Platform Green Rupee 3",
+    "KF Adult Ledge Near Deku Tree Path Green Rupee 5": "KF Bean Platform Green Rupee 5",
+    "KF Adult Ledge Near Deku Tree Path Green Rupee 6": "KF Bean Platform Green Rupee 7",
+    "KF Adult Ledge Near Deku Tree Path Green Rupee 7": "KF Bean Platform Green Rupee 8",
+    "KF Adult Ledge Near Deku Tree Path Green Rupee 8": "KF Bean Platform Green Rupee 2",
+    "KF Adult Ledge Near Deku Tree Path Purple Rupee": "KF Bean Platform Purple Rupee",
+    "KF Boulder Maze Blue Rupee": "KF Boulder Maze Blue Rupee 1",
+    "KF Child Near Fado Blue Rupee": "KF Fado's Lookout Freestanding Blue Rupee",
+    "KF Child Stream Blue Rupee 1": "KF Underwater Deku Tree Access Blue Rupee",
+    "KF Child Stream Blue Rupee 2": "KF Underwater Near Mido's Blue Rupee",
+    "KF Child Stream Blue Rupee 3": "KF Water Platform Near Mido's Freestanding Blue Rupee",
+    "KF Child Stream Green Rupee": "KF Water Platform Near Mido's Freestanding Green Rupee",
+    "KF Child Shop Blue Rupee": "KF Shop Freestanding Blue Rupee",
+    "KF Child Boulder Maze Blue Rupee": "KF Boulder Maze Blue Rupee 2",
+  };
+  // the old "KF Bean Platform Green Rupee 1-6" and "Red Rupee" had no save key and no partner in 0.9.1: their
+  // placements are dropped rather than put on the rupees that took their names
+  const GONE091 = ["KF Bean Platform Green Rupee 1", "KF Bean Platform Green Rupee 2", "KF Bean Platform Green Rupee 3", "KF Bean Platform Green Rupee 4", "KF Bean Platform Green Rupee 5", "KF Bean Platform Green Rupee 6", "KF Bean Platform Red Rupee"];
+  function upgrade091(pl, gen) {
+    if (!pl || !olderThan(gen, V091)) return pl;
+    const out = {};
+    for (const [n, it] of Object.entries(pl)) if (!GONE091.includes(n)) out[RENAMES091[n] || n] = it;
+    return out;
+  }
   function generatorNames(pl, gen) {
-    if (!pl || !olderThan(gen, NIGHTLY33)) return pl;
-    const out = { ...pl };
+    if (!pl || !olderThan(gen, V091)) return pl;
+    const out = {};
+    // before 0.9.1: the names that seed's generator used (RENAMES091 back; GONE091 placements were dropped on load)
+    const back = Object.fromEntries(Object.entries(RENAMES091).map(([o, n]) => [n, o]));
+    for (const [n, it] of Object.entries(pl)) out[back[n] || n] = it;
+    if (!olderThan(gen, NIGHTLY33)) return out;
     // before .33: the Hideout pots' old names (and the hint areas that went with them)
     for (const [o, nw] of Object.entries(RENAMES33)) if (nw in out && !(o in out)) { out[o] = out[nw]; delete out[nw]; }
     if (HIDEOUT33.some(([, nw]) => nw in out)) {
@@ -544,6 +582,20 @@ const Seed = (() => {
         ids: j.location_ids && typeof j.location_ids === "object" ? j.location_ids : null },
     };
   }
+  // OOTRR's race seeds (race.rs, 0.9.1 and nightly): the shared file holds only what the seed is made from (seed text,
+  // settings string, game, generator) and the finished seed's checksum; where items went is in nobody's file. The
+  // tracker takes its settings, like a seed's settings without the seed (manual settings).
+  function parseRace(text, data) {
+    let j;
+    try { j = JSON.parse(text); } catch (e) { return null; }
+    if (!j || j.format !== "ootrr-race") return null;
+    if (j.version !== 1) throw new Error(`race file version ${j.version} is newer than this tracker understands`);
+    if (typeof j.settings !== "string") throw new Error("the race file has no settings");
+    if (tooNew(j.generator)) throw new Error(tooNewText(j.generator));
+    const gen = String(j.generator || "");
+    const { vals, warn } = decodeSettings(j.settings, data.schema, isLegacy(gen), gen);
+    return { race: true, seed: String(j.seed || ""), hash: String(j.hash || ""), generator: gen, settingsString: j.settings, game: String(j.game || ""), vals, warn };
+  }
   function parseFile(text, data) {
     let j;
     try { j = JSON.parse(text); } catch (e) { throw new Error("this is not a seed file (not JSON)"); }
@@ -553,12 +605,12 @@ const Seed = (() => {
     if (typeof j.settings !== "string" || !j.placements || typeof j.placements !== "object") throw new Error("the seed file has no settings or placements");
     if (tooNew(j.generator)) throw new Error(tooNewText(j.generator));
     const legacy = isLegacy(j.generator);
-    j.placements = upgradePlacements(j.placements, data);
-    if (j.ap && j.ap.ids) j.ap = { ...j.ap, ids: upgradePlacements(j.ap.ids, data) };
+    j.placements = upgrade091(upgradePlacements(j.placements, data), String(j.generator || ""));
+    if (j.ap && j.ap.ids) j.ap = { ...j.ap, ids: upgrade091(upgradePlacements(j.ap.ids, data), String(j.generator || "")) };
     const { vals, warn } = decodeSettings(j.settings, data.schema, legacy, j.generator);
     const sw = withPlacedPatches(logicSwitches(vals, legacy, j.generator), j.placements, data);
     return {
-      seed: String(j.seed || ""), generator: String(j.generator || ""), settingsString: j.settings, game: String(j.game || ""), ap: j.ap || null,
+      seed: String(j.seed || ""), generator: String(j.generator || ""), v091: true, settingsString: j.settings, game: String(j.game || ""), ap: j.ap || null,
       placements: j.placements, shops: j.shops || {}, entrances: j.entrances || {},
       hints: hintsOf(String(j.seed || ""), generatorNames(j.placements, String(j.generator || "")), vals, data, String(j.generator || "")),
       vals, warn: retiredNote(warn, String(j.generator || "")), switches: sw, start: withReward(withSkipped(startItems(vals, data.start_items), vals, j.placements), String(j.seed || ""), vals), skipped: kakarikoSkip(vals) ? KAKARIKO_LOCATIONS.filter((l) => l in j.placements) : [],
@@ -918,6 +970,11 @@ const Seed = (() => {
     if (!sd || !sd.vals || !sd.placements) return sd;
     sd = { ...sd, placements: upgradePlacements(sd.placements, data) };
     if (sd.ap && sd.ap.ids) sd = { ...sd, ap: { ...sd.ap, ids: upgradePlacements(sd.ap.ids, data) } };
+    // a seed stored before 0.9.1's renames were applied (v091 marks a seed already moved, so it happens once)
+    if (!sd.v091) {
+      sd = { ...sd, placements: upgrade091(sd.placements, sd.generator), v091: true };
+      if (sd.ap && sd.ap.ids) sd = { ...sd, ap: { ...sd.ap, ids: upgrade091(sd.ap.ids, sd.generator) } };
+    }
     // read the settings string again with this version's schema (a stored seed keeps the values its
     // tracker version read, which can use choices OOTRR has since renamed)
     const legacy = isLegacy(sd.generator);
@@ -1047,6 +1104,6 @@ const Seed = (() => {
     }
     return out.length ? out : null;
   }
-  return { rollDoors, soulItems, doorWires, wireDoors, followsStable, stableVersion, tooNew, tooNewText, enabled, poolOf, hintsFromGame, tradeShuffle, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, applyEntrances, withFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9, RENAMES33 };
+  return { rollDoors, soulItems, doorWires, wireDoors, followsStable, stableVersion, tooNew, tooNewText, enabled, poolOf, hintsFromGame, tradeShuffle, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, parseRace, RENAMES091, applyEntrances, withFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9, RENAMES33 };
 })();
 if (typeof module !== "undefined") module.exports = Seed;

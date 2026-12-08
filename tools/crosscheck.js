@@ -16,7 +16,12 @@ for (const f of ['default','keysanity','wild','dungeons','dungeons_plain','rewar
     const a=mine.filter(x=>!theirs.includes(x)), b=theirs.filter(x=>!mine.includes(x));
     if (a.length||b.length) { bad++; console.log(f.padEnd(10),'switches: only tracker',a,'only ootrr',b); } else console.log(f.padEnd(10),'switches match',theirs.length);
   }
-  const w=E.buildWorld(data,settings,Seed.patchesOf(sd.switches));
+  // the vanilla shelves' rules (wallet for the price, a bottle for bottled goods): OOTRR 0.9.1's world has them
+  // (slice/logic.rs world_with patches the home shops), as the page adds them (Seed.withFixes)
+  // (and a shuffled shelf's price, Seed.withFixes): only the shops' part of the page's own fixes
+  const fx=Seed.withFixes(data,sd.vals,sd.placements,sd.shops).loc_fixes||{}, shopLocs=new Set([...Object.keys(data.shop_rules||{}),...Object.keys(sd.shops||{})]);
+  const loc_fixes=Object.fromEntries(Object.entries(fx).filter(([l])=>shopLocs.has(l)));
+  const w=E.buildWorld({...data,loc_fixes},settings,Seed.patchesOf(sd.switches));
   Seed.applyEntrances(w,data.entrances,sd.entrances,data.entr_roll);
   const placed=new Set(Object.keys(sd.placements));
   const p=new Array(w.locs.length).fill(null);
