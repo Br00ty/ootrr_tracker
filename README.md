@@ -45,7 +45,7 @@ The tracker follows OOTRR's own logic, except in two places where that logic let
 
 ## Renamed checks
 
-A few checks are listed under a different name (and sometimes area) than OOTRR gives them, because in the remake they sit somewhere else. Only the label and the area list change; the logic, the seed's placements and save detection all keep OOTRR's name. They're in `RENAMES` near the top of the script in `src/ui.html`, and each one's details panel shows its OOTRR name.
+A few checks are listed under a different name (and sometimes area) than OOTRR gives them, because in the remake they sit somewhere else. The seed's placements and save detection keep OOTRR's name. Most only change the label and the area list, but where a check sits in a different region (a grotto, another area), the tracker's logic uses that region and, where noted, the rule found in the game (`MOVE_REGION` and `OWN_RULES` in `src/seed.js`). The names are in `RENAMES` near the top of the script in `src/ui.html`, and each one's details panel shows its OOTRR name.
 
 | Shown as | OOTRR name | Why |
 |---|---|---|
@@ -78,6 +78,24 @@ A few checks are listed under a different name (and sometimes area) than OOTRR g
 | Bottom of the Well Basement Silver Rupee Behind Rocks | Bottom of the Well Basement Silver Rupee Ladders Top | Behind rocks you blow up, not at the top of the ladders; needs explosives (OOTRR has no requirement) |
 | Spirit Temple GS Statue Room | Spirit Temple GS Sun on Floor Room | The Skulltula is in the statue room (child Spirit needs explosives in OOTRR's nightly logic) |
 | HF Present/Past Chest | HF Tektite Grotto Freestanding PoH | A chest in Hyrule Field: visit it as adult, then child can open it; the logic is OOTRR's (the nightly: adult only) |
+| HF Inside Fence Grotto Pot 1 (Hyrule Field) | LLR Rain Shed Pot 1 | In the Deku Scrub grotto inside the fence that opens with explosives, not at the ranch; the tracker uses that grotto's logic (OOTRR: Lon Lon Ranch, child) |
+| HF Inside Fence Grotto Pot 2 (Hyrule Field) | LLR Rain Shed Pot 2 | (same grotto) |
+| HF Inside Fence Grotto Pot 3 (Hyrule Field) | LLR Rain Shed Pot 3 | (same grotto) |
+| HF Inside Fence Grotto Pot 4 (Hyrule Field) | LLR Front Pot 4 | (same grotto) |
+| HF Cow Grotto Other Pot (Hyrule Field) | LLR Talons House Pot 1 | The HF Cow Grotto's second pot, behind the web: needs fire like HF Cow Grotto Pot 2 (OOTRR: Talon's House, no requirement) |
+| HF Storms Grotto Underwater Crate 1 (Hyrule Field) | Lon Lon Ranch Child Remake Crate 1 | Underwater in a Song of Storms grotto in Hyrule Field: adult with the Iron Boots (OOTRR: Lon Lon Ranch, child) |
+| HF Storms Grotto Underwater Crate 2 (Hyrule Field) | Lon Lon Ranch Child Remake Crate 2 | (same grotto) |
+| HF Storms Grotto Underwater Crate 3 (Hyrule Field) | Lon Lon Ranch Child Remake Crate 3 | (same grotto) |
+| LH West Cliff Pot 1 (Lake Hylia) | LLR Front Pot 3 | Outdoors on the Lake Hylia shore by the west cliffs, child only (the adult finds a Poe chest there); OOTRR has them at Lon Lon Ranch |
+| LH West Cliff Pot 2 (Lake Hylia) | LLR Talons House Pot 2 | (same spot) |
+| LH West Cliff Pot 3 (Lake Hylia) | LLR Talons House Pot 3 | (same spot) |
+| LH Lab Pool Child Crate (Lake Hylia) | Lake Hylia Child Remake Crate 1 | At the bottom of the Lakeside Lab pool: adult with the Iron Boots (OOTRR: outdoors at Lake Hylia, child) |
+| LH Lab Pool Adult Crate (Lake Hylia) | LH Lab Adult Remake Crate 1 | The same crate in the adult map: needs the Iron Boots too (OOTRR: adult only) |
+| LH West Cliff Child Grass 1-3 (Lake Hylia) | HF Child Grass 2-4 | Grass by Lake Hylia's west cliffs, beside the West Cliff pots; the tracker uses Lake Hylia's logic (OOTRR's grass rules) |
+| LH West Cliff Adult Grass 1-3 (Lake Hylia) | HF Adult Grass 2-4 | (same tufts, adult) |
+| LH Scarecrow Island Adult Grass 1-4 (Lake Hylia) | HF Adult Grass 5-8 | Grass on Lake Hylia's scarecrow island |
+| LH Warp Pad Island Child Grass (Lake Hylia) | HF Child Grass 9 | Grass by the gossip stone on the island with the Water Temple warp pad |
+| LH Warp Pad Island Adult Grass (Lake Hylia) | HF Adult Grass 9 | (same tuft, adult) |
 | Gerudo Proving Ground … (every check, region and key there) | Gerudo Training Ground … | The remake renamed the dungeon; OOTRR keeps OoTR's name, so seeds and logic still use it |
 
 ## Not handled yet

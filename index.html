@@ -2354,9 +2354,31 @@ const Seed = (() => {
     "LH Adult Lakebed Water Temple Gate Blue Rupee and its four Green Rupees need the Iron Boots or the Silver Scale.",
     "LLR GS Tower can be taken by both ages: the Boomerang as child, the Hookshot as adult (OOTRR: Boomerang only).",
     "Bottom of the Well Basement Silver Rupee Behind Rocks (OOTRR: ... Ladders Top) is behind rocks you blow up, so it needs explosives. OOTRR has it with no requirement.",
+    "HF Inside Fence Grotto Pots 1-4 (OOTRR: LLR Rain Shed Pots 1-3 and LLR Front Pot 4) are in the Deku Scrub grotto that only opens with explosives, so they need what that grotto needs. OOTRR has them in Lon Lon Ranch.",
+    "HF Storms Grotto Underwater Crates 1-3 (OOTRR: Lon Lon Ranch Child Remake Crates 1-3) are underwater in a Song of Storms grotto in Hyrule Field: adult Link with the Iron Boots, after Song of Storms opens the grotto. OOTRR has them in Lon Lon Ranch for child.",
+    "HF Cow Grotto Other Pot (OOTRR: LLR Talons House Pot 1) is the HF Cow Grotto's second pot: it needs what HF Cow Grotto Pot 2 needs (the grotto opened, and fire for the web). OOTRR has it in Talon's House with no requirement.",
+    "LH West Cliff Pots 1-3 (OOTRR: LLR Front Pot 3 and LLR Talons House Pots 2-3) are outdoors on the Lake Hylia shore by the west cliffs, for child Link (the adult finds a Poe chest there instead). OOTRR has them in Lon Lon Ranch and Talon's House.",
+    "Twelve grass tufts OOTRR files under Hyrule Field grow at Lake Hylia, so they follow Lake Hylia's logic: LH West Cliff Child and Adult Grass 1-3 (OOTRR: HF Child and Adult Grass 2-4), LH Scarecrow Island Adult Grass 1-4 (OOTRR: HF Adult Grass 5-8) and LH Warp Pad Island Child and Adult Grass (OOTRR: HF Child and Adult Grass 9).",
+    "LH Lab Pool Child and Adult Crate (OOTRR: Lake Hylia Child Remake Crate 1 and LH Lab Adult Remake Crate 1) are one crate at the bottom of the Lakeside Lab pool: adult Link with the Iron Boots breaks it. OOTRR has the child copy outside in Lake Hylia for child, and the adult copy without the Iron Boots.",
   ];
   // rules the tracker uses instead of OOTRR's (confirmed in game)
   const OWN_RULES = {
+    // the user, 2026-12-07 (in game, OOTRR 0.9.1 seed): these three crates are underwater in a Song of Storms grotto in
+    // Hyrule Field, so breaking them takes adult Link with the Iron Boots. OOTRR guessed them into Lon Lon Ranch
+    // (pots_remake.json: "every OoTR candidate sits in Lon Lon Ranch") with is_child and can_break_crate
+    "Lon Lon Ranch Child Remake Crate 1": "is_adult and can_open_storm_grotto and can_use(Iron_Boots) and can_break_crate",
+    "Lon Lon Ranch Child Remake Crate 2": "is_adult and can_open_storm_grotto and can_use(Iron_Boots) and can_break_crate",
+    "Lon Lon Ranch Child Remake Crate 3": "is_adult and can_open_storm_grotto and can_use(Iron_Boots) and can_break_crate",
+    // the user, 2026-12-07: in the HF Cow Grotto, behind the web like the grotto's other pot (OOTRR: True, Talon's House)
+    "LLR Talons House Pot 1": "has_fire_source",
+    // the user, 2026-12-07: on the Lake Hylia shore, child only (OOTRR: is_child in Lon Lon Ranch, True in Talon's House)
+    "LLR Front Pot 3": "is_child",
+    "LLR Talons House Pot 2": "is_child",
+    "LLR Talons House Pot 3": "is_child",
+    // the user, 2026-12-07 (in game): both copies of the crate at the bottom of the Lakeside Lab pool need adult Link
+    // with the Iron Boots (OOTRR: is_child in Lake Hylia for the child copy, no Iron Boots for the adult copy)
+    "Lake Hylia Child Remake Crate 1": "is_adult and can_use(Iron_Boots) and can_break_crate",
+    "LH Lab Adult Remake Crate 1": "is_adult and can_use(Iron_Boots) and can_break_crate",
     // (KF West Ledge Chest: 20261123.5 has its own bean route, is_adult and here(can_plant_bean), in the Lost
     // Woods; the tracker follows OOTRR's updated rule)
     // confirmed in game 2026-11-19/22: needs the Longshot (OOTRR: True). 0.9.0-nightly.20261125.9 renamed it (was DMC
@@ -2455,6 +2477,29 @@ const Seed = (() => {
   const MOVE_REGION = {
     // (ZR GS Tree: 20261123.5 moved it to Zora River itself, past the boulders, as the user found 2026-11-21)
     // (HF Tektite Grotto Freestanding PoH: the 0.8.3 nightly has it in Hyrule Field itself)
+    // the user, 2026-12-07 (watched live, OOTRR 0.9.1 seed): these four pots are the remake's pots inside the Deku
+    // Scrub grotto that only opens with explosives, not in the ranch. OOTRR guessed the names (pots_catalog.json,
+    // grade guess) and keeps them in Lon Lon Ranch with is_child; the grotto's entrance needs can_open_bomb_grotto
+    "LLR Rain Shed Pot 1": "HF Inside Fence Grotto",
+    "LLR Rain Shed Pot 2": "HF Inside Fence Grotto",
+    "LLR Rain Shed Pot 3": "HF Inside Fence Grotto",
+    "LLR Front Pot 4": "HF Inside Fence Grotto",
+    // the user, 2026-12-07: three crates underwater in a Song of Storms grotto in the field (OWN_RULES has their rule)
+    "Lon Lon Ranch Child Remake Crate 1": "Hyrule Field",
+    "Lon Lon Ranch Child Remake Crate 2": "Hyrule Field",
+    "Lon Lon Ranch Child Remake Crate 3": "Hyrule Field",
+    // the user, 2026-12-07: the second pot in the HF Cow Grotto (its object sits with HF Cow Grotto Pot 2's, a child and
+    // an adult copy each; OOTRR's own candidates for this name included HF Cow Grotto Pot 2). OWN_RULES has its rule
+    "LLR Talons House Pot 1": "HF Cow Grotto",
+    // the user, 2026-12-07: three pots on the Lake Hylia shore by the west cliffs (OWN_RULES has their rule)
+    "LLR Front Pot 3": "Lake Hylia",
+    "LLR Talons House Pot 2": "Lake Hylia",
+    "LLR Talons House Pot 3": "Lake Hylia",
+    // the user, 2026-12-07: the crate at the bottom of the lab pool is inside the lab (OWN_RULES has its rule)
+    "Lake Hylia Child Remake Crate 1": "LH Lab",
+    // 2026-12-07, from the game's map: "HF" grass that grows at Lake Hylia (OOTRR's own rules for grass still apply)
+    ...Object.fromEntries([2, 3, 4, 9].map((i) => [`HF Child Grass ${i}`, "Lake Hylia"])),
+    ...Object.fromEntries([2, 3, 4, 5, 6, 7, 8, 9].map((i) => [`HF Adult Grass ${i}`, "Lake Hylia"])),
   };
   // checks that need something more for one age (added to OOTRR's rule)
   const AGE_EXTRA = {
@@ -2716,7 +2761,7 @@ const Seed = (() => {
     }
     return out.length ? out : null;
   }
-  return { hintMix, startReward, rollDoors, soulItems, doorWires, wireDoors, hintsFromModOnly, RENAMES40, NIGHTLY40, followsStable, stableVersion, tooNew, tooNewText, enabled, poolOf, hintsFromGame, tradeShuffle, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, applyEntrances, withFixes, shopFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9, RENAMES33 };
+  return { MOVE_REGION, hintMix, startReward, rollDoors, soulItems, doorWires, wireDoors, hintsFromModOnly, RENAMES40, NIGHTLY40, followsStable, stableVersion, tooNew, tooNewText, enabled, poolOf, hintsFromGame, tradeShuffle, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, applyEntrances, withFixes, shopFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9, RENAMES33 };
 })();
 if (typeof module !== "undefined") module.exports = Seed;
 </script>
@@ -3512,14 +3557,51 @@ const RENAMES = {
   // Remake Rupee 1 → LH Adult Lakebed Water Temple Gate Blue Rupee, our HF Fairy Pond Rupee 1-9 → HF Child Zora River
   // Waterfall ..., our DMT SoS Grotto Rupee 1-6 → DMT Storms Grotto ..., our HF East Rupee Grotto Rupee 1-3 → HF
   // Grotto Near Zora River Green Rupee 1-3. It also fixed the GV GS Pillar / Behind Tent swap.
+  // the user, 2026-12-07 (watched live): four pots in the Deku Scrub grotto that only opens with explosives, which
+  // OOTRR named after the ranch's Rain Shed and Front pots (its guess). Seed.MOVE_REGION puts them in the grotto's logic
+  "LLR Rain Shed Pot 1": { name: "HF Inside Fence Grotto Pot 1", area: "Hyrule Field" },
+  "LLR Rain Shed Pot 2": { name: "HF Inside Fence Grotto Pot 2", area: "Hyrule Field" },
+  "LLR Rain Shed Pot 3": { name: "HF Inside Fence Grotto Pot 3", area: "Hyrule Field" },
+  "LLR Front Pot 4": { name: "HF Inside Fence Grotto Pot 4", area: "Hyrule Field" },
+  // the user, 2026-12-07: three crates underwater in a Song of Storms grotto in the field (adult, Iron Boots)
+  "Lon Lon Ranch Child Remake Crate 1": { name: "HF Storms Grotto Underwater Crate 1", area: "Hyrule Field" },
+  "Lon Lon Ranch Child Remake Crate 2": { name: "HF Storms Grotto Underwater Crate 2", area: "Hyrule Field" },
+  "Lon Lon Ranch Child Remake Crate 3": { name: "HF Storms Grotto Underwater Crate 3", area: "Hyrule Field" },
+  // the user, 2026-12-07: the HF Cow Grotto's second pot ("Pot 1" is OOTRR's own name for another check, so not that)
+  "LLR Talons House Pot 1": { name: "HF Cow Grotto Other Pot", area: "Hyrule Field" },
+  // the user, 2026-12-07 (found in game, child, nothing needed): three pots outdoors on the Lake Hylia shore by the west
+  // cliffs, the spot where the adult has the Poe chest. OOTRR named them after Lon Lon Ranch pots (its guess)
+  "LLR Front Pot 3": { name: "LH West Cliff Pot 1", area: "Lake Hylia" },
+  "LLR Talons House Pot 2": { name: "LH West Cliff Pot 2", area: "Lake Hylia" },
+  "LLR Talons House Pot 3": { name: "LH West Cliff Pot 3", area: "Lake Hylia" },
+  // 2026-12-07, from the game's map (HyruleField_*_Static): grass OOTRR filed under Hyrule Field that grows at Lake Hylia.
+  // Grass 2-4 by the west cliffs (beside the West Cliff pots), Adult Grass 5-8 on the scarecrow island, Grass 9 next to
+  // the gossip stone on the warp pad island above the Water Temple. Seed.MOVE_REGION puts them in Lake Hylia's logic
+  "HF Child Grass 2": { name: "LH West Cliff Child Grass 1", area: "Lake Hylia" },
+  "HF Child Grass 3": { name: "LH West Cliff Child Grass 2", area: "Lake Hylia" },
+  "HF Child Grass 4": { name: "LH West Cliff Child Grass 3", area: "Lake Hylia" },
+  "HF Adult Grass 2": { name: "LH West Cliff Adult Grass 1", area: "Lake Hylia" },
+  "HF Adult Grass 3": { name: "LH West Cliff Adult Grass 2", area: "Lake Hylia" },
+  "HF Adult Grass 4": { name: "LH West Cliff Adult Grass 3", area: "Lake Hylia" },
+  "HF Adult Grass 5": { name: "LH Scarecrow Island Adult Grass 1", area: "Lake Hylia" },
+  "HF Adult Grass 6": { name: "LH Scarecrow Island Adult Grass 2", area: "Lake Hylia" },
+  "HF Adult Grass 7": { name: "LH Scarecrow Island Adult Grass 3", area: "Lake Hylia" },
+  "HF Adult Grass 8": { name: "LH Scarecrow Island Adult Grass 4", area: "Lake Hylia" },
+  "HF Child Grass 9": { name: "LH Warp Pad Island Child Grass", area: "Lake Hylia" },
+  "HF Adult Grass 9": { name: "LH Warp Pad Island Adult Grass", area: "Lake Hylia" },
+  // the user, 2026-12-07 (in game): the crate at the bottom of the Lakeside Lab pool, adult with the Iron Boots
+  "Lake Hylia Child Remake Crate 1": { name: "LH Lab Pool Child Crate", area: "Lake Hylia" },
+  "LH Lab Adult Remake Crate 1": { name: "LH Lab Pool Adult Crate", area: "Lake Hylia" },
 };
-for (const [n, r] of Object.entries(RENAMES)) if (DATA.checks[n] && r.area) DATA.checks[n] = [r.area, ...DATA.checks[n].slice(1)];
+for (const [n, r] of Object.entries(RENAMES)) if (DATA.checks[n] && r.area) { r.from = DATA.checks[n][0]; DATA.checks[n] = [r.area, ...DATA.checks[n].slice(1)]; }
+// checks the tracker's logic moves to another region (Seed.MOVE_REGION) show that region too
+for (const [n, to] of Object.entries(Seed.MOVE_REGION || {})) if (DATA.checks[n]) DATA.checks[n] = [DATA.checks[n][0], DATA.checks[n][1], to, ...DATA.checks[n].slice(3)];
 // The remake calls OoTR's Gerudo Training Ground the Gerudo Proving Ground. OOTRR keeps the old name
 // for its checks, regions and items (seed import and the logic match on it), so the tracker shows the
 // new name and lists OOTRR's under each check.
 const gpg = (s) => String(s).replace(/Gerudo Training Ground/g, "Gerudo Proving Ground");
-const shownName = (n) => (RENAMES[n] ? RENAMES[n].name : gpg(n));
-const renamed = (n) => !!RENAMES[n] || shownName(n) !== n;
+const shownName = (n) => (RENAMES[n] && RENAMES[n].name ? RENAMES[n].name : gpg(n));
+const renamed = (n) => shownName(n) !== n;
 const $ = (s, r = document) => r.querySelector(s);
 const K = (...a) => a.flat(3).filter((x) => x != null && x !== false);
 const h = (tag, attrs = {}, ...kids) => {
@@ -6377,6 +6459,7 @@ function describe(n, logic = true) {
     // Skulltulas whose OoTR name is OOTRR's guess or placeholder for a remake spot: OOTRR's own note on where it is
     skullNote(n),
     renamed(n) ? h("div", { class: "cross" }, `OOTRR name: ${n}`) : null,
+    RENAMES[n] && RENAMES[n].from && RENAMES[n].from !== area ? h("div", { class: "cross" }, (Seed.MOVE_REGION || {})[n] ? `OOTRR lists this under ${RENAMES[n].from}; it is in ${region}, and the tracker's logic follows that region.` : `OOTRR lists this under ${RENAMES[n].from}, but its item sits in ${area}; the logic still follows OOTRR's rule.`) : null,
     h("div", {}, "Region: ", h("b", {}, gpg(region))),
     // the rule the logic really uses: OOTRR's, after the seed's patches (strict Skulltula rules…) and the tracker's own fixes
     h("code", { class: "q" }, ruleShown(n, rule) || "True"),
@@ -6663,11 +6746,11 @@ $("#aboutBtn").onclick = () => {
 // Popout Map Tracker (the user, 2026-11-30, in place of "Hide all but Map"): the map in a window of its own,
 // to put on a second screen while the main window keeps everything else
 let PW = null;
-// The popout's address carries this page's build (7d99e9fe04, from tools/assemble.py), so a browser never shows it
+// The popout's address carries this page's build (5540cbe1a6, from tools/assemble.py), so a browser never shows it
 // from a copy it kept of an older page (2026-12-02: the popout kept its side columns after an update), and the
 // button always (re)loads it: an open popout from an older page is brought up to date too.
 function openPopout() {
-  const u = new URL(location.href); u.search = "?popout&v=7d99e9fe04"; u.hash = "";
+  const u = new URL(location.href); u.search = "?popout&v=5540cbe1a6"; u.hash = "";
   PW = window.open(u.href, "ootrr-popout-map", "popup=yes,width=1000,height=800");
   if (PW) try { PW.focus(); } catch (e) {}
   if (!PW) { $("#dlgBody").replaceChildren(h("h3", {}, "Popout Map Tracker"), h("p", {}, "The browser blocked the new window. Allow pop-ups for this page (the icon at the right end of the address bar), then click Popout Map Tracker again."), h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); }
@@ -7263,7 +7346,7 @@ function b64(u8) { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += 
 function saveDiag() {
   const { seed, ...state } = S;
   const rep = {
-    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261206.49", build: "7d99e9fe04",
+    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261206.49", build: "5540cbe1a6",
     app: window.OOTRR_APP ? { version: window.OOTRR_APP.version || null, linux: !!window.OOTRR_APP.linux } : null,
     browser: navigator.userAgent, url: location.href.split("?")[0],
     seed: seed || null, state,
