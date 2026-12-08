@@ -1,7 +1,7 @@
 {
   "format": "ootrr-seed",
   "version": 1,
-  "generator": "ootrr-core 1.0.0-nightly.20261207.53.g893b70f",
+  "generator": "ootrr-core 1.0.0-nightly.20261208.56",
   "seed": "7",
   "settings": "OOTRR1-AIAQCJQBAETQCAJTAEAU4AICNEAQBBYBAEAOQAIBAH5ACAIA5MUA",
   "game": "oot-remake:4d51612e6228acca",
@@ -253,8 +253,8 @@
     "ZR Open Grotto Chest": "Rupees (5)"
   },
   "spawns": {
-    "adult": "Gerudo Fortress",
+    "adult": "Gerudo Valley",
     "child": "Sacred Forest Meadow"
   },
-  "checksum": "f2383e3eb147e239110f121177daee87e45eafcff33923e62f1168b406d2b11f"
+  "checksum": "c00cc6c8b8753ebc0d05a64d1e51b94de083a141973707fc1f994f6c85dec509"
 }

@@ -1,5 +1,5 @@
 {
- "generator":"ootrr-core 1.0.0-nightly.20261207.53.g893b70f",
+ "generator":"ootrr-core 1.0.0-nightly.20261208.56",
  "regions":[
   {
    "n":"Root",
@@ -12926,7 +12926,7 @@
   "zora_fountain":{
    "closed":"King Zora must be moved with Ruto's Letter.",
    "adult":"King Zora is gone once you are an adult.",
-   "open":"King Zora never blocks the way. Ruto's Letter stays in the item pool.",
+   "open":"King Zora never blocks the way. Ruto's Letter is replaced by an empty Bottle.",
    "_":"Whether King Zora blocks the way to Zora's Fountain."
   },
   "gerudo_fortress":{
@@ -13026,7 +13026,7 @@
    "dungeons":"Collect a set number of Stones and Medallions together.",
    "tokens":"Collect a set number of Gold Skulltula Tokens.",
    "hearts":"Reach a set number of heart containers.",
-   "lacs_triforce":"Zelda gives the key in the Light Arrows Cutscene, which plays once you hold a set number of Triforce Pieces. Needs Triforce Hunt. The Light Arrows are shuffled into the item pool. Experimental.",
+   "lacs_triforce":"Zelda gives the key in the Light Arrows Cutscene, which plays once you hold a set number of Triforce Pieces. Needs Win Condition as Triforce Hunt. The Light Arrows are shuffled into the item pool. Experimental.",
    "_":"Where Ganon's Castle Boss Key is, or what earns it."
   },
   "ganon_bosskey_stones":{"_":"How many Spiritual Stones award the key."},
@@ -13043,7 +13043,7 @@
    "tokens":"Collect a set number of Gold Skulltula Tokens.",
    "hearts":"Reach a set number of heart containers.",
    "random":"A random requirement other than tokens is chosen.",
-   "triforce":"Collect a set number of Triforce Pieces. Needs Triforce Hunt. Experimental.",
+   "triforce":"Collect a set number of Triforce Pieces. Needs Win Condition as Triforce Hunt. Experimental.",
    "_":"What it takes to make the Rainbow Bridge to Ganon's Castle appear."
   },
   "bridge_stones":{"_":"How many Spiritual Stones open the bridge."},
@@ -13200,7 +13200,7 @@
    "cheap":"0 to 95 rupees, no wallet upgrade needed.",
    "adult":"10 to 500 rupees, the logic asks for the Adult's Wallet above 200.",
    "giant":"10 to 995 rupees, the logic asks for the Giant's Wallet above 500.",
-   "wallet":"Each deal gets a wallet by the weights on the Set By Wallet prices page. Untested in game.",
+   "wallet":"Each deal gets a wallet by the weights set under it. Untested in game.",
    "_":"The price range of special deals. The remake's wallets hold 200, 500 and 1000 rupees. Prices lean to the middle of the range, in steps of 5 rupees. Kokiri Shop deals never cost more than 200, so the Kokiri Sword and other early items stay in reach. Shop goods always keep their own price."
   },
   "deku_bridge_safe":{"_":"The Deku Tree's wooden bridge never breaks."},
@@ -13215,7 +13215,7 @@
    "vanilla":"The scrub's original price.",
    "cheap":"0 to 95 rupees, favoring low prices.",
    "fixed":"One price for every shuffled scrub.",
-   "wallet":"Each scrub price gets a wallet by the weights on the Set By Wallet prices page. Only the scrubs with a single sale. Scrubs with a menu keep their price. Untested in game.",
+   "wallet":"Each scrub price gets a wallet by the weights set under it. Only the scrubs with a single sale. Scrubs with a menu keep their price. Untested in game.",
    "_":"What the shuffled scrubs charge."
   },
   "scrub_price_fixed":{"_":"What every shuffled scrub costs when Scrubs Prices is Fixed."},
@@ -13224,7 +13224,7 @@
    "vanilla":"The merchant's usual price.",
    "cheap":"0 to 95 rupees, favoring low prices.",
    "fixed":"One price for every shuffled merchant.",
-   "wallet":"Each merchant price gets a wallet by the weights on the Set By Wallet prices page. Untested in game.",
+   "wallet":"Each merchant price gets a wallet by the weights set under it. Untested in game.",
    "_":"What the shuffled merchants charge."
   },
   "merchant_price_fixed":{"_":"What every shuffled merchant charges when Merchant Prices is Fixed."},
@@ -13235,7 +13235,7 @@
    "vanilla":"The fairy's usual offering: 25, 50, 100, 200, 300 or 500 rupees.",
    "cheap":"0 to 95 rupees, favoring low prices.",
    "fixed":"One price for every Great Fairy.",
-   "wallet":"Each Great Fairy price gets a wallet by the weights on the Set By Wallet prices page. Untested in game.",
+   "wallet":"Each Great Fairy price gets a wallet by the weights set under it. Untested in game.",
    "_":"What the six Great Fairies ask as an offering before they grant their reward."
   },
   "fairy_price_fixed":{"_":"What every Great Fairy asks when Great Fairy Prices is Fixed."},
@@ -13355,7 +13355,7 @@
    "_":"Takes away what keeps one age out of a dungeon entrance. The logic may send you through the entrances this opens.\n\nDeku Tree - The wall and the debris in the adult tree's mouth are gone, so you can walk in as an adult.\n\nBottom of the Well - You can enter as an adult. The well stays full until you play the Song of Storms in the windmill as a child.\n\nFire Temple - The boulders and invisible walls between the Bolero warp pad and the door are gone, so you can walk in as a child.\n\nForest Temple - The child's invisible walls at the gate are gone. The gate still takes the Hookshot to reach, so the logic never sends you there as a child."
   },
   "random_start_location":{
-   "_":"A new save starts at a random place in the overworld instead of Link's house, and the logic counts on it. Navi's trip home goes to that place as a child. As an adult you still wake up in the Temple of Time, and Navi's trip home goes to another random place that can always walk back to the temple.\n\nNeeds Kokiri Forest set to Open and Return with Navi set to Dungeons and overworld.\n\nUntested in game."
+   "_":"A new save starts at a random place in the overworld instead of Link's house or the Temple of Time, and the logic counts on it. Each age gets its own random place, and Navi's trip home goes there. The age you start as wakes up at his place; the other age's place is only his trip home, and it can always walk back to the Temple of Time.\n\nNeeds Kokiri Forest set to Open and Return with Navi set to Dungeons and overworld.\n\nUntested in game."
   },
   "skull_repeat_tokens":{"_":"How many Gold Skulltula Tokens the 100 GS Reward needs. The 200 Rupees after it need the same."},
   "skull_repeat_shops":{
@@ -19712,7 +19712,7 @@
          {"label":"Anywhere","ours":"keysanity","live":true,"needs":"","also":""},
          {"label":"LACS - Dungeon Rewards","ours":"lacs_dungeons","live":true,"needs":"","also":""},
          {"label":"LACS - Medallions","ours":"lacs_medallions","live":true,"needs":"","also":""},
-         {"label":"LACS - Triforce Pieces","ours":"lacs_triforce","live":true,"needs":"","also":""},
+         {"label":"LACS - Triforce Pieces","ours":"lacs_triforce","live":true,"needs":"triforce_hunt","also":""},
          {"label":"Trigger-Stones","ours":"stones","live":false,"needs":"","also":""},
          {"label":"Trigger-Medallions","ours":"medallions","live":false,"needs":"","also":""},
          {"label":"Trigger-Rewards","ours":"dungeons","live":false,"needs":"","also":""},
@@ -19721,6 +19721,7 @@
          {"label":"Trigger-Triforce Pieces","ours":"","live":false,"needs":"","also":""},
          {"label":"Same Region","ours":"regional","live":true,"needs":"","also":""}
         ],
+        "note":"LACS - Triforce Pieces needs Win Condition as Triforce Hunt.",
         "kind":"pick"
        }
       },
@@ -19733,7 +19734,34 @@
      "label":"Triforce Hunt",
      "ids":["triforce_count_per_world","triforce_goal_per_world"],
      "hidden":[],
-     "items":[{"id":"triforce_count_per_world"},{"id":"triforce_goal_per_world"}]
+     "items":[
+      {
+       "id":"triforce_count_per_world",
+       "view":{
+        "label":"Triforce pieces in the pool",
+        "tip":"How many Triforce pieces are placed in the world.",
+        "opts":[],
+        "kind":"number",
+        "min":1,
+        "max":100,
+        "live":true,
+        "needs":""
+       }
+      },
+      {
+       "id":"triforce_goal_per_world",
+       "view":{
+        "label":"Triforce pieces needed",
+        "tip":"How many Triforce pieces you must collect. It cannot exceed the number in the pool.",
+        "opts":[],
+        "kind":"number",
+        "min":1,
+        "max":100,
+        "live":true,
+        "needs":""
+       }
+      }
+     ]
     }
    ]
   },
@@ -19766,8 +19794,9 @@
          {"label":"Dungeon rewards","ours":"dungeons","live":true,"needs":"","also":""},
          {"label":"Dungeons","ours":"","live":false,"needs":"","also":""},
          {"label":"Tokens","ours":"tokens","live":false,"needs":"","also":""},
-         {"label":"Triforce Pieces","ours":"triforce","live":true,"needs":"","also":""}
+         {"label":"Triforce Pieces","ours":"triforce","live":true,"needs":"triforce_hunt","also":""}
         ],
+        "note":"Triforce Pieces needs Win Condition as Triforce Hunt.",
         "kind":"pick"
        }
       },
@@ -19852,7 +19881,7 @@
        "id":"zora_fountain",
        "view":{
         "label":"Zora's Fountain",
-        "tip":"Closed - Show Ruto's Letter to King Zora as a child to move him.\n\nClosed as child - Only the child needs the letter. As an adult he has already moved.\n\nOpen - King Zora has already moved. Ruto's Letter is taken out of the item pool.",
+        "tip":"Closed - Show Ruto's Letter to King Zora as a child to move him.\n\nClosed as child - Only the child needs the letter. As an adult he has already moved.\n\nOpen - King Zora has already moved. Ruto's Letter is replaced by an empty Bottle.",
         "opts":[
          {"label":"Closed","ours":"closed","live":true,"needs":"","also":""},
          {"label":"Closed as child","ours":"adult","live":false,"needs":"","also":""},
@@ -20068,14 +20097,34 @@
      "ids":[
       "shuffle_shops",
       "shopsanity_prices",
+      "shop_wallet_none",
+      "shop_wallet_child",
+      "shop_wallet_adult",
+      "shop_wallet_giant",
+      "shop_wallet_affordable",
       "shuffle_scrubs_a",
       "scrub_prices",
       "scrub_price_fixed",
+      "scrub_wallet_none",
+      "scrub_wallet_child",
+      "scrub_wallet_adult",
+      "scrub_wallet_giant",
+      "scrub_wallet_affordable",
       "shuffle_merchants",
       "merchant_prices",
       "merchant_price_fixed",
+      "merchant_wallet_none",
+      "merchant_wallet_child",
+      "merchant_wallet_adult",
+      "merchant_wallet_giant",
+      "merchant_wallet_affordable",
       "fairy_prices",
-      "fairy_price_fixed"
+      "fairy_price_fixed",
+      "fairy_wallet_none",
+      "fairy_wallet_child",
+      "fairy_wallet_adult",
+      "fairy_wallet_giant",
+      "fairy_wallet_affordable"
      ],
      "hidden":[],
      "items":[
@@ -20104,7 +20153,7 @@
        "id":"shopsanity_prices",
        "view":{
         "label":"Shopsanity Prices",
-        "tip":"What special deals cost.\n\nAffordable - 10 rupees each.\n\nCheap - Up to 95 rupees.\n\nAdult Wallet - Up to 500 rupees.\n\nGiant's Wallet - Up to 995 rupees.\n\nSet By Wallet - Each deal needs a wallet picked by the weights on the Set By Wallet prices page. Untested in game.",
+        "tip":"What special deals cost.\n\nAffordable - 10 rupees each.\n\nCheap - Up to 95 rupees.\n\nAdult Wallet - Up to 500 rupees.\n\nGiant's Wallet - Up to 995 rupees.\n\nSet By Wallet - Each deal needs a wallet picked by the weights set under it. Untested in game.",
         "opts":[
          {"label":"Affordable","ours":"affordable","live":true,"needs":"","also":""},
          {"label":"Cheap","ours":"cheap","live":true,"needs":"","also":""},
@@ -20115,6 +20164,11 @@
         "kind":"pick"
        }
       },
+      {"id":"shop_wallet_none"},
+      {"id":"shop_wallet_child"},
+      {"id":"shop_wallet_adult"},
+      {"id":"shop_wallet_giant"},
+      {"id":"shop_wallet_affordable"},
       {
        "id":"shuffle_scrubs_a",
        "view":{
@@ -20132,7 +20186,7 @@
        "id":"scrub_prices",
        "view":{
         "label":"Scrubs Prices",
-        "tip":"Vanilla - The usual price.\n\nCheap Balanced - 0 to 95 rupees.\n\nFixed - The price set below.\n\nSet By Wallet - Each price needs a wallet picked by the weights on the Set By Wallet prices page. Only scrubs with a single sale. Scrubs with a menu keep their price.\n\nBalanced and Range aren't built yet. Untested in game.",
+        "tip":"Vanilla - The usual price.\n\nCheap Balanced - 0 to 95 rupees.\n\nFixed - The price set below.\n\nSet By Wallet - Each price needs a wallet picked by the weights set under it. Only scrubs with a single sale. Scrubs with a menu keep their price.\n\nBalanced and Range aren't built yet. Untested in game.",
         "opts":[
          {"label":"Vanilla","ours":"vanilla","live":true,"needs":"","also":""},
          {"label":"Cheap Balanced","ours":"cheap","live":true,"needs":"","also":""},
@@ -20157,6 +20211,11 @@
         "needs":""
        }
       },
+      {"id":"scrub_wallet_none"},
+      {"id":"scrub_wallet_child"},
+      {"id":"scrub_wallet_adult"},
+      {"id":"scrub_wallet_giant"},
+      {"id":"scrub_wallet_affordable"},
       {
        "id":"shuffle_merchants",
        "view":{
@@ -20175,7 +20234,7 @@
        "id":"merchant_prices",
        "view":{
         "label":"Merchant Prices",
-        "tip":"Vanilla - The usual price.\n\nCheap Balanced - 0 to 95 rupees.\n\nFixed - The price set below.\n\nSet By Wallet - Each price needs a wallet picked by the weights on the Set By Wallet prices page.\n\nBalanced and Range aren't built yet. Untested in game.",
+        "tip":"Vanilla - The usual price.\n\nCheap Balanced - 0 to 95 rupees.\n\nFixed - The price set below.\n\nSet By Wallet - Each price needs a wallet picked by the weights set under it.\n\nBalanced and Range aren't built yet. Untested in game.",
         "opts":[
          {"label":"Vanilla","ours":"vanilla","live":true,"needs":"","also":""},
          {"label":"Cheap Balanced","ours":"cheap","live":true,"needs":"","also":""},
@@ -20200,11 +20259,16 @@
         "needs":""
        }
       },
+      {"id":"merchant_wallet_none"},
+      {"id":"merchant_wallet_child"},
+      {"id":"merchant_wallet_adult"},
+      {"id":"merchant_wallet_giant"},
+      {"id":"merchant_wallet_affordable"},
       {
        "id":"fairy_prices",
        "view":{
         "label":"Great Fairy Prices",
-        "tip":"What Great Fairies ask for.\n\nVanilla - Their usual offering.\n\nCheap Balanced - 0 to 95 rupees.\n\nFixed - The price set below.\n\nSet By Wallet - Each price needs a wallet picked by the weights on the Set By Wallet prices page.\n\nBalanced and Range aren't built yet. Untested in game.",
+        "tip":"What Great Fairies ask for.\n\nVanilla - Their usual offering.\n\nCheap Balanced - 0 to 95 rupees.\n\nFixed - The price set below.\n\nSet By Wallet - Each price needs a wallet picked by the weights set under it.\n\nBalanced and Range aren't built yet. Untested in game.",
         "opts":[
          {"label":"Vanilla","ours":"vanilla","live":true,"needs":"","also":""},
          {"label":"Cheap Balanced","ours":"cheap","live":true,"needs":"","also":""},
@@ -20228,7 +20292,12 @@
         "live":true,
         "needs":""
        }
-      }
+      },
+      {"id":"fairy_wallet_none"},
+      {"id":"fairy_wallet_child"},
+      {"id":"fairy_wallet_adult"},
+      {"id":"fairy_wallet_giant"},
+      {"id":"fairy_wallet_affordable"}
      ]
     },
     {
@@ -20268,7 +20337,7 @@
     },
     {
      "label":"Item Pool",
-     "ids":["shuffle_ice_traps","ice_trap_count","bombchu_bag","bombchu_drops"],
+     "ids":["shuffle_ice_traps","ice_trap_count","bombchu_bag","bombchu_drops","shuffle_child_wallet"],
      "hidden":[],
      "items":[
       {"id":"shuffle_ice_traps"},
@@ -20286,7 +20355,8 @@
         "kind":"pick"
        }
       },
-      {"id":"bombchu_drops"}
+      {"id":"bombchu_drops"},
+      {"id":"shuffle_child_wallet"}
      ]
     },
     {
@@ -20544,45 +20614,6 @@
    "warning":"These settings have known unexpected behavior that could lead to many seeds being unbeatable and other minor bugs."
   },
   {"id":"cosmetics","label":"Cosmetics","heading":"Gameplay","sections":[{"label":"Looks","ids":["mega_like_likes"],"items":[{"id":"mega_like_likes"}]}]},
-  {
-   "id":"child_wallet",
-   "label":"Child wallet",
-   "heading":"In Dev",
-   "sections":[{"label":"Child wallet","ids":["shuffle_child_wallet"],"items":[{"id":"shuffle_child_wallet"}]}]
-  },
-  {
-   "id":"wallet_prices",
-   "label":"Set By Wallet prices",
-   "heading":"In Dev",
-   "sections":[
-    {
-     "label":"Shops",
-     "ids":["shop_wallet_none","shop_wallet_child","shop_wallet_adult","shop_wallet_giant","shop_wallet_affordable"],
-     "items":[{"id":"shop_wallet_none"},{"id":"shop_wallet_child"},{"id":"shop_wallet_adult"},{"id":"shop_wallet_giant"},{"id":"shop_wallet_affordable"}]
-    },
-    {
-     "label":"Scrubs",
-     "ids":["scrub_wallet_none","scrub_wallet_child","scrub_wallet_adult","scrub_wallet_giant","scrub_wallet_affordable"],
-     "items":[{"id":"scrub_wallet_none"},{"id":"scrub_wallet_child"},{"id":"scrub_wallet_adult"},{"id":"scrub_wallet_giant"},{"id":"scrub_wallet_affordable"}]
-    },
-    {
-     "label":"Merchants",
-     "ids":["merchant_wallet_none","merchant_wallet_child","merchant_wallet_adult","merchant_wallet_giant","merchant_wallet_affordable"],
-     "items":[
-      {"id":"merchant_wallet_none"},
-      {"id":"merchant_wallet_child"},
-      {"id":"merchant_wallet_adult"},
-      {"id":"merchant_wallet_giant"},
-      {"id":"merchant_wallet_affordable"}
-     ]
-    },
-    {
-     "label":"Great Fairies",
-     "ids":["fairy_wallet_none","fairy_wallet_child","fairy_wallet_adult","fairy_wallet_giant","fairy_wallet_affordable"],
-     "items":[{"id":"fairy_wallet_none"},{"id":"fairy_wallet_child"},{"id":"fairy_wallet_adult"},{"id":"fairy_wallet_giant"},{"id":"fairy_wallet_affordable"}]
-    }
-   ]
-  },
   {
    "id":"debug",
    "label":"Debug",
