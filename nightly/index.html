@@ -282,10 +282,10 @@ body.popout .mapareas,body.popout .mapside{display:none!important}
 .pin.g{background:var(--green)}.pin.y{background:var(--yellow)}.pin.r{background:var(--red);color:#fff}.pin.done{background:var(--grey);opacity:.75}
 .pin.sel{outline:2px solid var(--gold);outline-offset:2px;z-index:3}
 /* an item seen at a check (dragged onto it): a small picture on the pin's corner, and beside the check's name */
-.pin .pinseen{position:absolute;right:-15px;top:-15px;width:20px;height:20px;border-radius:5px;background:#000c;border:1px solid var(--gold);display:flex;align-items:center;justify-content:center;pointer-events:none;color:var(--gold);font-size:12px}
-.pin .pinseen img{width:18px;height:18px;object-fit:contain}
+.pin .pinseen{position:absolute;right:-19px;top:-19px;width:26px;height:26px;border-radius:5px;background:#000c;border:1px solid var(--gold);display:flex;align-items:center;justify-content:center;pointer-events:none;color:var(--gold);font-size:12px}
+.pin .pinseen img{width:24px;height:24px;object-fit:contain}
 .ck .seenat{display:inline-flex;align-items:center;margin-left:6px;padding:0 3px;border:1px solid var(--gold);border-radius:5px;background:#0006;color:var(--gold);font-size:11px;cursor:pointer;vertical-align:middle}
-.ck .seenat img{width:18px;height:18px;object-fit:contain}
+.ck .seenat img{width:24px;height:24px;object-fit:contain}
 .droptgt{outline:2px dashed var(--gold);outline-offset:2px}
 [data-drag]{-webkit-user-drag:element}
 .linkmark{position:absolute;width:42px;height:42px;margin:-21px 0 0 -21px;z-index:4;pointer-events:none;transition:left .9s linear,top .9s linear;filter:drop-shadow(0 0 2px #000) drop-shadow(0 0 4px rgba(0,0,0,.6))}
@@ -6897,11 +6897,11 @@ $("#aboutBtn").onclick = () => {
 // Popout Map Tracker (the user, 2026-11-30, in place of "Hide all but Map"): the map in a window of its own,
 // to put on a second screen while the main window keeps everything else
 let PW = null;
-// The popout's address carries this page's build (23ded0bf45, from tools/assemble.py), so a browser never shows it
+// The popout's address carries this page's build (3d00241b85, from tools/assemble.py), so a browser never shows it
 // from a copy it kept of an older page (2026-12-02: the popout kept its side columns after an update), and the
 // button always (re)loads it: an open popout from an older page is brought up to date too.
 function openPopout() {
-  const u = new URL(location.href); u.search = "?popout&v=23ded0bf45"; u.hash = "";
+  const u = new URL(location.href); u.search = "?popout&v=3d00241b85"; u.hash = "";
   PW = window.open(u.href, "ootrr-popout-map", "popup=yes,width=1000,height=800");
   if (PW) try { PW.focus(); } catch (e) {}
   if (!PW) { $("#dlgBody").replaceChildren(h("h3", {}, "Popout Map Tracker"), h("p", {}, "The browser blocked the new window. Allow pop-ups for this page (the icon at the right end of the address bar), then click Popout Map Tracker again."), h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); }
@@ -7523,7 +7523,7 @@ function b64(u8) { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += 
 function saveDiag() {
   const { seed, ...state } = S;
   const rep = {
-    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261208.56", build: "23ded0bf45",
+    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261208.56", build: "3d00241b85",
     app: window.OOTRR_APP ? { version: window.OOTRR_APP.version || null, linux: !!window.OOTRR_APP.linux } : null,
     browser: navigator.userAgent, url: location.href.split("?")[0],
     seed: seed || null, state,
