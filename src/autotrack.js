@@ -77,10 +77,24 @@ const Auto = (() => {
     return got !== undefined && got >>> 0 === want;
   }
   // a rule {k, n} is a pool: ticked once at least n of its keys are set (spots whose keys can't be told apart)
+  // A shuffled pot, crate, rock, tuft or beehive is a gold twin in game (OOTRR pot_slice/twin.rs): the object's
+  // own row stays unset, and the check is the row of the pickup the twin reveals, set when the item is taken.
+  // pick_hash(h) = murmur3_32("ootrr gold twin pickup <h>", 1) << 32 | murmur3_32(same, 2) (ap/export.rs watches both).
+  const PICK = new Map();
+  function pickKey(k) {
+    let v = PICK.get(k);
+    if (v === undefined) {
+      const s = `ootrr gold twin pickup ${k}`;
+      const t = (BigInt(murmur3(s, 1) >>> 0) << 32n) | BigInt(murmur3(s, 2) >>> 0);
+      v = (t === 0n ? 1n : t).toString(); PICK.set(k, v);
+    }
+    return v;
+  }
+  const hasKey = (p, k) => p.keys.has(k) || p.keys.has(pickKey(k));
   function checks(p, detect) {
     const out = new Set();
     for (const [name, rules] of Object.entries(detect)) {
-      if (rules.some((r) => (r.f && r.f.some((f) => holds(p, f))) || (r.k && (r.n ? r.k.filter((k) => p.keys.has(k)).length >= r.n : r.k.some((k) => p.keys.has(k)))))) out.add(name);
+      if (rules.some((r) => (r.f && r.f.some((f) => holds(p, f))) || (r.k && (r.n ? r.k.filter((k) => hasKey(p, k)).length >= r.n : r.k.some((k) => hasKey(p, k)))))) out.add(name);
     }
     return out;
   }
