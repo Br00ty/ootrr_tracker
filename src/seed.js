@@ -208,14 +208,25 @@ const Seed = (() => {
     if (trials !== 6) out.push(["trials", String(trials)]);
     // 0.8 door_gate.rs Opts::logic (read with the door's open flag from open_world.rs Gates::read)
     const open = doorOpen(v), cond = v.door_of_time_condition || "vanilla";
-    const only = !open && cond === "song", own = open || only;
+    let only = !open && cond === "song", song = v.door_of_time_song !== false;
+    const own = open || only;
     const need = own ? (v.door_of_time_escape ?? "moat") : cond;
     if (need === "stones") out.push(["door_of_time_condition", "stones"]);
     if (own && (v.door_of_time_escape ?? "moat") === "moat") out.push(["door_of_time_escape", "moat"]);
+    // 1.0.0-nightly.53 start_age.rs: an adult start (Rauru's reward free, support.rs Plan::logic) needs only the Song
+    // of Time at the door (adjust), unless the door waits for the stones and they are shuffled: then it keeps its
+    // requirement and needs the song too
+    if (v.starting_age === "adult") {
+      out.push(["starting_age", "adult"]); out.push(["skip_reward_from_rauru", "free"]);
+      if (!open && !only) {
+        if (need === "stones" && rewards && dungeonRewards(v) !== "vanilla") song = true;
+        else { only = true; song = true; }
+      }
+    }
     if (only) out.push(["open_door_of_time", "sot"]);
     // Song of Time not required: 0.8.1 opens the door as soon as the requirement is met ("req"); 0.8.0 opened it
     // after Zelda's escape ("stones", the requirement plus the castle garden)
-    else if (!open && v.door_of_time_song === false) out.push(["open_door_of_time", before(gen, [0, 8, 1]) ? "stones" : "req"]);
+    else if (!open && !song) out.push(["open_door_of_time", before(gen, [0, 8, 1]) ? "stones" : "req"]);
     // 0.8.2 prelude_gate.rs: Prelude Trigger = Classic, Sheik teaches the Prelude once you hold the Forest Medallion
     if (v.prelude_trigger === "classic") out.push(["prelude_medallion", "true"]);
     // 0.8.3 nightly slice/skull_day.rs: Skulltulas by day, the logic no longer waits for night (the first nightly,
@@ -238,7 +249,13 @@ const Seed = (() => {
     // open_world.rs Opts::logic: the Sleeping Waterfall starts open
     if (v.sleeping_waterfall === "open") out.push(["sleeping_waterfall", "open"]);
     // support.rs Plan::logic: Bombchu Bowling opened by the Bomb Bag or the Bombchu Bag (bombchu_open.rs)
-    if (v.bombchu_bowling === "bomb_bag" || v.bombchu_bowling === "bombchu_bag") out.push(["bombchu_bowling", v.bombchu_bowling]);
+    // 1.0.0-nightly.53 (bombchu_bag.rs, bombchu_open.rs read): the Bombchu Bag (wire default "one": older strings have
+    // it). Without it the logic hears bombchu_bag=off; with it a Bomb Bag alley opens with the Bombchu Bag instead.
+    // Older seeds' own "bombchu_bag" choice keeps meaning what it did
+    const chuBag = v.bombchu_bag !== undefined && v.bombchu_bag !== "off";
+    if (v.bombchu_bag === "off") out.push(["bombchu_bag", "off"]);
+    if (v.bombchu_bowling === "bombchu_bag" || (v.bombchu_bowling === "bomb_bag" && chuBag)) out.push(["bombchu_bowling", "bombchu_bag"]);
+    else if (v.bombchu_bowling === "bomb_bag") out.push(["bombchu_bowling", "bomb_bag"]);
     // arrow_gimmicks.rs Opts::logic: Blue Fire Arrows (melt red ice, break mud walls) and Sunlight Arrows (sun switches)
     if (v.blue_fire_arrows === true) out.push(["blue_fire_arrows", "true"]);
     if (v.sunlight_arrows === true) out.push(["sunlight_arrows", "true"]);
@@ -262,14 +279,21 @@ const Seed = (() => {
     }
     // 1.0.0-nightly.47 Skulltula repeat reward (skull_repeat.rs Repeat::logic): the token count, and which wallet
     // makes a purchase wait for the 200 Rupees (Adult's = 1, Giant's = 2)
-    if (v.skull_repeat_reward === true) {
-      out.push(["ootrr_skull_repeat_tokens", String(clampN(v.skull_repeat_tokens, 50, 1, 100))]);
-      if (v.skull_repeat_shops === "adult") out.push(["ootrr_skull_repeat_shops", "1"]);
-      else if (v.skull_repeat_shops === "giant") out.push(["ootrr_skull_repeat_shops", "2"]);
+    // 1.0.0-nightly.53: always on (the 100 GS Reward itself), skull_repeat_reward gone, tokens default 100; the tokens
+    // are told when not 100 or when the shops wait for it. Older seeds with skull_repeat_reward off keep none
+    if (v.skull_repeat_reward !== false) {
+      const t = clampN(v.skull_repeat_tokens, 100, 1, 100);
+      const shops = v.skull_repeat_shops === "adult" ? "1" : v.skull_repeat_shops === "giant" ? "2" : null;
+      if (t !== 100 || shops) out.push(["ootrr_skull_repeat_tokens", String(t)]);
+      if (shops) out.push(["ootrr_skull_repeat_shops", shops]);
     }
     // Remove Blockages from Dungeons (nightly after .47, dungeon_blockages.rs): adult Deku Tree, adult Bottom of the
     // Well and a child's way into the Fire Temple, which the logic files test as remove_dungeon_blockages
     if (v.remove_dungeon_blockages === true) out.push(["remove_dungeon_blockages", "true"]);
+    // 1.0.0-nightly.53 key_rings.rs: any keyring mode but off (no effect with vanilla small keys)
+    if (v.key_rings && v.key_rings !== "off" && v.shuffle_smallkeys !== "vanilla") out.push(["ootrr_key_rings", "on"]);
+    // child_wallet.rs: the Child's Wallet is an item (the wallet rules count one more, see childWallet)
+    if (v.shuffle_child_wallet === true) out.push(["ootrr_child_wallet", "true"]);
     // No Logic (slice/no_logic.rs) turns every rule True in OOTRR's own world (its LOGIC_KEY). The tracker keeps the
     // real logic for these seeds, as OOTRR's real_world does for their playthrough: "in logic" still means what the
     // normal logic would let you reach, which is what a player wants to see (all green would say nothing)
@@ -370,6 +394,12 @@ const Seed = (() => {
     if (typeof v.starting_hearts === "number" && v.starting_hearts > 3) out["Piece of Heart"] = (v.starting_hearts - 3) * 4;
     // 0.8 slice/support.rs plan(): an open Gerudo Fortress starts with the Membership Card
     if (v.gerudo_fortress === "open") for (const [n, c] of table["starting_items:gerudo_card"] || []) out[n] = Math.max(out[n] || 0, c);
+    // 1.0.0-nightly.53 start_age.rs gifts: an adult start with the Door of Time not open gets the Song of Time and an
+    // Ocarina, whichever is not shuffled (songs: shuffle_songs not off; ocarinas: shuffle_ocarinas with the rewards)
+    if (v.starting_age === "adult" && !doorOpen(v)) {
+      if ((!v.shuffle_songs || v.shuffle_songs === "off") && !out["Song of Time"]) for (const [n, c] of table["starting_songs:song_of_time"] || []) out[n] = (out[n] || 0) + c;
+      if (!(v.shuffle_ocarinas === true && v.shuffle_rewards === "supported") && !out["Ocarina"]) for (const [n, c] of table["starting_items:ocarina"] || []) out[n] = Math.max(out[n] || 0, c);
+    }
     return out;
   }
 
@@ -546,6 +576,9 @@ const Seed = (() => {
   const NIGHTLY40 = "1.0.0-nightly.20261203.40";
   const NIGHTLY43 = "1.0.0-nightly.20261204.43";
   const NIGHTLY47 = "1.0.0-nightly.20261205.47";
+  // hint areas from hints/area.rs (one area per location, every spelling one name), Way of the Hero only for
+  // what no route can skip (spoiler.rs pivotal), "worth a visit" from what the logic can ask for (mix.rs valuable)
+  const NIGHTLY53 = "1.0.0-nightly.20261207.53";
   // matched by save key: old name → new name, for seeds older than .40 (a swap and reused names, so not by presence)
   const RENAMES40 = {
     "Kak GS House Under Construction": "Kak GS Near Gate Guard",
@@ -673,7 +706,7 @@ const Seed = (() => {
     const sw = withPlacedPatches(logicSwitches(vals, legacy, j.generator), j.placements, data);
     return {
       seed: String(j.seed || ""), generator: String(j.generator || ""), v40: true, settingsString: j.settings, game: String(j.game || ""), ap: j.ap || null,
-      placements: j.placements, shops: j.shops || {}, entrances: j.entrances || {},
+      placements: j.placements, shops: j.shops || {}, entrances: j.entrances || {}, spawns: j.spawns && typeof j.spawns === "object" ? j.spawns : {},
       hints: hintsOf(String(j.seed || ""), generatorNames(j.placements, String(j.generator || "")), vals, data, String(j.generator || "")),
       vals, warn: retiredNote(warn, String(j.generator || "")), switches: sw, start: withReward(withSkipped(startItems(vals, data.start_items), vals, j.placements), String(j.seed || ""), vals), skipped: kakarikoSkip(vals) ? KAKARIKO_LOCATIONS.filter((l) => l in j.placements) : [],
     };
@@ -710,6 +743,22 @@ const Seed = (() => {
       for (const [d, e] of x.warp) w.exits[e].to = x.land[at.indexOf(d)];
     }
     return lay;
+  }
+
+  // Random start locations (1.0.0-nightly.53, spawn/logic.rs wire): the seed's spawns name a spot per age
+  // (spawn/pool.rs SPOTS, data.spawn_spots: spot id -> region); the logic's one exit out of "Child Spawn" /
+  // "Adult Spawn" then leads to that region instead of Link's House / the Temple of Time.
+  function applySpawns(w, spots, spawns) {
+    if (!spawns || !spots) return;
+    for (const [age, from] of [["child", "Child Spawn"], ["adult", "Adult Spawn"]]) {
+      const id = spawns[age];
+      if (!id) continue;
+      const to = spots[id], r = w.rix.get(from), t = to && w.rix.get(to);
+      if (r === undefined || t === undefined) throw new Error(`the seed starts ${age} Link at ${id}, which the tracker doesn't know`);
+      const ex = w.regions[r].exits;
+      if (ex.length !== 1) throw new Error(`the logic's ${from} has ${ex.length} exits, expected one`);
+      w.exits[ex[0]].to = t;
+    }
   }
 
   // ---------- rolling the dungeon doors (OOTRR entr/logic.rs pick) ----------
@@ -825,7 +874,13 @@ const Seed = (() => {
       placed[loc] = label; K[label] = ["Item", f.progression ? 1 : 0, null]; shownAs[label] = `${plain(f.player)}'s ${plain(f.item)}`;
     }
     const kindOf = (item) => K[item] || null;   // [kind, adv, dungeon]
-    const areaOf = (loc) => { if (H.areas[loc] !== undefined) return H.areas[loc]; const p = H.prefixes.find(([pre]) => loc.startsWith(pre)); return p ? p[1] : null; };
+    // seeds before 1.0.0-nightly.53 keep the areas they were hinted with (H.old53: the changed ones, old prefixes)
+    const n53 = !olderThan(sd.generator, NIGHTLY53), O = !n53 && H.old53;
+    const areaOf = (loc) => {
+      if (O && O.areas[loc] !== undefined) return O.areas[loc];
+      if (H.areas[loc] !== undefined) return H.areas[loc];
+      const p = (O ? O.prefixes : H.prefixes).find(([pre]) => loc.startsWith(pre)); return p ? p[1] : null;
+    };
     const itemText = (name) => {
       if (shownAs[name] !== undefined) return shownAs[name];
       let n = name === "Ice Trap" ? "Rupee (1)" : name;
@@ -833,14 +888,38 @@ const Seed = (() => {
       return n.startsWith("Progressive ") ? `a ${n}` : `the ${n}`;
     };
     const told = (item) => { const k = kindOf(item); return !!k && !!k[1] && !M.skip.includes(k[0]) && !M.minor.includes(item); };
-    const valuable = (item) => { const k = kindOf(item); return !k || (!!k[1] && !M.skip.includes(k[0]) && !M.minor.includes(item)); };
     const norm = (t) => String(t).replace(/[^\p{L}\p{N}]/gu, "").toLowerCase();
+    // 1.0.0-nightly.53 hints/area.rs canon / of_text: a spelling of a place to its area
+    const akey = (t) => { const k = norm(t); return k.startsWith("the") ? k.slice(3) : k; };
+    const canon = (t) => { const k = akey(t); const r = (H.names || []).find(([n, o]) => akey(n) === k || o.some((x) => akey(x) === k)); return r ? r[0] : null; };
+    const ofText = (t) => { const c = canon(t); if (c) return c; const p = H.prefixes.find(([pre]) => `${t} `.startsWith(pre)); return p ? p[1] : null; };
+    // mix.rs: what a bush, a fairy spot or a shop shelf always gives, and the bottle deeds, are no find (FIXTURES, DEEDS)
+    const fixture = (item, k) => ["Drop", "Event", "Shop"].includes(k[0]) || ["Deliver Letter", "Sell Big Poe"].includes(item);
+    // mix.rs home: the area a dungeon item belongs to, its dungeon or the place in its name's brackets
+    const home = (item, k) => {
+      const m = / \(([^()]*)\)$/.exec(item), inner = k[2] || (m ? m[1] : null);
+      if (!inner) return null;
+      return inner === "Treasure Chest Game" ? canon("Market") : ofText(inner);
+    };
     const leads = (item, place) => {
       const k = kindOf(item);
       if (!k) return true;
+      if (n53 && fixture(item, k)) return false;
       if (["Map", "Compass", "Token"].includes(k[0])) return false;
-      if (M.local.includes(k[0])) { if (!k[2]) return false; let dn = norm(k[2]); if (dn === "ganonscastle") dn = "ganons"; return !norm(place).includes(dn); }
+      if (M.local.includes(k[0])) {
+        if (n53) { const h = home(item, k); return !!h && canon(place) !== h; }
+        if (!k[2]) return false; let dn = norm(k[2]); if (dn === "ganonscastle") dn = "ganons"; return !norm(place).includes(dn);
+      }
       return true;
+    };
+    // mix.rs valuable(item, place) (nightly.53): anything the logic can ask for, a dungeon's own keys only away from it
+    const valuable = (item, place) => {
+      const k = kindOf(item);
+      if (!k) return true;
+      if (!n53) return !!k[1] && !M.skip.includes(k[0]) && !M.minor.includes(item);
+      if (!k[1] || fixture(item, k) || M.minor.includes(item)) return false;
+      if (M.local.includes(k[0])) return leads(item, place);
+      return !M.skip.includes(k[0]);
     };
     const locs = Object.keys(placed).sort(byteOrder);
     // hints.rs candidates
@@ -871,7 +950,7 @@ const Seed = (() => {
     const rng = hintRng(`${sd.seed}/hints`);
     const varied = (v) => { rng.shuffle(v); const seen = new Set(), first = [], rest = []; for (const h of v) (seen.has(h.item) ? rest : (seen.add(h.item), first)).push(h); return [...first, ...rest]; };
     const itemsV = varied(items), junkV = varied(junk);
-    const areas = hintAreas(E, data, sd, areaOf, valuable, leads);
+    const areas = hintAreas(E, data, sd, areaOf, valuable, leads, n53);
     hintMix.last = { areas, items: itemsV.length, junk: junkV.length, required: hintAreas.required };
     // mix.rs mix
     const hero = areas.hero.slice(), fool = areas.fool.slice(), jokes = M.jokes.slice();
@@ -920,7 +999,7 @@ const Seed = (() => {
   }
   // mix.rs areas → sort_areas, with OOTRR's playthrough (spoiler.rs): spheres from the start, then from the last
   // sphere back each location's item taken away and kept as required when the seed can't be beaten without it.
-  function hintAreas(E, data, sd, areaOf, valuable, leads) {
+  function hintAreas(E, data, sd, areaOf, valuable, leads, n53) {
     const none = { hero: [], fool: [] };
     let w;
     const shops = Object.entries(sd.shops || {}), vanilla = { ...data.vanilla };
@@ -944,10 +1023,11 @@ const Seed = (() => {
       } else {
         // the vanilla shelves keep their rules (wallet for the price, bottle, Bombchus) in OOTRR's world since
         // 1.0.0-nightly.47 (slice/logic.rs world_with); older seeds' playthroughs ran without them
-        const loc_fixes = olderThan(sd.generator, NIGHTLY47) ? {} : { ...(data.shop_rules || {}) };
+        const loc_fixes = olderThan(sd.generator, NIGHTLY47) ? {} : { ...((sd.vals && sd.vals.shuffle_child_wallet === true && data.shop_rules_cw) || data.shop_rules || {}) };
         w = E.buildWorld({ ...data, loc_fixes }, applySwitches(data.settings, sd.switches), patchesOf(sd.switches));
       }
       applyEntrances(w, data.entrances, sd.entrances || {}, data.entr_roll);
+      applySpawns(w, data.spawn_spots, sd.spawns);
     } catch (e) { return none; }
     const id = (n) => w.items.find(n), tri = id("Triforce");
     const real = []; w.locs.forEach((l, k) => { if (l.event === null) real.push(k); });
@@ -983,6 +1063,14 @@ const Seed = (() => {
       if (!wins(keep)) { keep[l] = it; required.add(l); }
     }
     hintAreas.required = [...required].map((k) => `${w.locs[k].name}=${w.items.names[keep[k]]}`);
+    // spoiler.rs pivotal (nightly.53): of the required, only those the seed cannot be won without, with every other
+    // item where it lies, put their area on the way of the hero
+    let hero = required;
+    if (n53) {
+      hero = new Set();
+      const rest = place.slice();
+      for (const l of required) { const it = rest[l]; rest[l] = null; if (!wins(rest)) hero.add(l); rest[l] = it; }
+    }
     const by = new Map(), covered = new Set();
     const tally = (a) => { if (!by.has(a)) by.set(a, { shuffled: 0, valuable: false, hero: false }); return by.get(a); };
     for (const k of real) {
@@ -994,12 +1082,15 @@ const Seed = (() => {
       const item = name in sd.placements ? sd.placements[name] : place[k] !== null ? w.items.names[place[k]] : null;
       if (item === null) continue;
       const need = required.has(k);
-      t.valuable = t.valuable || need || valuable(item);
-      t.hero = t.hero || (need && leads(item, ar));
+      // nightly.53: a dungeon reward left with its boss is no find (mix.rs REWARD)
+      const left = n53 && !(name in sd.placements) && (data.hints.kinds[item] || [])[0] === "DungeonReward";
+      t.valuable = t.valuable || need || (!left && valuable(item, ar));
+      t.hero = t.hero || (hero.has(k) && leads(item, ar));
     }
     for (const [name, item] of Object.entries(sd.placements)) {
       if (covered.has(name)) continue;
-      const ar = areaOf(name); if (ar !== null) tally(ar).valuable = tally(ar).valuable || valuable(item);
+      const ar = areaOf(name);
+      if (ar !== null) { const t = tally(ar); if (n53) t.shuffled++; t.valuable = t.valuable || valuable(item, ar); }
     }
     const keys = [...by.keys()].sort(byteOrder);
     return { hero: keys.filter((a) => by.get(a).hero), fool: keys.filter((a) => !by.get(a).valuable && by.get(a).shuffled >= data.hints.mix.n.FOOL_SPOTS) };
@@ -1035,7 +1126,6 @@ const Seed = (() => {
     "Child can go into the HF South Gossip Stone Grotto once adult has opened it (with the Hammer or Bombs).",
     "Death Mountain Summit can't be reached on the Death Mountain bean plant (OOTRR: adult with a planted or pre-planted bean).",
     "Spirit Temple Child Climb North Chest is child only (OOTRR also lets adult take it).",
-    "HF Rocks Near Cow Grotto Chest can be taken by both ages once Link can become adult (OOTRR: adult only).",
     "LH Adult Lakebed Water Temple Gate Blue Rupee and its four Green Rupees need the Iron Boots or the Silver Scale.",
     "LLR GS Tower can be taken by both ages: the Boomerang as child, the Hookshot as adult (OOTRR: Boomerang only).",
     "Bottom of the Well Basement Silver Rupee Behind Rocks (OOTRR: ... Ladders Top) is behind rocks you blow up, so it needs explosives. OOTRR has it with no requirement.",
@@ -1097,17 +1187,17 @@ const Seed = (() => {
     "LH Adult Lakebed Water Temple Gate Green Rupee 3": "is_adult and (can_use(Iron_Boots) or Progressive_Scale)",
     "LH Adult Lakebed Water Temple Gate Green Rupee 4": "is_adult and (can_use(Iron_Boots) or Progressive_Scale)",
     // the user, 2026-11-27: taken without the Gerudo Membership Card. OOTRR's strict Skulltula rules (on with Skulltulas
-    // shuffled, slice/skull_rules.rs) add the card as a guess ("the spot may sit behind the fortress gate"); its base rule:
-    "GF GS Top Floor": "is_adult and can_get_night_gs",
+    // shuffled, slice/skull_rules.rs) add the card as a guess ("the spot may sit behind the fortress gate"); its base rule
+    // (1.0.0-nightly.53 added armed_any):
+    "GF GS Top Floor": "(is_adult and can_get_night_gs) and armed_any",
     // the user, 2026-11-27: both ages can take it (adult with the Hookshot); OOTRR: the Boomerang only, so child only
     "LLR GS Tower": "(can_use(Boomerang) or can_use(Hookshot)) and can_get_night_gs",
     // 2026-11-21, the user: this silver rupee is behind rocks that need an explosive (shown as ... Behind Rocks)
     "Bottom of the Well Basement Silver Rupee Ladders Top": "Bombs",
     // (HF Tektite Grotto Freestanding PoH: the 0.8.3 nightly has its own rule now, is_adult in Hyrule Field; the
     // tracker followed OOTRR's updated logic, the user's call 2026-11-22)
-    // 2026-11-28, the user: it shows for both ages (OOTRR: is_adult). 2026-12-02, the user: but only once Link can
-    // become adult (a Present/Past chest: adult has to visit it first), so child needs adult in Hyrule Field
-    "HF Rocks Near Cow Grotto Chest": "at('Hyrule Field', is_adult)",
+    // (HF Rocks Near Cow Grotto Chest: ours was both ages once adult had been to Hyrule Field, the user 2026-11-28 and
+    // 12-02; 1.0.0-nightly.53 made OOTRR's rule is_child, so the tracker follows OOTRR's again, the nightly policy)
   };
   // ways between regions the tracker adds to OOTRR's (an existing way gets "or" the new rule)
   const EXTRA_EXITS = {
@@ -1187,21 +1277,25 @@ const Seed = (() => {
   // whether or not shops are shuffled (with shop deals on, most shelves stay vanilla).
   // shops: the seed's shelves ({ loc: { item, price, deal } }). A shuffled shelf (a deal) needs the wallet
   // for its price, as OOTRR's extra() asks (shops/price.rs rule(): over 200 Adult's, over 500 Giant's Wallet).
-  function priceRule(p) { return p > 500 ? "(Progressive_Wallet, 2)" : p > 200 ? "Progressive_Wallet" : null; }
+  // With Shuffle Child Wallet (1.0.0-nightly.53, price.rs need/rule_for) any price above 0 needs one wallet more.
+  function priceRule(p, child) {
+    const n = (p > 500 ? 2 : p > 200 ? 1 : 0) + (child && p > 0 ? 1 : 0);
+    return n === 0 ? null : n === 1 ? "Progressive_Wallet" : `(Progressive_Wallet, ${n})`;
+  }
   // The shelves' rules, as OOTRR's world has them (shops/logic.rs extra(), on every shelf since 1.0.0-nightly.47's
   // world_with): the wallet for the price, and for a good sold as itself a bottle (potions, bugs …) or Dodongo's
   // Cavern beaten (Bombchus). A seed's shelves (Shop Shuffle moves the goods, deals sell other items) come from its
   // shop list; without one, the vanilla shelves' rules (data.shop_rules).
-  function shopFixes(data, placed, shops) {
-    const out = {};
+  function shopFixes(data, placed, shops, child) {
+    const out = {}, home = (child && data.shop_rules_cw) || data.shop_rules || {};
     const list = shops && Object.keys(shops).length ? shops : null;
-    if (!list) { for (const [loc, rule] of Object.entries(data.shop_rules || {})) if (!(placed && loc in placed)) out[loc] = rule; return out; }
+    if (!list) { for (const [loc, rule] of Object.entries(home)) if (!(placed && loc in placed)) out[loc] = rule; return out; }
     const goods = data.shop_goods || {}, bottle = new Set(goods.bottle || []), bombs = new Set(goods.bombs || []);
-    for (const loc of Object.keys(data.shop_rules || {})) if (!(loc in list) && !(placed && loc in placed)) out[loc] = data.shop_rules[loc];
+    for (const loc of Object.keys(home)) if (!(loc in list) && !(placed && loc in placed)) out[loc] = home[loc];
     for (const [loc, sh] of Object.entries(list)) {
       if (!sh) continue;
       const deal = !!sh.deal || !!(placed && loc in placed), more = [];
-      const w = priceRule(+sh.price || 0); if (w) more.push(w);
+      const w = priceRule(+sh.price || 0, child); if (w) more.push(w);
       if (!deal && bottle.has(sh.item)) more.push("has_bottle");
       if (!deal && bombs.has(sh.item)) more.push("'Defeat King Dodongo'");
       if (more.length) out[loc] = more.join(" and ");
@@ -1213,7 +1307,7 @@ const Seed = (() => {
     const bagLogic = /\bBombchu_Bag\b/.test(helpers.found_bombchus || "") && !(gen && olderThan(gen, NIGHTLY40));
     if (!bagLogic && helpers.found_bombchus) helpers.found_bombchus = `Bomb_Bag and (${helpers.found_bombchus})`;
     if (!bagLogic && helpers.has_bombchus) helpers.has_bombchus = `Bomb_Bag and (${helpers.has_bombchus})`;
-    const loc_fixes = shopFixes(data, placed, shops);
+    const loc_fixes = shopFixes(data, placed, shops, !!vals && vals.shuffle_child_wallet === true);
     for (const [loc, age] of Object.entries(AGE_ONLY)) loc_fixes[loc] = loc_fixes[loc] ? `${loc_fixes[loc]} and ${age}` : age;
     for (const [loc, r] of Object.entries(AGE_EXTRA)) loc_fixes[loc] = loc_fixes[loc] ? `${loc_fixes[loc]} and ${r}` : r;
     // locations the tracker moves to another region, keeping their rule
@@ -1401,6 +1495,6 @@ const Seed = (() => {
     }
     return out.length ? out : null;
   }
-  return { hintMix, startReward, rollDoors, soulItems, doorWires, wireDoors, hintsFromModOnly, RENAMES40, NIGHTLY40, followsStable, stableVersion, tooNew, tooNewText, enabled, poolOf, hintsFromGame, tradeShuffle, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, applyEntrances, withFixes, shopFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9, RENAMES33 };
+  return { hintMix, startReward, rollDoors, soulItems, doorWires, wireDoors, hintsFromModOnly, RENAMES40, NIGHTLY40, followsStable, stableVersion, tooNew, tooNewText, enabled, poolOf, hintsFromGame, tradeShuffle, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, applyEntrances, applySpawns, withFixes, shopFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9, RENAMES33 };
 })();
 if (typeof module !== "undefined") module.exports = Seed;

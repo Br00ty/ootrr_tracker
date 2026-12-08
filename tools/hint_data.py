@@ -25,9 +25,28 @@ def strs(name, text):
     m = re.search(r'(?:pub )?const ' + name + r': \[[^\]]*\] = \[(.*?)\];', text, re.S)
     return re.findall(r'"((?:[^"\\]|\\.)*)"', m.group(1))
 
-skip, minor, the = strs('SKIP', rs), strs('MINOR', rs), strs('THE', rs)
-pre = strs('PREFIXES', rs)
-prefixes = [[pre[i], pre[i + 1]] for i in range(0, len(pre), 2)]
+skip, minor = strs('SKIP', rs), strs('MINOR', rs)
+# 1.0.0-nightly.53+: the areas moved to hints/area.rs (AREAS: the name a hint says, "the" included, and other
+# spellings; PREFIXES: name prefixes to a spelling, made canon). Before: THE and PREFIXES in hints.rs
+area_rs = os.path.join(root, 'randomizer', 'core', 'src', 'hints', 'area.rs')
+NEW_AREAS = os.path.exists(area_rs) and 'pub const AREAS' in open(area_rs).read()
+if NEW_AREAS:
+    ar = open(area_rs).read()
+    akey = lambda x: (lambda k: k[3:] if k.startswith('the') else k)(''.join(c for c in x.lower() if c.isalnum()))
+    rows = re.findall(r'\(\s*"((?:[^"\\]|\\.)*)",\s*&\[(.*?)\]\s*\)', re.search(r'pub const AREAS: [^=]* = \[(.*?)\n\];', ar, re.S).group(1), re.S)
+    area_names = [(n, re.findall(r'"((?:[^"\\]|\\.)*)"', o)) for n, o in rows]
+    def canon(raw):
+        k = akey(raw)
+        for n, o in area_names:
+            if akey(n) == k or any(akey(x) == k for x in o): return n
+        return None
+    pre = strs('PREFIXES', ar)
+    prefixes = [[pre[i], canon(pre[i + 1])] for i in range(0, len(pre), 2) if canon(pre[i + 1])]
+    the = [n[4:] for n, _ in area_names if n.startswith('the ')]
+else:
+    the = strs('THE', rs)
+    pre = strs('PREFIXES', rs)
+    prefixes = [[pre[i], pre[i + 1]] for i in range(0, len(pre), 2)]
 sh = strs('SHOWN', sp)
 shown = {sh[i]: sh[i + 1] for i in range(0, len(sh), 2)}
 
@@ -54,6 +73,10 @@ if os.path.exists(sb):
         parts = re.findall(r'"((?:[^"\\]|\\.)*)"|\b([A-Z][A-Z_]+)\b', row)
         vals = [a or consts.get(b, b) for a, b in parts]
         if len(vals) >= 4: areas[vals[0]] = place_name(vals[3])
+# 1.0.0-nightly.53+: every location's area straight from OOTRR (hints/area.rs area_of, via the hint_areas example:
+# tools/out/hint_areas.json), which also knows the ones only the logic regions place
+ha = os.path.join(os.path.dirname(__file__), 'out', 'hint_areas.json')
+if NEW_AREAS and os.path.exists(ha): areas.update(json.load(open(ha)))
 flags = json.load(open(os.path.join(root, 'data', 'flags.json')))['flags']
 stones = sorted({f['name'].split('.', 1)[1] for f in flags if f.get('name', '').startswith('GossipStoneDisappear.GOSSIP_')})
 where = json.load(open(os.path.join(os.path.dirname(__file__), 'gossip_stones.json')))
@@ -83,6 +106,14 @@ old = d.get('hints') or {}
 if old.get('items') and mix: hint_items = old['items']
 areas = {**areas, **{k: v for k, v in (old.get('areas') or {}).items() if k not in areas}}
 d['hints'] = {'items': hint_items, 'areas': areas, 'prefixes': prefixes, 'shown': shown, 'stones': stones, 'where': where, 'kinds': kinds}
+if NEW_AREAS:
+    # 1.0.0-nightly.53 hints/area.rs: every spelling of a place (canon), for the dungeon an item belongs to (mix.rs home)
+    d['hints']['names'] = [[n, o] for n, o in area_names]
+    # the areas seeds before it were hinted with (old hints.rs area_of): kept from the first rebuild that had them,
+    # as the locations whose area changed and the old prefix list
+    if old.get('old53'): d['hints']['old53'] = old['old53']
+    elif old.get('areas') and not old.get('names'):
+        d['hints']['old53'] = {'areas': {k: v for k, v in old['areas'].items() if areas.get(k) != v}, 'prefixes': old.get('prefixes') or []}
 if mix: d['hints']['mix'] = mix
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import jsonfmt  # one entry per line: readable diffs
 jsonfmt.dump(d, out_path)

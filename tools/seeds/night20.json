@@ -1,0 +1,1 @@
+{"id": "night20", "name": "nightly test 20", "tip": "test (1.0.0-nightly.53: key rings for 4 dungeons, keys anywhere)", "order": 99, "settings": {"key_rings": "count", "key_rings_count": 4, "shuffle_smallkeys": "keysanity"}}

@@ -37,6 +37,11 @@ fn main() {
         let m: std::collections::BTreeMap<String, String> = e.iter().map(|(k, v)| (k.clone(), v.as_str().unwrap().to_string())).collect();
         if !m.is_empty() { ootrr_core::entr::logic::apply(&mut w, &ootrr_core::entr::Layout::from_map(&m).unwrap()).unwrap(); }
     }
+    // random start locations (nightly .53+, spawn/logic.rs apply): the spawn exits lead to the rolled spots
+    if let Some(e) = j.get("spawns").and_then(|e| e.as_obj()) {
+        let m: std::collections::BTreeMap<String, String> = e.iter().map(|(k, v)| (k.clone(), v.as_str().unwrap().to_string())).collect();
+        if let Some(r) = ootrr_core::spawn::Roll::from_map(&m).unwrap() { ootrr_core::spawn::logic::apply(&mut w, &r).unwrap(); }
+    }
     let mut p = Placement::new(w.locs.len());
     for l in &w.real { let n = &w.locs[*l].name; if placed.contains(n) { continue; } if let Some(v) = d.vanilla_of(n) { if let Some(i) = w.item(v) { p.put(*l, i); } } }
     let mut s = Search::new(&w);

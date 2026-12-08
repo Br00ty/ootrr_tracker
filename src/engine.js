@@ -513,6 +513,37 @@ const Engine = (() => {
     });
   }
 
+  // Shuffle Child Wallet (1.0.0-nightly.53, child_wallet.rs): the Child's Wallet is the first Progressive_Wallet,
+  // so every rule counts one more (shift: a bare Progressive_Wallet asks for 2, (Progressive_Wallet, n) for n + 1),
+  // the helpers too, and the locations and events that cost rupees (data.child_paid, PAID) also need one (gate_all;
+  // exits are only shifted). The shops' price rules come child-aware from Seed (data.shop_rules_cw).
+  const childOn = (st) => st.ootrr_child_wallet === true || st.ootrr_child_wallet === "true";
+  function childShift(rule) {
+    const W = "Progressive_Wallet";
+    if (typeof rule !== "string" || !rule.includes(W)) return rule;
+    let out = "", rest = rule, i;
+    while ((i = rest.indexOf(W)) >= 0) {
+      const after = rest.slice(i + W.length), close = after.indexOf(")");
+      const m = rest.slice(0, i).trimEnd().endsWith("(") && close >= 0 ? /^[,\s]*(\d+)\s*$/.exec(after.slice(0, close)) : null;
+      if (m) { out += rest.slice(0, i) + `${W}, ${+m[1] + 1})`; rest = after.slice(close + 1); }
+      else { out += rest.slice(0, i) + `(${W}, 2)`; rest = after; }
+    }
+    return out + rest;
+  }
+  function childRegions(list, paid) {
+    const gate = (o, isPaid) => {
+      if (!o) return o;
+      const r = {};
+      for (const [k, v] of Object.entries(o)) {
+        let t = childShift(v);
+        if (isPaid && typeof t === "string" && paid.has(k.split(" @ ")[0])) t = `(${t}) and Progressive_Wallet`;
+        r[k] = t;
+      }
+      return r;
+    };
+    return list.map((r) => ({ ...r, l: gate(r.l, true), e: gate(r.e, true), x: gate(r.x, false) }));
+  }
+
   // Skulltula repeat reward (1.0.0-nightly.47, skull_repeat.rs): with the token count the father in the House of
   // Skulltula gives 200 Rupees every time ('Skulltula Rupees'), and the 100 token reward needs that count (apply).
   // "Pricey purchases need it" (1 = Adult's Wallet or bigger, 2 = Giant's Wallet): every rule asking for that many
@@ -555,23 +586,33 @@ const Engine = (() => {
   }
 
   function buildWorld(data, settings, switches = []) {
-    const souls = soulsOf(settings), skN = skullTokens(settings), skM = skullWallets(settings);
-    if (strictOn(settings) || souls.length || skN !== null || skM !== null) {
+    const souls = soulsOf(settings), skN = skullTokens(settings), child = childOn(settings);
+    const skM = skullWallets(settings) === null ? null : skullWallets(settings) + (child ? 1 : 0);
+    if (strictOn(settings) || souls.length || skN !== null || skM !== null || child) {
       // as slice/logic.rs: the switches' patches, then the boss souls, then the Skulltula repeat reward, then the
       // Temporary Logic Fix, then the world
       let list = buildWorld.patched(data, switches);
       if (souls.length) list = soulRegions(list, souls);
       let d = data;
+      if (child) {
+        // the tracker's own location rules (data.loc_rules) stand for OOTRR's, so they get the same treatment
+        const paid = new Set(data.child_paid || []);
+        list = childRegions(list, paid);
+        const helpers = {}; for (const [k, v] of Object.entries(data.helpers || {})) helpers[k] = childShift(v);
+        const loc_rules = {}; for (const [k, v] of Object.entries(data.loc_rules || {})) loc_rules[k] = paid.has(k.split(" @ ")[0]) ? `(${childShift(v)}) and Progressive_Wallet` : childShift(v);
+        d = { ...d, helpers, loc_rules };
+      }
       if (skN !== null || skM !== null) {
         list = skullRegions(list, skN, skM);
         if (skM !== null) {
-          const helpers = {}; for (const [k, v] of Object.entries(data.helpers || {})) helpers[k] = skullGate(v, skM);
-          const loc_fixes = {}; for (const [k, v] of Object.entries(data.loc_fixes || {})) loc_fixes[k] = skullGate(v, skM);
-          d = { ...data, helpers, loc_fixes };
+          const helpers = {}; for (const [k, v] of Object.entries(d.helpers || {})) helpers[k] = skullGate(v, skM);
+          const loc_fixes = {}; for (const [k, v] of Object.entries(d.loc_fixes || {})) loc_fixes[k] = skullGate(v, skM);
+          const loc_rules = {}; for (const [k, v] of Object.entries(d.loc_rules || {})) loc_rules[k] = skullGate(v, skM);
+          d = { ...d, helpers, loc_fixes, loc_rules };
         }
       }
       if (strictOn(settings)) list = strictRegions(d, list, settings);
-      return buildWorld({ ...d, regions: list }, { ...settings, sanity_logic_fix: false, boss_souls: "off", ootrr_skull_repeat_tokens: null, ootrr_skull_repeat_shops: null }, []);
+      return buildWorld({ ...d, regions: list }, { ...settings, sanity_logic_fix: false, boss_souls: "off", ootrr_skull_repeat_tokens: null, ootrr_skull_repeat_shops: null, ootrr_child_wallet: null }, []);
     }
     const items = new Items();
     for (const [n, adv] of data.items) items.add(n, !!adv);
@@ -629,7 +670,14 @@ const Engine = (() => {
     exits.forEach((x, e) => index(x.rule, e));
     locs.forEach((l, k) => index(l.rule, ne + k));
     const root = rix.get(data.root || "Root");
-    return { regions, exits, locs, items, users, todUsers, root, rix, lix, warn: cmp.warn };
+    // keyrings (1.0.0-nightly.53, key_rings.rs counts() with ootrr_key_rings on; World::counts_as): a ring counts as
+    // all of its dungeon's small keys, so Search adds them with it
+    const countsAs = new Array(items.names.length).fill(null);
+    if (settings.ootrr_key_rings === "on") for (const [ring, key, k] of data.key_rings || []) {
+      const a = items.find(ring), b = items.find(key);
+      if (a !== undefined && b !== undefined && a !== b && countsAs[b] === null) countsAs[a] = [b, k];
+    }
+    return { regions, exits, locs, items, users, todUsers, root, rix, lix, countsAs, warn: cmp.warn };
   }
 
   // the region list with the switches' patches: each switch's patch adds, changes or removes single locations,
@@ -659,7 +707,7 @@ const Engine = (() => {
       this.w = w;
       const n = w.exits.length + w.locs.length, r = w.regions.length;
       this.cnt = new Array(w.items.names.length).fill(0);
-      for (const [i, c] of counts) this.cnt[i] += c;
+      for (const [i, c] of counts) { this.cnt[i] += c; const to = w.countsAs && w.countsAs[i]; if (to) this.cnt[to[0]] += c * to[1]; }
       this.visited = new Uint8Array(w.locs.length);
       this.reached = [new Uint8Array(r), new Uint8Array(r)];
       this.tods = [new Uint8Array(r), new Uint8Array(r)];
@@ -669,7 +717,10 @@ const Engine = (() => {
       this.dirty = false;
       this.place = null;
     }
-    add(i, n) { this.cnt[i] += n; this.dirty = true; for (const s of this.w.users[i]) for (let a = 0; a < 2; a++) this.push(a, s, false); }
+    add(i, n) {
+      this.cnt[i] += n; this.dirty = true; for (const s of this.w.users[i]) for (let a = 0; a < 2; a++) this.push(a, s, false);
+      const to = this.w.countsAs && this.w.countsAs[i]; if (to) this.add(to[0], n * to[1]);
+    }
     push(a, s, open) { if (open) this.open[a][s] = 1; if (this.open[a][s] && !this.queued[a][s]) { this.queued[a][s] = 1; this.queue[a].push(s); } }
     wanted(l) { if (this.visited[l]) return false; if (this.w.locs[l].event !== null) return true; const p = this.place[l]; return p !== undefined && p !== null && this.w.items.adv[p]; }
     reach(a, r) {

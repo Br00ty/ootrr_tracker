@@ -99,7 +99,9 @@ const Auto = (() => {
     set("Progressive Hookshot", tier(["Item_Hookshot", "Item_Longshot"]));
     set("Progressive Strength Upgrade", tier(["Armor_Child_Gauntlet_Goron", "Armor_Adult_Gauntlet_Silver", "Armor_Adult_Gauntlet_Gold"]));
     set("Progressive Scale", tier(["Item_Scale_Silver", "Item_Scale_Gold"]));
-    set("Progressive Wallet", tier(["Item_Wallet_Medium", "Item_Wallet_Large"]));
+    // Shuffle Child Wallet (1.0.0-nightly.53, child_wallet.rs TIERS): the Child's Wallet (Item_Wallet_Small) is the
+    // first Progressive Wallet; otherwise every save holds it and the count starts at the Adult's Wallet
+    set("Progressive Wallet", tier(opt.childWallet ? ["Item_Wallet_Small", "Item_Wallet_Medium", "Item_Wallet_Large"] : ["Item_Wallet_Medium", "Item_Wallet_Large"]));
     set("Ocarina", tier(["Item_Ocarina_Fairy", "Item_Ocarina_Time"]));
     // the Pocket Egg tile: 1 the egg, 2 the Pocket Cucco (hatched, or straight from Anju with adult trade shuffle)
     set("Pocket Egg", tier(["Item_PocketEgg", "Item_PocketCucco"]));

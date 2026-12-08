@@ -443,12 +443,16 @@ function soulOnlyRows() {
 const swordShuffled = () => !!(S.seed && S.seed.vals && S.seed.vals.shuffle_master_sword === true);
 // Shuffle Master Sword off (or the manual settings without it): the sword is Link's as in the vanilla game, so its
 // tile is always on (the user's call, 2026-12-05). The logic reads Master_Sword only with the shuffle on.
+// Shuffle Child Wallet (1.0.0-nightly.53): the wallet tile counts the Child's Wallet too (three wallets)
+const childWalletOn = () => { try { const v = S.seed ? S.seed.vals : manualVals(); return !!(v && v.shuffle_child_wallet === true); } catch { return false; } };
 const swordVanilla = () => { const v = S.seed ? S.seed.vals : manualVals(); return !(v && v.shuffle_master_sword === true); };
 const GEAR = [
   ["Kokiri Sword","Kokiri Sword",1],["Master Sword","Master Sword",1],["Biggoron Sword","Biggoron Sword",1],["Progressive Shield","Shield",3],["Goron Tunic","Goron Tunic",1],["Zora Tunic","Zora Tunic",1],["Iron Boots","Iron Boots",1],
   ["Hover Boots","Hover Boots",1],["Progressive Strength Upgrade","Strength",3],["Progressive Scale","Scale",2],["Progressive Wallet","Wallet",2],["Gerudo Membership Card","Gerudo Card",1],
   // (no Stone of Agony / Echo Gem tile: OOTRR's logic never needs it, logic_grottos_without_agony is always on)
 ];
+// the wallet tile's top count follows Shuffle Child Wallet (a getter, so every reader of the list sees it)
+{ const w = GEAR.find((t) => t[0] === "Progressive Wallet"); Object.defineProperty(w, 2, { get: () => (childWalletOn() ? 3 : 2), enumerable: true }); }
 const CHILD_TRADE = [
   ["Weird Egg","Weird Egg",1],["Zeldas Letter","Zelda's Letter",1],["Keaton Mask","Keaton",1],["Skull Mask","Skull Mask",1],["Spooky Mask","Spooky Mask",1],["Bunny Hood","Bunny Hood",1],
   ["Mask of Truth","Mask of Truth",1],
@@ -783,7 +787,7 @@ function ensureWorlds() {
   const D = Seed.withFixes(DATA, S.seed ? S.seed.vals : manualVals(), S.seed ? S.seed.placements : null, S.seed ? S.seed.shops : null, S.seed ? S.seed.generator : null);
   worlds = [Engine.buildWorld(D, settingsFor(false), p), Engine.buildWorld(D, settingsFor(true), p)];
   LAYOUT = {}; ENTR_ERR = "";
-  try { for (const w of worlds) LAYOUT = Seed.applyEntrances(w, DATA.entrances, ent, DATA.entr_roll); }
+  try { for (const w of worlds) { LAYOUT = Seed.applyEntrances(w, DATA.entrances, ent, DATA.entr_roll); Seed.applySpawns(w, DATA.spawn_spots, S.seed && S.seed.spawns); } }
   catch (e) {
     ENTR_ERR = e.message; LAYOUT = {};
     worlds = [Engine.buildWorld(D, settingsFor(false), p), Engine.buildWorld(D, settingsFor(true), p)];
@@ -993,12 +997,13 @@ const TIERS = {
   "Magic Meter": ["Magic Meter", "Double Magic"],
   "Progressive Strength Upgrade": ["Goron's Bracelet", "Silver Gauntlets", "Golden Gauntlets"],
   "Progressive Scale": ["Silver Scale", "Golden Scale"],
-  "Progressive Wallet": ["Adult's Wallet", "Giant's Wallet"],
+
   "Progressive Shield": ["Deku Shield", "Hylian Shield", "Mirror Shield"],
   // the Pocket Egg hatches into the Pocket Cucco; "Shuffle adult trade items" (OOTRR open_world/trade_shuffle.rs) has
   // no egg at all, Anju's first gift is the Pocket Cucco, so the tile goes straight to it (the user's call, 2026-11-27)
   "Pocket Egg": ["Pocket Egg", "Pocket Cucco"],
 };
+Object.defineProperty(TIERS, "Progressive Wallet", { get: () => (childWalletOn() ? ["Child's Wallet", "Adult's Wallet", "Giant's Wallet"] : ["Adult's Wallet", "Giant's Wallet"]), enumerable: true });
 // ---------- item pictures ----------
 // The pictures are the game's own art, so they aren't shipped with the tracker: they're decoded from the game's
 // UI folder when the player picks it (Icons & Maps), and small versions are kept in this browser.
@@ -1014,7 +1019,7 @@ const ICON = {
   "Kokiri Sword": "Weapon_Sword_Kokiri", "Master Sword": "Weapon_Sword_Master", "Biggoron Sword": "Weapon_Sword_Biggoron", "Progressive Shield": ["Weapon_Shield_Deku", "Weapon_Shield_Hylian", "Weapon_Shield_Mirror"],
   "Goron Tunic": "Armor_Adult_Goron", "Zora Tunic": "Armor_Adult_Zora", "Iron Boots": "Armor_Adult_HeavyBoot", "Hover Boots": "Armor_Adult_HoverBoot",
   "Progressive Strength Upgrade": ["Armor_Child_Gauntlet_Goron", "Armor_Adult_Gauntlet_Silver", "Armor_Adult_Gauntlet_Gold"],
-  "Progressive Scale": ["Item_Scale_Silver", "Item_Scale_Gold"], "Progressive Wallet": ["Item_Wallet_Medium", "Item_Wallet_Large"],
+  "Progressive Scale": ["Item_Scale_Silver", "Item_Scale_Gold"], 
   "Gerudo Membership Card": "Item_Token_Gerudo",
   "Zeldas Lullaby": "Item_Melody_ZeldaLullaby", "Eponas Song": "Item_Melody_EponaSong", "Sarias Song": "Item_Melody_SariaSong",
   "Suns Song": "Item_Melody_SunSong", "Song of Time": "Item_Melody_TimeSong", "Song of Storms": "Item_Melody_StormSong",
@@ -1033,6 +1038,7 @@ const ICON = {
   "Eyeball Frog": "Item_EyeballFrog", "Eyedrops": "Item_EyeDrop", "Claim Check": "Item_ClaimCheck",
   "small key": "Item_Dungeon_SmallKey", "boss key": "Item_Dungeon_BossKey",
 };
+Object.defineProperty(ICON, "Progressive Wallet", { get: () => (childWalletOn() ? ["Item_Wallet_Small", "Item_Wallet_Medium", "Item_Wallet_Large"] : ["Item_Wallet_Medium", "Item_Wallet_Large"]), enumerable: true });
 // pictures for what a shop shelf (or any check) holds: [pattern on the item's name, picture id], first match wins.
 // "Buy …" and "… for 40 Rupees" are dropped first. Names with a picture above use that one.
 const ITEM_PICS = [
@@ -4041,6 +4047,7 @@ const canWatch = typeof window.showDirectoryPicker === "function";
 
 const MAX = {};
 for (const L of [INV, ARROWS, GEAR, CHILD_TRADE, ADULT_TRADE, SONGS, REWARDS]) for (const [n, , m] of L) MAX[n] = m;
+Object.defineProperty(MAX, "Progressive Wallet", { get: () => (childWalletOn() ? 3 : 2), enumerable: true, configurable: true });
 for (const [n, , m] of COUNTERS) if (typeof m !== "function") MAX[n] = m;
 MAX[TRIFORCE[0]] = 100;
 for (const [, sk, m, bk] of DUNGEONS) { MAX[sk] = m; if (bk) MAX[bk] = 1; }
@@ -4180,7 +4187,7 @@ function applyPeek(p, label) {
   // to the next is a key picked up and adds to the count; a drop is a key spent and is ignored.
   const held = (S.auto.held ||= {});
   const silverItems = new Set(SILVER.map(([, , it]) => it));
-  for (let [n, v] of Object.entries(Auto.items(p, { silverShuffled: silverShuffled() }))) {
+  for (let [n, v] of Object.entries(Auto.items(p, { silverShuffled: silverShuffled(), childWallet: childWalletOn() }))) {
     // silver rupees: the save's flags are permanent, so its count stands as read (an older read may have
     // counted the room's own flags, which the rupees on the old spots set when they're shuffled)
     if (silverItems.has(n)) { S.auto.items[n] = Math.min(v, 5); continue; }

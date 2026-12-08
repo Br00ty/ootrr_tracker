@@ -1,0 +1,1 @@
+{"id": "night19", "name": "nightly test 19", "tip": "test (1.0.0-nightly.53: random start locations, random starting age)", "order": 99, "settings": {"random_start_location": true, "starting_age": "random", "open_forest": "open", "navi_return": "everywhere"}}
