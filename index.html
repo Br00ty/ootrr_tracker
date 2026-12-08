@@ -2495,6 +2495,7 @@ const Seed = (() => {
     "Ganons Castle Shadow Trial Front Chest can also be reached with the Bow (OOTRR's coming fix).",
     "GF GS Top Floor needs no Gerudo Membership Card (OOTRR's strict Skulltula rules guess it does).",
     "Bottom of the Well Front Center Bombable Chest needs Zelda's Lullaby, not explosives.",
+    "Kak Impas House Cow is played to from the back room only (Kak Impas House Back, like the Freestanding PoH). OOTRR also allows the front room.",
     "Water Temple Map Chest needs no Zelda's Lullaby.",
     "Child can go into the HF South Gossip Stone Grotto once adult has opened it (with the Hammer or Bombs).",
     "Death Mountain Summit can't be reached on the Death Mountain bean plant (OOTRR: adult with a planted or pre-planted bean).",
@@ -2589,6 +2590,9 @@ const Seed = (() => {
   // took adult Fire Arrows away without the trick; cloud200510's seed showed the whole temple out of logic)
   const EXIT_SET = {
     "Graveyard Warp Pad Region": { "Shadow Temple Entryway": "True" },
+    // 2026-12-08, the user: in the remake the cow in Impa's House is played to from the back room only (the house's
+    // front room doesn't reach it), so the cow needs Kak Impas House Back like the Freestanding PoH
+    "Kak Impas House": { "Kak Impas House Near Cow": "False" },
   };
   const EXIT_AND = {
     // 2026-11-27, the user: child Link can't get past the enemy blocking the door into the area beyond the metal
@@ -6827,11 +6831,11 @@ $("#aboutBtn").onclick = () => {
 // Popout Map Tracker (the user, 2026-11-30, in place of "Hide all but Map"): the map in a window of its own,
 // to put on a second screen while the main window keeps everything else
 let PW = null;
-// The popout's address carries this page's build (f99f6ebd7d, from tools/assemble.py), so a browser never shows it
+// The popout's address carries this page's build (f6b54dd403, from tools/assemble.py), so a browser never shows it
 // from a copy it kept of an older page (2026-12-02: the popout kept its side columns after an update), and the
 // button always (re)loads it: an open popout from an older page is brought up to date too.
 function openPopout() {
-  const u = new URL(location.href); u.search = "?popout&v=f99f6ebd7d"; u.hash = "";
+  const u = new URL(location.href); u.search = "?popout&v=f6b54dd403"; u.hash = "";
   PW = window.open(u.href, "ootrr-popout-map", "popup=yes,width=1000,height=800");
   if (PW) try { PW.focus(); } catch (e) {}
   if (!PW) { $("#dlgBody").replaceChildren(h("h3", {}, "Popout Map Tracker"), h("p", {}, "The browser blocked the new window. Allow pop-ups for this page (the icon at the right end of the address bar), then click Popout Map Tracker again."), h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); }
@@ -7431,7 +7435,7 @@ function b64(u8) { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += 
 function saveDiag() {
   const { seed, ...state } = S;
   const rep = {
-    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261207.53", build: "f99f6ebd7d",
+    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261207.53", build: "f6b54dd403",
     app: window.OOTRR_APP ? { version: window.OOTRR_APP.version || null, linux: !!window.OOTRR_APP.linux } : null,
     browser: navigator.userAgent, url: location.href.split("?")[0],
     seed: seed || null, state,
