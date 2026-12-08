@@ -282,7 +282,7 @@ body.popout .mapareas,body.popout .mapside{display:none!important}
 .pin.g{background:var(--green)}.pin.y{background:var(--yellow)}.pin.r{background:var(--red);color:#fff}.pin.done{background:var(--grey);opacity:.75}
 .pin.sel{outline:2px solid var(--gold);outline-offset:2px;z-index:3}
 /* an item seen at a check (dragged onto it): a small picture on the pin's corner, and beside the check's name */
-.pin .pinseen{position:absolute;right:-19px;top:-19px;width:26px;height:26px;border-radius:5px;background:#000c;border:1px solid var(--gold);display:flex;align-items:center;justify-content:center;pointer-events:none;color:var(--gold);font-size:12px}
+.pin .pinseen{position:absolute;right:-19px;top:-19px;width:26px;height:26px;border-radius:5px;background:#000c;border:1px solid var(--gold);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--gold);font-size:12px}
 .pin .pinseen img{width:24px;height:24px;object-fit:contain}
 .ck .seenat{display:inline-flex;align-items:center;margin-left:6px;padding:0 3px;border:1px solid var(--gold);border-radius:5px;background:#0006;color:var(--gold);font-size:11px;cursor:pointer;vertical-align:middle}
 .ck .seenat img{width:24px;height:24px;object-fit:contain}
@@ -2837,7 +2837,8 @@ function mapPins(area, key, list) {
       // a pin for one check takes the item; a pin for several opens, to drop it on the right one
       ...dropOn(n === 1 ? g.cs[0].n : null, () => { if (pinOpen !== g.id) { pinOpen = g.id; openCheck = null; renderMap(); } }),
     }, n > 1 && left(g.cs) ? String(left(g.cs)) : "",
-      (() => { const c = g.cs.find((x) => seenAt(x.n)); const p = c && itemPic(seenAt(c.n)); return c ? h("span", { class: "pinseen", title: `Saw ${seenAt(c.n)}` }, p ? h("img", { src: p, alt: "" }) : "•") : null; })()));
+      (() => { const c = g.cs.find((x) => seenAt(x.n)); const p = c && itemPic(seenAt(c.n)); return c ? h("span", { class: "pinseen", title: `Saw ${seenAt(c.n)}${n > 1 ? ` at ${shownName(c.n)}` : ""}\nDouble-click to take the mark away`,
+        onclick: (e) => { e.stopPropagation(); clearTimeout(clickTimer); }, ondblclick: (e) => { e.stopPropagation(); clearTimeout(clickTimer); clearSeen(c.n); } }, p ? h("img", { src: p, alt: "" }) : "•") : null; })()));
     if (open) {
       const left = g.u > 0.6, top = g.v > 0.6;
       fit.append(h("div", { class: "pinpop", style: `${left ? "right" : "left"}:${(left ? 1 - g.u : g.u) * 100 + 1.5}%;${top ? "bottom" : "top"}:${(top ? 1 - g.v : g.v) * 100 + 1.5}%`, onclick: (e) => e.stopPropagation() },
@@ -3060,7 +3061,7 @@ function openStones() {
 }
 const WIDE = window.matchMedia("(min-width:1500px)");
 WIDE.addEventListener("change", () => render());
-const ITEMS_HELP = "Click an item to add it, right-click to take one away. Saw an item at a check you can't take yet? Drag its tile (or a counter, key or silver rupee row) onto the check or its map pin to remember it. Logic, settings and data come from OOTRR {{OOTRR}} (GPL-3.0-or-later), and so this tracker is GPL-3.0-or-later too.";
+const ITEMS_HELP = "Click an item to add it, right-click to take one away. Saw an item at a check you can't take yet? Drag its tile (or a counter, key or silver rupee row) onto the check or its map pin to remember it; double-click the mark to take it away. Logic, settings and data come from OOTRR {{OOTRR}} (GPL-3.0-or-later), and so this tracker is GPL-3.0-or-later too.";
 function renderItems() {
   const el = $("#items"), el2 = $("#items2"); const top = el.scrollTop, top2 = el2.scrollTop;
   const wide = WIDE.matches;
@@ -3309,7 +3310,7 @@ const KIND = { chest: "chest", npc: "npc", song: "song", boss: "boss", gs: "skul
 // An item you can see at a check but can't take yet (a freestanding heart piece on a ledge, a key behind bars...):
 // drag its tile (items, arrows, equipment, songs, stones and medallions, trade items, a counter, a dungeon key or
 // boss key, a silver rupee row) onto the check's row or its map pin, and the check shows it until you take it (the
-// user, 2026-12-08). A click on the mark takes it away.
+// user, 2026-12-08). A double click on the mark (in the list or on the pin) takes it away.
 let DRAG = null, dragOpen = null;
 document.addEventListener("dragstart", (e) => {
   const el = e.target && e.target.closest ? e.target.closest("[data-drag]") : null;
@@ -3335,7 +3336,9 @@ function seenMark(n) {
   const it = seenAt(n);
   if (!it) return null;
   const p = itemPic(it);
-  return h("span", { class: "seenat", title: `You saw ${it} here (click to take the mark away)`, onclick: (e) => { e.stopPropagation(); clearTimeout(clickTimer); clearSeen(n); } },
+  // a double click takes the mark away (a single one does nothing, so a stray click can't lose it), 2026-12-08
+  return h("span", { class: "seenat", title: `You saw ${it} here\nDouble-click to take the mark away`, onclick: (e) => { e.stopPropagation(); clearTimeout(clickTimer); },
+    ondblclick: (e) => { e.stopPropagation(); clearTimeout(clickTimer); clearSeen(n); } },
     p ? h("img", { src: p, alt: it }) : it);
 }
 // one check's row (and its description when open); again() redraws the list it sits in
