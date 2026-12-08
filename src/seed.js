@@ -1034,7 +1034,12 @@ const Seed = (() => {
     // starts.rs rebuild: vanilla items, then the seed's placements
     const place = new Array(w.locs.length).fill(null);
     for (const k of real) { const v = vanilla[w.locs[k].name]; if (v !== undefined) { const i = id(v); if (i !== undefined) place[k] = i; } }
-    for (const [loc, item] of Object.entries(sd.placements)) { const k = w.lix.get(loc), i = id(item); if (k !== undefined && i !== undefined && w.locs[k].event === null) place[k] = i; }
+    // 1.0.0-nightly.53 (slice/edit.rs build_for_with → key_rings::prepare): the mod build hands the hints a seed whose
+    // keyrings read as one plain small key, so with keyrings placed its playthrough can't win and the stones get no
+    // Way of the Hero or foolish hints. The tracker follows the game's stones.
+    const placed = {};
+    for (const [loc, item] of Object.entries(sd.placements)) placed[loc] = n53 && /^Small Key Ring \(/.test(item) ? item.replace("Small Key Ring (", "Small Key (") : item;
+    for (const [loc, item] of Object.entries(placed)) { const k = w.lix.get(loc), i = id(item); if (k !== undefined && i !== undefined && w.locs[k].event === null) place[k] = i; }
     const start = Object.entries(sd.start || {}).map(([nm, c]) => [id(nm), c]).filter((p) => p[0] !== undefined);
     // the goal (Search::won): the Triforce, or with Triforce Hunt the needed pieces (1.0.0-nightly.20261204.43)
     const goal = goalOf(w, sd.vals);
@@ -1078,16 +1083,16 @@ const Seed = (() => {
       if (ar === null) continue;
       covered.add(name);
       const t = tally(ar);
-      if (name in sd.placements) t.shuffled++;
-      const item = name in sd.placements ? sd.placements[name] : place[k] !== null ? w.items.names[place[k]] : null;
+      if (name in placed) t.shuffled++;
+      const item = name in placed ? placed[name] : place[k] !== null ? w.items.names[place[k]] : null;
       if (item === null) continue;
       const need = required.has(k);
       // nightly.53: a dungeon reward left with its boss is no find (mix.rs REWARD)
-      const left = n53 && !(name in sd.placements) && (data.hints.kinds[item] || [])[0] === "DungeonReward";
+      const left = n53 && !(name in placed) && (data.hints.kinds[item] || [])[0] === "DungeonReward";
       t.valuable = t.valuable || need || (!left && valuable(item, ar));
       t.hero = t.hero || (hero.has(k) && leads(item, ar));
     }
-    for (const [name, item] of Object.entries(sd.placements)) {
+    for (const [name, item] of Object.entries(placed)) {
       if (covered.has(name)) continue;
       const ar = areaOf(name);
       if (ar !== null) { const t = tally(ar); if (n53) t.shuffled++; t.valuable = t.valuable || valuable(item, ar); }

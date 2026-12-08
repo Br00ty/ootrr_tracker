@@ -5,8 +5,16 @@ fn main() {
     let raw = ootrr_core::settings::seed::SeedFile::read(&std::path::PathBuf::from(&a[1])).unwrap();
     // the seed as the mod build hands it to the hints (slice/edit.rs: frost::prepare; hints.rs stage: frost::plain,
     // since 1.0.0-nightly.43 an Ice Trap's spot reads as a Rupee (1))
-    let seed = ootrr_core::frost::plain(&ootrr_core::frost::prepare(&raw).unwrap().0);
+    // (slice/edit.rs build_for_with: keyrings shown as their dungeon's small key before the build, nightly .53+)
+    let _rings = ootrr_core::key_rings::enter(&raw);
+    let seed = ootrr_core::frost::plain(&ootrr_core::key_rings::prepare(&ootrr_core::frost::prepare(&ootrr_core::key_rings::prepare(&raw)).unwrap().0));
+    // the data as the mod build has it (slice/edit.rs build_data): treasure, the Bombchu Bag, the Child's Wallet
     let d = ootrr_core::slice::data::Data::load().unwrap();
+    let d = if std::env::var("HINT_PLAIN").is_ok() { d } else {
+        let p = ootrr_core::slice::support::plan(&raw.settings().unwrap().settings).unwrap();
+        let d = ootrr_core::bombchu_bag::pool::with(ootrr_core::slice::treasure::with(d, p.treasure), p.bag);
+        ootrr_core::child_wallet::with(d, p.child_wallet)
+    };
     let areas = ootrr_core::hints::mix::areas(&d, &seed);
     let why: String = match ootrr_core::slice::starts::rebuild(&d, &seed) {
         Err(e) => format!("rebuild: {e}"),
