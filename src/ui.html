@@ -770,14 +770,18 @@ function withRolledDoors(sd) {
 // stone against OOTRR on 42 seeds and both of the user's AP games). Once per seed, kept with it. An Archipelago seed
 // loaded before 2026-12-04 lacks the patch's lists the hints need (ap.hint): it still reads them from the mod.
 const mixable = (sd) => !!sd && (!sd.ap || !!sd.ap.hint);
+// Kept with the tracker data they were worked out with (mixHintsData): a newer tracker works them out again, so a
+// seed loaded on an older tracker (one that knew less of its OOTRR version, 2026-12-08: a .53 seed loaded on
+// v0.3.17 kept no hints at all) gets them once the tracker is updated.
+const mixFresh = (sd) => !!sd.mixHints && sd.mixHintsData === DATA.generator;
 function withMixHints(sd) {
-  if (!mixable(sd) || sd.mixHints || !Seed.hintsFromModOnly(sd.generator, sd.vals) || !(DATA.hints && DATA.hints.mix)) return sd;
-  try { return { ...sd, hints: Seed.hintMix(Engine, DATA, sd), mixHints: "worked out" }; }
-  catch (e) { console.warn("Couldn't work out the hints:", e); return { ...sd, mixHints: `failed: ${e.message}` }; }
+  if (!mixable(sd) || mixFresh(sd) || !Seed.hintsFromModOnly(sd.generator, sd.vals) || !(DATA.hints && DATA.hints.mix)) return sd;
+  try { return { ...sd, hints: Seed.hintMix(Engine, DATA, sd), mixHints: "worked out", mixHintsData: DATA.generator }; }
+  catch (e) { console.warn("Couldn't work out the hints:", e); return { ...sd, mixHints: `failed: ${e.message}`, mixHintsData: DATA.generator }; }
 }
 function ensureWorlds() {
   if (S.seed && doorsMissing(S.seed) && !S.seed.doorRoll) { S.seed = withRolledDoors(S.seed); save(); }
-  if (S.seed && !S.seed.mixHints && mixable(S.seed) && Seed.hintsFromModOnly(S.seed.generator, S.seed.vals)) { S.seed = withMixHints(S.seed); save(); }
+  if (S.seed && !mixFresh(S.seed) && mixable(S.seed) && Seed.hintsFromModOnly(S.seed.generator, S.seed.vals)) { S.seed = withMixHints(S.seed); save(); }
   const sw = switches();
   const ent = (S.seed && S.seed.entrances) || {};
   const k = JSON.stringify([sw, ent, S.seed ? seedId(S.seed) : ""]);
