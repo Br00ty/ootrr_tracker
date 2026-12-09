@@ -2334,6 +2334,24 @@ const PIN_FIXES = {
   "KF Child Rock 15": { place: "KokiriForest", u: 0.3635, v: 0.4276 },
   "KF Child Rock 17": { place: "KokiriForest", u: 0.3652, v: 0.4301 },
   "KF Child Rock 14": { place: "KokiriForest", u: 0.3668, v: 0.4251 },
+  // 2026-12-09, the user placed them (Treasure Chest Game rooms, Song of Storms grottos)
+  "Market Treasure Chest Game Room 1 Top": { place: "Market", u: 0.2088, v: 0.5517 },
+  "Market Treasure Chest Game Room 1 Bottom": { place: "Market", u: 0.2108, v: 0.5517 },
+  "Market Treasure Chest Game Room 2 Top": { place: "Market", u: 0.2108, v: 0.5517 },
+  "Market Treasure Chest Game Room 2 Bottom": { place: "Market", u: 0.2108, v: 0.5517 },
+  "Market Treasure Chest Game Room 3 Top": { place: "Market", u: 0.2129, v: 0.5517 },
+  "Market Treasure Chest Game Room 3 Bottom": { place: "Market", u: 0.2108, v: 0.5517 },
+  "Market Treasure Chest Game Room 4 Bottom": { place: "Market", u: 0.2129, v: 0.5547 },
+  "Market Treasure Chest Game Room 4 Top": { place: "Market", u: 0.2149, v: 0.5547 },
+  "Market Treasure Chest Game Room 5 Bottom": { place: "Market", u: 0.2108, v: 0.5517 },
+  "Market Treasure Chest Game Room 5 Top": { place: "Market", u: 0.2129, v: 0.5514 },
+  "Market Treasure Chest Game Salesman": { place: "Market", u: 0.2088, v: 0.5545 },
+  "HF Storms Grotto Near Moat Adult Remake Crate 1": { place: "HyruleField", u: 0.4137, v: 0.1538 },
+  "HF Storms Grotto Near Moat Adult Remake Crate 2": { place: "HyruleField", u: 0.4137, v: 0.1508 },
+  "GV Storms Grotto Adult Remake Pot 1": { place: "GerudoValley", u: 0.3052, v: 0.4038 },
+  "GV Storms Grotto Adult Remake Pot 2": { place: "GerudoValley", u: 0.3032, v: 0.4038 },
+  "GV Storms Grotto Adult Remake Pot 3": { place: "GerudoValley", u: 0.3032, v: 0.4069 },
+  "GV Storms Grotto Adult Remake Pot 4": { place: "GerudoValley", u: 0.3052, v: 0.4069 },
 };
 // pin changes that are now part of the tracker are no longer the player's own
 for (const [n, f] of Object.entries(S.pinFix || {})) if (JSON.stringify(f) === JSON.stringify(PIN_FIXES[n])) delete S.pinFix[n];
