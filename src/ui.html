@@ -839,7 +839,11 @@ function compute() {
     // which the logic collects as it reaches them, so the reward needs Lens of Truth like in OOTRR.
     // (Archipelago: the items the room sent count too. They were left out here, so a player whose save didn't hold
     // them yet saw almost nothing in logic though the tiles were lit; a friend's seed, 2026-12-06)
-    const names = new Set([...Object.keys(S.items), ...Object.keys(S.auto.items), ...Object.keys(startTable()), ...Object.keys((S.seed && S.seed.ap && S.apItems) || {}), ...SHIELDS]);
+    // items the seed put in checks marked done count too (itemsFound / keysFound: the tile lights up from them). They
+    // were left out here, so a player tracking by hand who ticked Mido's chests (the Kokiri Sword inside) saw the sword
+    // lit but nothing in logic (a user's report, 2026-12-09); clicking the tile itself worked
+    itemsFound(""); keysFound("Small Key (");  // (builds ITEMS_FOUND and KEYS_FOUND)
+    const names = new Set([...Object.keys(S.items), ...Object.keys(S.auto.items), ...Object.keys(startTable()), ...Object.keys((S.seed && S.seed.ap && S.apItems) || {}), ...SHIELDS, ...Object.keys(ITEMS_FOUND || {}), ...Object.keys(KEYS_FOUND || {})]);
     for (const n of names) { const i = w.items.find(n), c = have(n); if (i !== undefined && c > 0) counts.push([i, n === "Pocket Egg" ? 1 : c]); }
     // the Pocket Egg tile's second stage is the Pocket Cucco (what wakes Talon)
     if (have("Pocket Egg") >= 2) { const i = w.items.find("Pocket Cucco"); if (i !== undefined) counts.push([i, 1]); }
