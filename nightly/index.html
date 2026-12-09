@@ -4240,6 +4240,25 @@ function bossChip(area) {
     onclick: (e) => { e.stopPropagation(); if (S.bossSeen[area]) delete S.bossSeen[area]; else S.bossSeen[area] = 1; save(); render(); },
   }, shown ? `boss: ${b[0]}` : "boss: ?");
 }
+// the boss (index into Seed.BOSSES) whose room a check is in, or -1 (from the logic: the location's region)
+let BOSS_ROOM_OF = null, BOSS_ROOM_W = null;
+function bossOfCheck(n) {
+  const w = worlds && worlds[0];
+  if (!w) return -1;
+  if (BOSS_ROOM_W !== w) {
+    BOSS_ROOM_W = w; BOSS_ROOM_OF = new Map();
+    const rooms = new Map(Seed.BOSSES.map((b, i) => [w.rix.get(b[2]), i]));
+    for (const [ln, l] of w.lix) { const i = rooms.get(w.locs[l].region); if (i !== undefined) BOSS_ROOM_OF.set(ln, i); }
+  }
+  const i = BOSS_ROOM_OF.get(n);
+  return i === undefined ? -1 : i;
+}
+// On a dungeon's map with Boss Shuffle, its boss room holds another dungeon's boss: that boss's checks are pinned
+// there (one pin, like a shuffled dungeon door), shown as "?" until the player knows which boss it is (the "boss: ?"
+// chip, or a check done in that room). The dungeon's own boss checks leave its map: they're behind another door.
+const bossIndexOf = (area) => Seed.BOSSES.findIndex((b) => areaName(b[0]) === area);
+// (every boss dungeon, also one that kept its own boss: listing that one's boss checks would give it away)
+function bossMoved(area) { const i = bossIndexOf(area); return bossShuffled() && i >= 0 ? i : -1; }
 function ensureWorlds() {
   if (S.seed && doorsMissing(S.seed) && !S.seed.doorRoll) { S.seed = withRolledDoors(S.seed); save(); }
   if (S.seed && !mixFresh(S.seed) && mixable(S.seed) && Seed.hintsFromModOnly(S.seed.generator, S.seed.vals)) { S.seed = withMixHints(S.seed); save(); }
@@ -6091,7 +6110,10 @@ function renderMap() {
     POP ? null : S.focus ? focusButton() : popoutButton(),
     nMaps() ? null : h("button", { class: "btn", onclick: () => { iconMsg = ""; mapMsg = ""; iconView = "main"; openIcons(); } }, "Load maps"));
   // on a child or adult map, only the checks that age can get (dungeon maps have no age)
-  const shown = (age ? [...list, ...copies, ...songs].filter((c) => { const a = ageOf(c.n); return !a || a === age[1].toLowerCase(); }) : [...list, ...copies, ...songs]);
+  const shown = (age ? [...list, ...copies, ...songs].filter((c) => { const a = ageOf(c.n); return !a || a === age[1].toLowerCase(); }) : [...list, ...copies, ...songs])
+    .filter((c) => { const i = bossMoved(area); return i < 0 || S.pinEdit || bossOfCheck(c.n) !== i; })
+    .concat((() => { const i = bossMoved(area); if (i < 0 || S.pinEdit || !(S.bossSeen[area] || bossRoomDone(area))) return [];
+      return [...R.values()].filter((c) => bossOfCheck(c.n) === BOSS_TO[i]).map(forAge); })());
   // Edit pins: the doors on this map are pins to move or place like any check
   const doorPins = S.pinEdit && m.key ? doorsOn(m.key).map((d) => ({ n: doorKey(d), st: "g", door: d })) : [];
   let body;
@@ -6356,6 +6378,27 @@ function mapPins(area, key, list) {
             cs.length ? cs.map((c) => ckRow(c, renderMap)) : h("div", { class: "hint", style: "padding:4px 10px 10px" }, all.length ? "Nothing to show with these filters." : "No tracked checks in there.")]));
     }
   }
+  // Boss Shuffle: this dungeon's boss room, with the checks of the boss behind its door (or "?")
+  { const i = bossMoved(area);
+    const own = i >= 0 ? [...R.values()].filter((c) => bossOfCheck(c.n) === i) : [];
+    const p = own.map((c) => pinOf(pinKey(c), key)).find(Boolean);
+    if (p) {
+      const id = `boss:${area}`, open = pinOpen === id, b = Seed.BOSSES[BOSS_TO[i]], hid = !(S.bossSeen[area] || bossRoomDone(area));
+      const all = hid ? [] : [...R.values()].filter((c) => bossOfCheck(c.n) === BOSS_TO[i]), cs = all.filter((c) => S.show[c.st]).sort((a, b2) => ORDER[a.st] - ORDER[b2.st]);
+      const st = cs.length ? cs[0].st : all.length && all.every((c) => c.st === "done") ? "done" : "r", pie = pieOf(cs);
+      fit.append(h("div", {
+        class: `pin door ${hid ? "unknown" : st} ${pie ? "pie" : ""} ${open ? "sel" : ""}`, style: `left:${p[1] * 100}%;top:${p[2] * 100}%${pie ? `;background:${pie}` : ""}`,
+        title: hid ? "Boss Shuffle: this boss door leads to another dungeon's boss. Go in to see which one" : `${b[1]} (${areaName(b[0])}'s boss): ${all.filter((c) => c.st === "g").length} of ${all.length} checks in logic`,
+        onclick: (e) => { e.stopPropagation(); pinOpen = open ? null : id; openCheck = null; renderMap(); },
+      }, hid ? "?" : String(left(all) || "")));
+      if (open) {
+        const lf = p[1] > 0.6, tp = p[2] > 0.6;
+        fit.append(h("div", { class: "pinpop", style: `${lf ? "right" : "left"}:${(lf ? 1 - p[1] : p[1]) * 100 + 1.5}%;${tp ? "bottom" : "top"}:${(tp ? 1 - p[2] : p[2]) * 100 + 1.5}%`, onclick: (e) => e.stopPropagation() },
+          hid ? h("div", { style: "padding:10px 12px;line-height:1.5" }, h("b", {}, "Boss room"), h("br"), "Bosses are shuffled. Go through the boss door (or click \"boss: ?\" in the dungeon list) to see which boss is in here, and its checks show up here.")
+            : [h("div", { class: "ckhead", style: "padding:8px 10px 4px" }, h("b", { style: "flex:1;color:var(--gold)" }, b[1]), h("span", { style: "color:var(--dim)" }, `${all.filter((c) => c.st === "done").length}/${all.length} done`)),
+              cs.length ? cs.map((c) => ckRow(c, renderMap)) : h("div", { class: "hint", style: "padding:4px 10px 10px" }, all.length ? "Nothing to show with these filters." : "No tracked checks in there.")]));
+      }
+    } }
   fit.onclick = () => { if (pinOpen) { pinOpen = null; renderMap(); } };
   return fit;
 }
@@ -6377,9 +6420,16 @@ function mapSide(area, key, list) {
       h("button", { class: "btn", style: "padding:1px 8px", onclick: () => { pinPlace = pinPlace === pinKey(c) ? null : pinKey(c); renderMap(); } }, pinPlace === pinKey(c) ? "Cancel" : "Place"))),
     other,
     h("div", { class: "hint" }, "Moved or placed pins are kept in this browser. Copy my pin changes and send them to the tracker's author to make them part of the tracker for everyone."));
+  // Boss Shuffle: which boss is behind this dungeon's boss door, or "?" until the player knows
+  const bi = bossMoved(area), bossKnown = bi >= 0 && (S.bossSeen[area] || bossRoomDone(area));
+  const bossNote = bi < 0 ? null : h("div", { class: "ck", style: "cursor:pointer", title: bossKnown ? "Click to hide again" : "Click to show which boss is behind this dungeon's boss door",
+    onclick: () => { if (S.bossSeen[area]) delete S.bossSeen[area]; else S.bossSeen[area] = 1; save(); render(); } },
+    h("span", { class: "door" + (bossKnown ? "" : " hid") }, bossKnown ? `boss: ${Seed.BOSSES[BOSS_TO[bi]][1]}` : "boss: ?"),
+    h("span", { class: "nm", style: "color:var(--dim)" }, bossKnown ? (BOSS_TO[bi] === bi ? "This dungeon kept its own boss" : `${areaName(Seed.BOSSES[BOSS_TO[bi]][0])}'s boss is in this dungeon's boss room; its checks are listed here`) : "Bosses are shuffled: go through the boss door to see which boss is in here"));
   // only when something here has no pin on this map (the filter chips sit in the map bar)
-  if (!off.length && !elsewhere.length) return null;
+  if (!off.length && !elsewhere.length && !bossNote) return null;
   return h("div", { class: "mapside" },
+    bossNote ? [h("h2", {}, "Boss room"), bossNote] : null,
     off.length ? [h("h2", {}, `Not on the map (${off.length})`), off.map((c) => ckRow(c, renderMap))] : null,
     other,
     h("div", { class: "hint" }, "Click a pin to list its checks; double-click a single pin, or a check in a list, to mark it done."));
@@ -7086,11 +7136,11 @@ $("#aboutBtn").onclick = () => {
 // Popout Map Tracker (the user, 2026-11-30, in place of "Hide all but Map"): the map in a window of its own,
 // to put on a second screen while the main window keeps everything else
 let PW = null;
-// The popout's address carries this page's build (a6ff008025, from tools/assemble.py), so a browser never shows it
+// The popout's address carries this page's build (a5ded267e9, from tools/assemble.py), so a browser never shows it
 // from a copy it kept of an older page (2026-12-02: the popout kept its side columns after an update), and the
 // button always (re)loads it: an open popout from an older page is brought up to date too.
 function openPopout() {
-  const u = new URL(location.href); u.search = "?popout&v=a6ff008025"; u.hash = "";
+  const u = new URL(location.href); u.search = "?popout&v=a5ded267e9"; u.hash = "";
   PW = window.open(u.href, "ootrr-popout-map", "popup=yes,width=1000,height=800");
   if (PW) try { PW.focus(); } catch (e) {}
   if (!PW) { $("#dlgBody").replaceChildren(h("h3", {}, "Popout Map Tracker"), h("p", {}, "The browser blocked the new window. Allow pop-ups for this page (the icon at the right end of the address bar), then click Popout Map Tracker again."), h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); }
@@ -7712,7 +7762,7 @@ function b64(u8) { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += 
 function saveDiag() {
   const { seed, ...state } = S;
   const rep = {
-    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261209.58", build: "a6ff008025",
+    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261209.58", build: "a5ded267e9",
     app: window.OOTRR_APP ? { version: window.OOTRR_APP.version || null, linux: !!window.OOTRR_APP.linux } : null,
     browser: navigator.userAgent, url: location.href.split("?")[0],
     seed: seed || null, state,
