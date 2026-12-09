@@ -165,6 +165,9 @@ const Seed = (() => {
     // 0.9.0-nightly.20261201.36 (WATER_NORTH): with keys that stay in the temple (own dungeon or vanilla) the Water
     // Temple's north door, to the Boss Key, starts unlocked; it still takes the Longshot to reach
     if (!olderThan(gen, NIGHTLY36) && (sk === "dungeon" || sk === "vanilla")) out.push(["water_north_door", "open"]);
+    // the nightly after .56 (FOREST_FIRST): with own dungeon keys the Forest Temple's first key door (entrance room to
+    // the hall) starts unlocked, and one Forest key leaves the pool
+    if (!olderThan(gen, NIGHTLY57) && sk === "dungeon") out.push(["forest_first_door", "open"]);
     // 0.9.0-nightly.20261125.9 slice/bombchus.rs: Bombchus in logic is forced off for everyone (old strings still load)
     // Bombchus in logic: on before nightly.9, forced off from .9 until 1.0.0-nightly.40, live again since
     if (v.bombchus_in_logic === true && (olderThan(gen, NIGHTLY9) || !olderThan(gen, NIGHTLY40))) out.push(["free_bombchu_drops", "true"]);
@@ -291,13 +294,26 @@ const Seed = (() => {
     // Well and a child's way into the Fire Temple, which the logic files test as remove_dungeon_blockages
     if (v.remove_dungeon_blockages === true) out.push(["remove_dungeon_blockages", "true"]);
     // 1.0.0-nightly.53 key_rings.rs: any keyring mode but off (no effect with vanilla small keys)
-    if (v.key_rings && v.key_rings !== "off" && v.shuffle_smallkeys !== "vanilla") out.push(["ootrr_key_rings", "on"]);
+    // after .56 the Treasure Chest Game can have a ring too, kept only when its keys are shuffled (support.rs kept_rings):
+    // a Selection of that ring alone is then no ring at all
+    if (ringsOn(v) && v.shuffle_smallkeys !== "vanilla") out.push(["ootrr_key_rings", "on"]);
+    // after .56 slice/tcg_keys.rs: Treasure Chest Game = Keys and chests shuffles its six keys (support.rs Plan::logic)
+    if (v.shuffle_treasure_reward === "keys") out.push(["shuffle_tcgkeys", "any"]);
     // child_wallet.rs: the Child's Wallet is an item (the wallet rules count one more, see childWallet)
     if (v.shuffle_child_wallet === true) out.push(["ootrr_child_wallet", "true"]);
     // No Logic (slice/no_logic.rs) turns every rule True in OOTRR's own world (its LOGIC_KEY). The tracker keeps the
     // real logic for these seeds, as OOTRR's real_world does for their playthrough: "in logic" still means what the
     // normal logic would let you reach, which is what a player wants to see (all green would say nothing)
     return out;
+  }
+  // key_rings.rs read (and support.rs kept_rings): is any ring on? Selection keeps the Treasure Chest Game's ring only
+  // with the game's keys shuffled; a Count outside 1 to the number of rings reads as off
+  function ringsOn(v) {
+    const m = v.key_rings;
+    if (!m || m === "off") return false;
+    if (m === "selection") return [].concat(v.key_rings_dungeons || []).some((d) => d !== "treasure_chest_game" || v.shuffle_treasure_reward === "keys");
+    if (m === "count") { const n = +(v.key_rings_count ?? 1); return n >= 1 && n <= 9; }
+    return true;
   }
   const clampN = (x, d, lo, hi) => { const n = Math.round(+(x ?? d)); return Math.max(lo, Math.min(hi, Number.isFinite(n) ? n : d)); };
   // triforce.rs read / settle: the hunt (count, goal), "Also requires beating Ganon", and whether the last needed
@@ -579,6 +595,9 @@ const Seed = (() => {
   // hint areas from hints/area.rs (one area per location, every spelling one name), Way of the Hero only for
   // what no route can skip (spoiler.rs pivotal), "worth a visit" from what the logic can ask for (mix.rs valuable)
   const NIGHTLY53 = "1.0.0-nightly.20261207.53";
+  // any build after .56 (the Forest Temple's open first door, the Treasure Chest Game's keys): OOTRR's nightly branch
+  // had those before it had a build, so this is "newer than .56" rather than a build's exact name
+  const NIGHTLY57 = "1.0.0-nightly.20261208.57";
   // matched by save key: old name → new name, for seeds older than .40 (a swap and reused names, so not by presence)
   const RENAMES40 = {
     "Kak GS House Under Construction": "Kak GS Near Gate Guard",
@@ -618,6 +637,12 @@ const Seed = (() => {
     "Hideout Break Room Adult Remake Flying Pot 2": "GF Hideout Hole Adult Remake Flying Pot 2",
     "Hideout Break Room Adult Remake Flying Pot 3": "GF Hideout Hole Adult Remake Flying Pot 3",
   };
+  // after nightly .56 (pots_remake.json): the two "Lon Lon Ranch" adult crates are in the Song of Storms grotto by the
+  // castle moat; the LLR child crates and Lake Hylia Child Remake Crate 1 are gone (not real spots)
+  const RENAMES57 = {
+    "Lon Lon Ranch Adult Remake Crate 1": "HF Storms Grotto Near Moat Adult Remake Crate 1",
+    "Lon Lon Ranch Adult Remake Crate 2": "HF Storms Grotto Near Moat Adult Remake Crate 2",
+  };
   const HIDEOUT33 = [["Hideout Break Room Pot 2", "GF Hideout Hole Pot"], ["Hideout 4 Torch Jail Pot 1", "Hideout Break Room Pot 2"], ["Hideout 2 Torch Jail Pot 2", "Hideout Kitchen Pot 1"]];
   function upgradeHideout(pl) {
     if (!pl || !("Hideout 4 Torch Jail Pot 1" in pl || "Hideout 2 Torch Jail Pot 2" in pl)) return pl;
@@ -630,9 +655,9 @@ const Seed = (() => {
     if (!pl) return pl;
     pl = upgradeHideout(pl);
     const old = (ren) => Object.keys(ren).some((o) => o in pl && !data.checks[o] && data.checks[ren[o]]);
-    const old082 = old(OLD_DATA_RENAMES), oldShops = old(SHOP_RENAMES), old9 = old(RENAMES9), old33 = old(RENAMES33);
-    if (!old082 && !oldShops && !old9 && !old33) return pl;
-    const ren = { ...(old082 ? OLD_DATA_RENAMES : {}), ...(oldShops ? SHOP_RENAMES : {}), ...(old9 ? RENAMES9 : {}), ...(old33 ? RENAMES33 : {}) }, out = {};
+    const old082 = old(OLD_DATA_RENAMES), oldShops = old(SHOP_RENAMES), old9 = old(RENAMES9), old33 = old(RENAMES33), old57 = old(RENAMES57);
+    if (!old082 && !oldShops && !old9 && !old33 && !old57) return pl;
+    const ren = { ...(old082 ? OLD_DATA_RENAMES : {}), ...(oldShops ? SHOP_RENAMES : {}), ...(old9 ? RENAMES9 : {}), ...(old33 ? RENAMES33 : {}), ...(old57 ? RENAMES57 : {}) }, out = {};
     // a chain of renames is followed to the end (0.8.2's HF Tunnel Ledge Chest → LLR Tunnel → LLR Tower Ledge Chest)
     for (const [n, it] of Object.entries(pl)) { let m = n; for (let i = 0; i < 4 && ren[m] && !data.checks[m]; i++) m = ren[m]; out[m] = it; }
     if (old082) for (const [a, b] of OLD_DATA_SWAPS) { const x = out[a], y = out[b]; delete out[a]; delete out[b]; if (x !== undefined) out[b] = x; if (y !== undefined) out[a] = y; }
@@ -640,11 +665,14 @@ const Seed = (() => {
   }
   // the names the seed's generator used, for the hints: a 0.8.2-data seed's stones were written from its own names
   function generatorNames(pl, gen) {
-    if (!pl || !olderThan(gen, NIGHTLY40)) return pl;
+    if (!pl || !olderThan(gen, NIGHTLY57)) return pl;
+    // up to .56: the grotto's two crates went by their Lon Lon Ranch names
+    if (!olderThan(gen, NIGHTLY40)) { const out = { ...pl }; for (const [o, nw] of Object.entries(RENAMES57)) if (nw in out && !(o in out)) { out[o] = out[nw]; delete out[nw]; } return out; }
     const out = {};
     // before .40: the names that seed's generator used (RENAMES40 back; GONE40 placements were dropped on load)
     const back = Object.fromEntries(Object.entries(RENAMES40).map(([o, n]) => [n, o]));
     for (const [n, it] of Object.entries(pl)) out[back[n] || n] = it;
+    for (const [o, nw] of Object.entries(RENAMES57)) if (nw in out && !(o in out)) { out[o] = out[nw]; delete out[nw]; }
     if (!olderThan(gen, NIGHTLY33)) return out;
     // before .33: the Hideout pots' old names (and the hint areas that went with them)
     for (const [o, nw] of Object.entries(RENAMES33)) if (nw in out && !(o in out)) { out[o] = out[nw]; delete out[nw]; }
@@ -757,6 +785,76 @@ const Seed = (() => {
       for (const [d, e] of x.warp) w.exits[e].to = x.land[at.indexOf(d)];
     }
     return lay;
+  }
+
+  // ---------- Boss Shuffle (after nightly .56, boss_shuffle.rs) ----------
+  // Each dungeon's boss door can lead to another dungeon's boss. The seed file lists it in its "entrances" map as
+  // "Boss Door <dungeon>": "<dungeon whose boss is behind it>" (Pairing::to_map), beside the dungeon doors.
+  // BOSSES: [dungeon, boss, boss room, regions before the boss door, child boss, way back out of the room (back),
+  // the dungeon's own key rule sits on the door inside (gate_inside: Jabu-Jabu's)]
+  const BOSS_DOOR = "Boss Door ";
+  const BOSSES = [
+    ["Deku Tree", "Queen Gohma", "Queen Gohma Boss Room", ["Deku Tree Before Boss"], true, true, false],
+    ["Dodongos Cavern", "King Dodongo", "King Dodongo Boss Room", ["Dodongos Cavern Before Boss"], true, true, false],
+    ["Jabu Jabus Belly", "Barinade", "Barinade Boss Room", ["Jabu Jabus Belly Before Boss"], true, true, true],
+    ["Forest Temple", "Phantom Ganon", "Phantom Ganon Boss Room", ["Forest Temple Before Boss"], false, false, false],
+    ["Fire Temple", "Volvagia", "Volvagia Boss Room", ["Fire Temple Before Boss", "Fire Temple Near Boss"], false, false, false],
+    ["Water Temple", "Morpha", "Morpha Boss Room", ["Water Temple Before Boss"], false, false, false],
+    ["Shadow Temple", "Bongo Bongo", "Bongo Bongo Boss Room", ["Shadow Temple Before Boss"], false, false, false],
+    ["Spirit Temple", "Twinrova", "Twinrova Boss Room", ["Spirit Temple Before Boss"], false, false, false],
+  ];
+  const bossIndex = (d) => BOSSES.findIndex((b) => b[0].toLowerCase() === String(d).toLowerCase());
+  // Pairing::from_map: to[door] = boss index, or null when the seed moves no boss
+  function bossPairing(map) {
+    const to = BOSSES.map((_, i) => i);
+    let any = false;
+    for (const [k, v] of Object.entries(map || {})) {
+      if (!k.startsWith(BOSS_DOOR)) continue;
+      any = true;
+      const i = bossIndex(k.slice(BOSS_DOOR.length)), t = bossIndex(v);
+      if (i < 0 || t < 0) throw new Error(`the seed has a boss door the tracker doesn't know: ${k} → ${v}`);
+      to[i] = t;
+    }
+    if (!any) return null;
+    if (new Set(to).size !== BOSSES.length) throw new Error("the seed's boss doors don't use every boss once");
+    return to;
+  }
+  // the dungeon doors alone (the boss doors share the map)
+  const dungeonDoors = (map) => Object.fromEntries(Object.entries(map || {}).filter(([k]) => !k.startsWith(BOSS_DOOR)));
+  // boss_shuffle.rs wire(): door i leads into boss to[i]'s room (rule: door i's own rule unless its key sits inside,
+  // and the inside door's rule of the boss it leads to when that boss keeps its key rule inside); the boss room's way
+  // back leads to the dungeon Link came from (open for the child bosses, shut for the adult ones), and the boss's blue
+  // warp lands outside that dungeon's door. at: the dungeon behind each door (applyEntrances), for the warps.
+  function applyBosses(E, w, to, T, lay) {
+    if (!to) return;
+    const reg = (n) => { const i = w.rix.get(n); if (i === undefined) throw new Error(`boss shuffle: the logic has no region ${n}`); return i; };
+    const room = BOSSES.map((b) => reg(b[2])), before = BOSSES.map((b) => reg(b[3][0]));
+    const door = BOSSES.map((b, i) => b[3].flatMap((n) => w.regions[reg(n)].exits.filter((e) => w.exits[e].to === room[i])));
+    door.forEach((d, i) => { if (!d.length) throw new Error(`boss shuffle: no exit leads into ${BOSSES[i][2]}`); });
+    const back = room.map((r) => w.regions[r].exits.find((e) => !w.regions[w.exits[e].to].name.includes("Blue Warp")));
+    const rule = (e) => w.exits[e].rule.node, yes = { t: "const", v: true };
+    const orig = door.map((d) => d.map((e) => rule(e)));
+    to.forEach((t, i) => {
+      if (t === i) return;
+      const inner = BOSSES[t][6] ? orig[t][0] : yes;
+      door[i].forEach((e, k) => E.rewire(w, e, room[t], [BOSSES[i][6] ? yes : orig[i][k], inner]));
+    });
+    let warp = null;
+    if (T) {
+      const x = doorWires(w, T), names = T.doors.map((d) => d[0].toLowerCase());
+      const at = T.doors.map((d, spot) => { const k = names.indexOf(String((lay || {})[d[0]] || d[0]).toLowerCase()); return k < 0 ? spot : k; });
+      warp = (b, src) => {
+        const d = names.indexOf(BOSSES[b][0].toLowerCase()), s = names.indexOf(BOSSES[src][0].toLowerCase());
+        const wp = x.warp.find(([dd]) => dd === d);
+        if (wp && s >= 0) w.exits[wp[1]].to = x.land[at.indexOf(s)];
+      };
+    }
+    BOSSES.forEach((_, b) => {
+      const src = to.indexOf(b);
+      if (src === b || src < 0) return;
+      if (back[b] !== undefined) E.rewire(w, back[b], before[src], [{ t: "const", v: BOSSES[b][5] }]);
+      if (warp) warp(b, src);
+    });
   }
 
   // Random start locations (1.0.0-nightly.53, spawn/logic.rs wire): the seed's spawns name a spot per age
@@ -1040,7 +1138,7 @@ const Seed = (() => {
         const loc_fixes = olderThan(sd.generator, NIGHTLY47) ? {} : { ...((sd.vals && sd.vals.shuffle_child_wallet === true && data.shop_rules_cw) || data.shop_rules || {}) };
         w = E.buildWorld({ ...data, loc_fixes }, applySwitches(data.settings, sd.switches), patchesOf(sd.switches));
       }
-      applyEntrances(w, data.entrances, sd.entrances || {}, data.entr_roll);
+      { const lay = applyEntrances(w, data.entrances, dungeonDoors(sd.entrances), data.entr_roll); applyBosses(E, w, bossPairing(sd.entrances), data.entr_roll, lay); }
       applySpawns(w, data.spawn_spots, sd.spawns);
     } catch (e) { return none; }
     const id = (n) => w.items.find(n), tri = id("Triforce");
@@ -1518,6 +1616,6 @@ const Seed = (() => {
     }
     return out.length ? out : null;
   }
-  return { hintMix, startReward, rollDoors, soulItems, doorWires, wireDoors, hintsFromModOnly, RENAMES40, NIGHTLY40, followsStable, stableVersion, tooNew, tooNewText, enabled, poolOf, hintsFromGame, tradeShuffle, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, parseRace, applyEntrances, applySpawns, withFixes, shopFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9, RENAMES33 };
+  return { BOSSES, bossPairing, dungeonDoors, applyBosses, hintMix, startReward, rollDoors, soulItems, doorWires, wireDoors, hintsFromModOnly, RENAMES40, NIGHTLY40, followsStable, stableVersion, tooNew, tooNewText, enabled, poolOf, hintsFromGame, tradeShuffle, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, parseRace, applyEntrances, applySpawns, withFixes, shopFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9, RENAMES33, RENAMES57 };
 })();
 if (typeof module !== "undefined") module.exports = Seed;

@@ -35,7 +35,8 @@ fn main() {
     // dungeon entrance shuffle: rewire the doors the seed lists
     if let Some(e) = j.get("entrances").and_then(|e| e.as_obj()) {
         let m: std::collections::BTreeMap<String, String> = e.iter().map(|(k, v)| (k.clone(), v.as_str().unwrap().to_string())).collect();
-        if !m.is_empty() { ootrr_core::entr::logic::apply(&mut w, &ootrr_core::entr::Layout::from_map(&m).unwrap()).unwrap(); }
+        // slice/starts.rs: the dungeon doors, then (after nightly .56) the boss doors, which share the map
+        if !m.is_empty() { ootrr_core::entr::restore(&mut w, &m).unwrap(); ootrr_core::boss_shuffle::restore(&mut w, &m).unwrap(); }
     }
     // random start locations (nightly .53+, spawn/logic.rs apply): the spawn exits lead to the rolled spots
     if let Some(e) = j.get("spawns").and_then(|e| e.as_obj()) {

@@ -28,6 +28,7 @@ def deps(s, vals):
         o = by[d['on']]
         if 'is' in d: vals[d['on']] = d['is']
         elif 'in' in d: vals[d['on']] = d['in'][0]
+        elif 'not' in d and 'choices' not in o: vals[d['on']] = d['not'] + 1 if d['not'] + 1 <= o.get('max', d['not'] + 1) else d['not'] - 1  # a number (nightly: heart_pool needs starting_hearts != 3)
         elif 'not' in d: vals[d['on']] = [c['id'] for c in o['choices'] if c['id'] != d['not']][0]
         deps(o, vals)
     return vals

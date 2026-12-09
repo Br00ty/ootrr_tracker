@@ -798,6 +798,16 @@ const Engine = (() => {
     }
   }
 
-  return { parse, buildWorld, Search, escape };
+  // point exit e at region `to` with a rule built from rule nodes (all of them must hold; none: always), as OOTRR's
+  // boss_shuffle.rs wire() does. The search finds an exit to retest by the items in its rule, so the new rule's items
+  // are added to that index (an item the old rule had and the new one hasn't only costs a needless retest)
+  function rewire(w, e, to, nodes) {
+    const v = (nodes || []).filter((n) => !(n.t === "const" && truthy(n.v)));
+    const rule = mkRule(v.length === 0 ? { t: "const", v: true } : v.length === 1 ? v[0] : { t: "and", v });
+    w.exits[e].to = to; w.exits[e].rule = rule;
+    for (const i of rule.deps) if (!w.users[i].includes(e)) w.users[i].push(e);
+    if (rule.tod && !w.todUsers.includes(e)) w.todUsers.push(e);
+  }
+  return { parse, buildWorld, Search, escape, rewire };
 })();
 if (typeof module !== "undefined") module.exports = Engine;

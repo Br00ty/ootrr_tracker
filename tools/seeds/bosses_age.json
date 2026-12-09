@@ -1,0 +1,12 @@
+{
+ "id": "bosses_age",
+ "name": "Boss Shuffle age restricted test",
+ "tip": "test",
+ "order": 99,
+ "settings": {
+  "boss_shuffle": "age_restricted",
+  "starting_hearts": 5,
+  "heart_pool": "pieces",
+  "shuffle_smallkeys": "keysanity"
+ }
+}

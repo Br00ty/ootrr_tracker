@@ -1,0 +1,10 @@
+{
+ "id": "bosses",
+ "name": "Boss Shuffle test",
+ "tip": "test",
+ "order": 99,
+ "settings": {
+  "boss_shuffle": "full",
+  "shuffle_entrances": "dungeons"
+ }
+}

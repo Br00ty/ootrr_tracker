@@ -510,6 +510,11 @@ const DUNGEONS = [
   ["Thieves' Hideout","Small Key (Thieves Hideout)",4,null],
   ["Ganon's Castle","Small Key (Ganons Castle)",1,"Boss Key (Ganons Castle)"],
 ];
+// after OOTRR nightly .56 (slice/tcg_keys.rs): Treasure Chest Game = Keys and chests shuffles the game's six keys (or
+// its keyring). Its row shows with the dungeons' only then
+const TCG_ROW = ["Treasure Chest Game", "Small Key (Treasure Chest Game)", 6, null];
+const tcgKeys = () => { const v = S.seed ? S.seed.vals : manualVals(); return !!v && v.shuffle_treasure_reward === "keys"; };
+const keyRows = () => (tcgKeys() ? [...DUNGEONS, TCG_ROW] : DUNGEONS);
 // The five silver rupee rooms OOTRR can shuffle (slice/silver.rs): five Silver Rupees each open the room.
 // [dungeon, room, item, the spare flags the 1st to 4th set, the flags the 5th sets]
 const SILVER = [
@@ -540,6 +545,7 @@ const DEFAULT = {
   settings: Object.fromEntries(DATA.schema.map((s) => [s.id, s.default])),
   seed: null,
   reveal: {},  // dungeons whose door the player has uncovered (dungeon entrance shuffle)
+  bossSeen: {},  // dungeons whose boss door the player has uncovered (Boss Shuffle): { "Fire Temple": 1 }
   heard: {},   // gossip stones the player has talked to: { GOSSIP_label: 1 }
   showLogic: false,
   focus: false,  // "Hide all but Map/Locations": only the map, or only the location lists  // every check shows its logic under it (the "Show logic" button)
@@ -561,7 +567,7 @@ if (POP) { S.view = "map"; S.focus = false; S.pinEdit = false; document.body.cla
 const OLD_NAMES = { "Market 10 Big Poes": "Market 5 Big Poes", "Market 10 Big Poes Hint": "Market 5 Big Poes Hint",  // OOTRR 0.6.2
   "HF Lake Poe Chest": "LH Poe Chest", "HF Tunnel Ledge Chest": "LLR Tower Ledge Chest",  // OOTRR 0.8.3 nightly (and 0.9.0)
   ...Seed.SHOP_RENAMES,  // 0.8.3-nightly.20261123.5: shop shelves named by position
-  ...Seed.RENAMES9, ...Seed.RENAMES33,
+  ...Seed.RENAMES9, ...Seed.RENAMES33, ...Seed.RENAMES57,  // RENAMES57: the moat grotto's crates (after nightly .56)
   // 1.0.0-nightly.40 Kokiri Forest rupees (not the two Kakariko Skulltulas, a swap: their ticks come back from the save)
   ...Object.fromEntries(Object.entries(Seed.RENAMES40).filter(([, n]) => !(n in Seed.RENAMES40))) };  // 0.9.0-nightly.20261125.9: the remake's rupees, hearts and grotto checks got real names
 // Saria's gift used to be detected by a flag OOTRR sets on every new game, so it could be ticked from the save
@@ -727,7 +733,7 @@ function keysFound(n) {
       const ring = /^Small Key Ring \((.+)\)$/.exec(it), k = ring ? `Small Key (${ring[1]})` : it;
       KEYS_FOUND[k] = ring ? 99 : (KEYS_FOUND[k] || 0) + 1;
     }
-    for (const [, sk, m] of DUNGEONS) if (KEYS_FOUND[sk]) KEYS_FOUND[sk] = Math.min(KEYS_FOUND[sk], m);
+    for (const [, sk, m] of [...DUNGEONS, TCG_ROW]) if (KEYS_FOUND[sk]) KEYS_FOUND[sk] = Math.min(KEYS_FOUND[sk], m);
     for (const k of Object.keys(KEYS_FOUND)) if (k.startsWith("Silver Rupee (")) KEYS_FOUND[k] = Math.min(KEYS_FOUND[k], 5);
   }
   return KEYS_FOUND[n] || 0;
@@ -789,6 +795,39 @@ function withMixHints(sd) {
   try { return { ...sd, hints: Seed.hintMix(Engine, DATA, sd), mixHints: "worked out", mixHintsData: DATA.generator }; }
   catch (e) { console.warn("Couldn't work out the hints:", e); return { ...sd, mixHints: `failed: ${e.message}`, mixHintsData: DATA.generator }; }
 }
+let BOSS_TO = null;
+// ---------- Boss Shuffle (after OOTRR nightly .56) ----------
+// Each boss door can lead to another dungeon's boss (BOSS_TO, from the seed). Which one is a spoiler, so each dungeon's
+// row says "boss: ?" until the player clicks it or has done a check in the boss room behind its door. The boss's own
+// checks (its Heart Container, its reward) stay listed under the boss's own dungeon.
+const bossShuffled = () => !!BOSS_TO && BOSS_TO.some((t, i) => t !== i);
+// the boss behind a dungeon's (tracker area name) boss door: [boss name, the boss's own dungeon], or null
+function bossBehind(area) {
+  if (!bossShuffled()) return null;
+  const i = Seed.BOSSES.findIndex((b) => areaName(b[0]) === area);
+  if (i < 0) return null;
+  const b = Seed.BOSSES[BOSS_TO[i]];
+  return [b[1], areaName(b[0])];
+}
+// has the player done a check in the boss room behind this door? (then the door is no secret)
+function bossRoomDone(area) {
+  const i = Seed.BOSSES.findIndex((b) => areaName(b[0]) === area), w = worlds && worlds[0];
+  if (i < 0 || !w) return false;
+  const room = w.rix.get(Seed.BOSSES[BOSS_TO[i]][2]);
+  for (const [n, l] of w.lix) if (w.locs[l].region === room && w.locs[l].event === null && isDone(n)) return true;
+  return false;
+}
+function bossChip(area) {
+  const b = bossBehind(area);
+  if (!b) return null;
+  const shown = !!S.bossSeen[area] || bossRoomDone(area), own = b[1] === area;
+  return h("span", {
+    class: `door ${shown ? "" : "hid"}`,
+    title: shown ? (own ? `${area}'s boss door leads to its own boss, ${b[0]}.` : `${area}'s boss door leads to ${b[0]}, ${b[1]}'s boss. ${b[0]}'s checks are listed under ${b[1]}.`) + (S.bossSeen[area] ? " Click to hide again." : "")
+      : "Boss Shuffle: click to show which boss this dungeon's boss door leads to. It also shows by itself once you've done a check in that boss's room.",
+    onclick: (e) => { e.stopPropagation(); if (S.bossSeen[area]) delete S.bossSeen[area]; else S.bossSeen[area] = 1; save(); render(); },
+  }, shown ? `boss: ${b[0]}` : "boss: ?");
+}
 function ensureWorlds() {
   if (S.seed && doorsMissing(S.seed) && !S.seed.doorRoll) { S.seed = withRolledDoors(S.seed); save(); }
   if (S.seed && !mixFresh(S.seed) && mixable(S.seed) && Seed.hintsFromModOnly(S.seed.generator, S.seed.vals)) { S.seed = withMixHints(S.seed); save(); }
@@ -801,9 +840,11 @@ function ensureWorlds() {
   const D = Seed.withFixes(DATA, S.seed ? S.seed.vals : manualVals(), S.seed ? S.seed.placements : null, S.seed ? S.seed.shops : null, S.seed ? S.seed.generator : null);
   worlds = [Engine.buildWorld(D, settingsFor(false), p), Engine.buildWorld(D, settingsFor(true), p)];
   LAYOUT = {}; ENTR_ERR = "";
-  try { for (const w of worlds) { LAYOUT = Seed.applyEntrances(w, DATA.entrances, ent, DATA.entr_roll); Seed.applySpawns(w, DATA.spawn_spots, S.seed && S.seed.spawns); } }
+  // Boss Shuffle (after nightly .56): the seed's boss doors share its entrances map; BOSS_TO[door] = boss behind it
+  BOSS_TO = null;
+  try { for (const w of worlds) { LAYOUT = Seed.applyEntrances(w, DATA.entrances, Seed.dungeonDoors(ent), DATA.entr_roll); BOSS_TO = Seed.bossPairing(ent); Seed.applyBosses(Engine, w, BOSS_TO, DATA.entr_roll, LAYOUT); Seed.applySpawns(w, DATA.spawn_spots, S.seed && S.seed.spawns); } }
   catch (e) {
-    ENTR_ERR = e.message; LAYOUT = {};
+    ENTR_ERR = e.message; LAYOUT = {}; BOSS_TO = null;
     worlds = [Engine.buildWorld(D, settingsFor(false), p), Engine.buildWorld(D, settingsFor(true), p)];
   }
   worldKey = k;
@@ -830,10 +871,8 @@ const HIDDEN_CHECKS = new Set([
   "Jabu Jabus Belly Main Remake Crate 1",
   "Jabu Jabus Belly Before Boss Remake Crate 1",
   // 2026-11-27: in the no-seed list (OOTRR 0.6.0's) but no OOTRR seed has ever placed them, and they have no pin.
-  // Left out until someone reports one in the game
-  "Market Treasure Chest Game Salesman",
-  "Market Treasure Chest Game Room 4 Top", "Market Treasure Chest Game Room 4 Bottom",
-  "Market Treasure Chest Game Room 5 Top", "Market Treasure Chest Game Room 5 Bottom",
+  // Left out until someone reports one in the game. (The Treasure Chest Game's Salesman and Rooms 4 and 5 were here
+  // too, until OOTRR's nightly after .56 placed them with Treasure Chest Game = Keys and chests)
   "Kak Granny Buy Blue Potion",
   "ZR Magic Bean Salesman",
 ]);
@@ -1644,7 +1683,7 @@ body.key .card{background:var(--key)}body.key .card .split>div{background:var(--
 .t .lb{position:absolute;left:0;right:0;top:1px;font-size:8.5px;font-weight:700;color:#e9d7a6;text-shadow:0 0 3px #000,0 0 3px #000;letter-spacing:.02em}
 `;
 const CAST_SHORT = { "Forest Temple": "Forest", "Fire Temple": "Fire", "Water Temple": "Water", "Shadow Temple": "Shadow", "Spirit Temple": "Spirit",
-  "Bottom of the Well": "Well", "Gerudo Proving Ground": "GPG", "Thieves' Hideout": "Hideout", "Ganon's Castle": "Ganon" };
+  "Bottom of the Well": "Well", "Gerudo Proving Ground": "GPG", "Thieves' Hideout": "Hideout", "Ganon's Castle": "Ganon", "Treasure Chest Game": "TCG" };
 function openBroadcast() {
   if (BW && !BW.closed) { BW.focus(); return; }
   BW = window.open("", NIGHTLY_PAGE ? "ootrr-broadcast-nightly" : "ootrr-broadcast", "popup=yes,width=430,height=760");
@@ -1698,7 +1737,7 @@ function castCard() {
     h("div", { class: "rews" }, REWARDS.filter((r) => r[3] === "stone").map(([n, l, m]) => castTile(n, l, m)), h("div", { class: "dv" }),
       REWARDS.filter((r) => r[3] === "med").map(([n, l, m]) => castTile(n, l, m))),
     // each dungeon's small keys (found / in it) and its boss key; click to add, right-click to take one away
-    h("div", { class: "keys" }, DUNGEONS.map(([dn, sk, m, bk]) => {
+    h("div", { class: "keys" }, keyRows().map(([dn, sk, m, bk]) => {
       const v = have(sk), b = bk ? have(bk) : 0, kp = pic("Item_Dungeon_SmallKey"), bp = pic("Item_Dungeon_BossKey");
       return h("div", { class: `dk ${v || b ? "on" : ""}`, title: `${dn}: ${v}/${m} small keys${bk ? `, boss key ${b ? "found" : "not found"}` : ""}` },
         h("div", { class: "nm" }, CAST_SHORT[dn] || dn),
@@ -1726,9 +1765,9 @@ function renderBroadcast() {
   const d = BW.document, row = (cls, kids) => h("div", { class: `row ${cls}` }, kids), sep = () => h("div", { class: "sep" });
   const counters = shownCounters().map(([n, l, m]) => { const max = n === "Piece of Heart" ? 36 : maxOf(m), v = shownCount(n); return castTile(n, l.replace(" turned in", ""), max, { on: v > 0, count: v, title: l }); });
   // one tile per dungeon with its small keys as the number, and under it the dungeon's boss key (if it has one)
-  const keys = DUNGEONS.map(([dn, sk, m, bk]) => { const v = have(sk);
+  const keys = keyRows().map(([dn, sk, m, bk]) => { const v = have(sk);
     return castTile(sk, `${CAST_SHORT[dn]} keys`, m, { pic: pic("Item_Dungeon_SmallKey") || null, on: v > 0, count: v, label: CAST_SHORT[dn] || dn, title: `${dn} small keys` }); });
-  const bosses = DUNGEONS.map(([dn, , , bk]) => bk ? castTile(bk, `${CAST_SHORT[dn]} boss key`, 1, { pic: pic("Item_Dungeon_BossKey") || null, title: `${dn} boss key` }) : h("div"));
+  const bosses = keyRows().map(([dn, , , bk]) => bk ? castTile(bk, `${CAST_SHORT[dn]} boss key`, 1, { pic: pic("Item_Dungeon_BossKey") || null, title: `${dn} boss key` }) : h("div"));
   const panel = S.castLayout === "card" ? castCard() : h("div", { class: "panel" },
     row("g6", INV.map(([n, l, m]) => castTile(n, l, m))),
     row("g6", [...ARROWS, ...REWARDS.filter((r) => r[3] === "stone")].map(([n, l, m]) => castTile(n, l, m))),
@@ -2101,13 +2140,8 @@ const PIN_FIXES = {
   "DMC GS Crate": { place: "DeathMountainCrater", u: 0.5426, v: 0.7709 },
   "DMC Upper Local Child Remake Crate 2": { place: "DeathMountainCrater", u: 0.5486, v: 0.7709 },
   "DMC Upper Local Child Remake Crate 1": { place: "DeathMountainCrater", u: 0.5600, v: 0.7790 },
-  // the ranch crates (in Hyrule Field's frame), spread 3.6x; Adult Remake Crate 1 and 2 are the adult copies of Child
-  // Remake Crate 1 and 3 (OOTRR's tracker data pairs their keys as Hyrule Field Crate 9 and 8) and had no pin
-  "Lon Lon Ranch Child Remake Crate 1": { place: "HyruleField", u: 0.4178, v: 0.1392 },
-  "Lon Lon Ranch Child Remake Crate 2": { place: "HyruleField", u: 0.4351, v: 0.1543 },
-  "Lon Lon Ranch Child Remake Crate 3": { place: "HyruleField", u: 0.4081, v: 0.1478 },
-  "Lon Lon Ranch Adult Remake Crate 1": { place: "HyruleField", u: 0.4178, v: 0.1392 },
-  "Lon Lon Ranch Adult Remake Crate 2": { place: "HyruleField", u: 0.4081, v: 0.1478 },
+  // (after nightly .56 the "Lon Lon Ranch" remake crates turned out to be two crates in the Song of Storms grotto by the
+  // castle moat, OOTRR's HF Storms Grotto Near Moat; the ranch pins they had here are gone, the grotto's need placing)
   // the race rupees, beside the race's chests (the race is down Dampe's grave, off the map)
   "Graveyard Dampe Race Rupee 1": { place: "Graveyard", u: 0.3605, v: 0.3181 },
   "Graveyard Dampe Race Rupee 2": { place: "Graveyard", u: 0.362, v: 0.3181 },
@@ -3108,7 +3142,7 @@ function renderItems() {
     h("h2", {}, "Counters"),
     h("table", { class: "dtab" }, shownCounters().map(([n, l, m]) => h("tr", { draggable: "true", "data-drag": n, title: n === TRIFORCE[0] ? `${triforceHunt().goal} needed of ${triforceHunt().count}` : undefined }, h("td", {}, picOf(n, 1) ? h("img", { class: "ico", src: picOf(n, 1), alt: "" }) : null, l), h("td", { style: "text-align:right" }, counter(n, n === "Piece of Heart" ? 36 : maxOf(m)))))),
     h("h2", {}, "Dungeon keys"),
-    h("table", { class: "dtab" }, [...soulOnlyRows(), ...DUNGEONS.map(([d, sk, m, bk]) => h("tr", { title: hintTip(sk).trim() || undefined, class: hintTip(sk) ? "hinted" : "" },
+    h("table", { class: "dtab" }, [...soulOnlyRows(), ...keyRows().map(([d, sk, m, bk]) => h("tr", { title: hintTip(sk).trim() || undefined, class: hintTip(sk) ? "hinted" : "" },
       h("td", { title: d }, d), h("td", { draggable: "true", "data-drag": sk }, pic("Item_Dungeon_SmallKey") ? h("img", { class: "ico", src: pic("Item_Dungeon_SmallKey"), alt: "small keys", title: "Small keys" }) : null, counter(sk, m)),
       h("td", { style: "text-align:right" }, bk ? h("span", { class: `bk ${have(bk) ? "on" : ""} ${pic("Item_Dungeon_BossKey") ? "pic" : ""}`, draggable: "true", "data-drag": bk, title: "Boss key", onclick: () => bump(bk, 1, S.items[bk] ? -1 : 1) }, pic("Item_Dungeon_BossKey") ? h("img", { src: pic("Item_Dungeon_BossKey"), alt: "Boss key" }) : "Boss key") : ""), soulCell(d)))]),
     // the rooms whose Silver Rupees OOTRR can shuffle; when it doesn't, they're where they always are and count as you find them
@@ -3149,7 +3183,7 @@ function areaRow(name, also = [], onMap = false) {
     }, shown ? `behind ${where}` : "door: ?");
   }
   return h("div", { class: `area ${S.area === name || also.includes(S.area) ? "sel" : ""} ${t.done === list.length ? "done" : ""}`, title: entranceTip, onclick: () => { S.area = name; render(); } },
-    h("span", { class: "nm" }, name, door),
+    h("span", { class: "nm" }, name, door, bossChip(name)),
     h("span", { class: "pills" }, list.some((c) => apHintOf(c.n)) ? h("span", { class: "pill aph", title: list.filter((c) => apHintOf(c.n)).map((c) => `${shownName(c.n)}: ${apHintText(c.n)}`).join("\n") }, `${list.filter((c) => apHintOf(c.n)).length} AP`) : null, t.g ? h("span", { class: "pill g" }, t.g) : null, t.y ? h("span", { class: "pill y" }, t.y) : null, t.r && !t.g && !t.y ? h("span", { class: "pill r" }, t.r) : null, !t.g && !t.y && !t.r ? h("span", { style: "color:var(--faint);font-size:11px" }, "✓") : null));
 }
 // the Map Tracker's squeezed area list: the same rows (and counts) as the Location Tracker's columns
@@ -3731,7 +3765,7 @@ function useRace(r) {
   S.settings = Object.fromEntries(DATA.schema.filter((x) => x.id in r.vals).map((x) => [x.id, r.vals[x.id]]));
   S.race = { seed: r.seed, hash: r.hash, generator: r.generator, settingsString: r.settingsString, warn: r.warn || [] };
   S.runSeed = raceId(r);
-  if (fresh) { newRun("new race seed: " + raceId(r)); S.reveal = {}; if (!prev) S.resetAt = 0; }
+  if (fresh) { newRun("new race seed: " + raceId(r)); S.reveal = {}; S.bossSeen = {}; if (!prev) S.resetAt = 0; }
   save(); W.err = ""; render();
 }
 function useSeed(sd) {
@@ -3746,7 +3780,7 @@ function useSeed(sd) {
   S.seed = sd;
   S.runSeed = seedId(sd);
   // the very first seed has no last run to leave behind, so its saves are read as before
-  if (fresh) { newRun("new seed: " + seedId(sd)); S.reveal = {}; if (!prev) S.resetAt = 0; }
+  if (fresh) { newRun("new seed: " + seedId(sd)); S.reveal = {}; S.bossSeen = {}; if (!prev) S.resetAt = 0; }
   save();
   W.err = "";
   render();
@@ -4158,7 +4192,7 @@ for (const L of [INV, ARROWS, GEAR, CHILD_TRADE, ADULT_TRADE, SONGS, REWARDS]) f
 Object.defineProperty(MAX, "Progressive Wallet", { get: () => (childWalletOn() ? 3 : 2), enumerable: true, configurable: true });
 for (const [n, , m] of COUNTERS) if (typeof m !== "function") MAX[n] = m;
 MAX[TRIFORCE[0]] = 100;
-for (const [, sk, m, bk] of DUNGEONS) { MAX[sk] = m; if (bk) MAX[bk] = 1; }
+for (const [, sk, m, bk] of [...DUNGEONS, TCG_ROW]) { MAX[sk] = m; if (bk) MAX[bk] = 1; }
 for (const [, , it] of SILVER) MAX[it] = 5;
 for (const n of SHIELDS) MAX[n] = 1;  // each shield is a tier of the Shield (have() reads it from the tier)
 

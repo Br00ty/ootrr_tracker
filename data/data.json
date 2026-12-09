@@ -270,7 +270,8 @@
     "HF Fairy Grotto":"here(can_blast_or_smash)",
     "HF South Gossip Stone Grotto":"can_open_bomb_grotto",
     "HF Grotto South of LLR Tower":"can_open_bomb_grotto",
-    "HF Grotto Near Zora River":"can_open_bomb_grotto"
+    "HF Grotto Near Zora River":"can_open_bomb_grotto",
+    "HF Storms Grotto Near Moat":"can_open_storm_grotto"
    }
   },
   {
@@ -1676,6 +1677,7 @@
   {"n":"HF Fairy Grotto","l":{"Free Fairies @ HF Fairy Grotto":"has_bottle"},"x":{"Hyrule Field":"True"}},
   {"n":"HF Grotto South of LLR Tower","l":{"HF GS Grotto South of LLR Tower":"can_use(Hookshot) or can_use(Boomerang)"},"x":{"Hyrule Field":"True"}},
   {"n":"HF Grotto Near Zora River","x":{"Hyrule Field":"True"}},
+  {"n":"HF Storms Grotto Near Moat","x":{"Hyrule Field":"True"}},
   {
    "n":"HF South Gossip Stone Grotto",
    "l":{
@@ -2142,7 +2144,11 @@
   },
   {
    "n":"Jabu Jabus Belly Beginning",
-   "x":{"Zoras Fountain":"True","Jabu Jabus Belly Main":"can_use_projectile","Farores Wind Warp":"can_use(Farores_Wind)"},
+   "x":{
+    "Zoras Fountain":"True",
+    "Jabu Jabus Belly Main":"                 (is_adult and (Bow or Hookshot or can_use(Boomerang) or can_use(Slingshot))) or                 (is_child and (Slingshot or Boomerang))",
+    "Farores Wind Warp":"can_use(Farores_Wind)"
+   },
    "d":"Jabu Jabus Belly"
   },
   {
@@ -2204,7 +2210,7 @@
    },
    "x":{
     "SFM Forest Temple Entrance Ledge":"True",
-    "Forest Temple Central Area":"                 (Small_Key_Forest_Temple, 1) and (adult_attack or can_child_attack or Nuts)",
+    "Forest Temple Central Area":"                 (forest_first_door == 'open' or (Small_Key_Forest_Temple, 1)) and                 (adult_attack or can_child_attack or Nuts)",
     "Farores Wind Warp":"can_use(Farores_Wind)"
    },
    "d":"Forest Temple"
@@ -2226,7 +2232,7 @@
    },
    "x":{
     "Forest Temple NW Outdoors":"can_play(Song_of_Time) or is_child",
-    "Forest Temple Block Push Room":"(Small_Key_Forest_Temple, 2)",
+    "Forest Temple Block Push Room":"forest_keys(2)",
     "Forest Temple Basement":"                 (Forest_Temple_Jo_and_Beth and Forest_Temple_Amy_and_Meg) or forest_temple_shortcuts"
    },
    "d":"Forest Temple"
@@ -2267,8 +2273,8 @@
    "n":"Forest Temple Block Push Room",
    "l":{"Forest Temple Eye Switch Chest":"                 Progressive_Strength_Upgrade and (can_use(Bow) or can_use(Slingshot))"},
    "x":{
-    "Forest Temple Bow Region":"                 (Progressive_Strength_Upgrade and (Small_Key_Forest_Temple, 3) and is_adult) and armed_melee",
-    "Forest Temple Straightened Hall":"                 Progressive_Strength_Upgrade and (Small_Key_Forest_Temple, 3) and can_use(Bow)"
+    "Forest Temple Bow Region":"                 (Progressive_Strength_Upgrade and forest_keys(3) and is_adult) and armed_melee",
+    "Forest Temple Straightened Hall":"                 Progressive_Strength_Upgrade and forest_keys(3) and can_use(Bow)"
    },
    "d":"Forest Temple"
   },
@@ -2285,17 +2291,17 @@
    "l":{
     "Forest Temple Bow Chest":"True",
     "Forest Temple Red Poe Chest":"can_use(Bow)",
-    "Forest Temple Blue Poe Chest":"(Small_Key_Forest_Temple, 4) and can_use(Bow)",
+    "Forest Temple Blue Poe Chest":"forest_keys(4) and can_use(Bow)",
     "Forest Temple Upper Stalfos Pot 1":"True",
     "Forest Temple Upper Stalfos Pot 2":"True",
     "Forest Temple Upper Stalfos Pot 3":"True",
     "Forest Temple Upper Stalfos Pot 4":"True",
-    "Forest Temple Blue Poe Room Pot 1":"(Small_Key_Forest_Temple, 4)",
-    "Forest Temple Blue Poe Room Pot 2":"(Small_Key_Forest_Temple, 4)",
-    "Forest Temple Blue Poe Room Pot 3":"(Small_Key_Forest_Temple, 4)"
+    "Forest Temple Blue Poe Room Pot 1":"forest_keys(4)",
+    "Forest Temple Blue Poe Room Pot 2":"forest_keys(4)",
+    "Forest Temple Blue Poe Room Pot 3":"forest_keys(4)"
    },
-   "e":{"Forest Temple Jo and Beth":"(Small_Key_Forest_Temple, 4) and can_use(Bow)"},
-   "x":{"Forest Temple Frozen Eye Switch Room":"(Small_Key_Forest_Temple, 5) and can_use(Bow)"},
+   "e":{"Forest Temple Jo and Beth":"forest_keys(4) and can_use(Bow)"},
+   "x":{"Forest Temple Frozen Eye Switch Room":"forest_keys(5) and can_use(Bow)"},
    "d":"Forest Temple"
   },
   {
@@ -3567,8 +3573,7 @@
   },
   "remake_pot_spots=on":{
    "Hyrule Field":{"l":{"Hyrule Field Adult Remake Crate 1":"is_adult and can_break_crate"}},
-   "Lake Hylia":{"l":{"Lake Hylia Child Remake Crate 1":"is_child and can_break_crate"}},
-   "LH Lab":{"l":{"LH Lab Adult Remake Crate 1":"is_adult and can_break_crate"}},
+   "LH Lab":{"l":{"LH Lab Adult Remake Crate 1":"is_adult and can_use(Iron_Boots) and can_use(Zora_Tunic) and can_use(Hookshot)"}},
    "Gerudo Fortress":{
     "l":{
      "Gerudo Fortress Adult Remake Crate 1":"is_adult and can_break_crate",
@@ -3640,16 +3645,13 @@
      "Zoras Fountain Child Remake Pot 4":"is_child"
     }
    },
-   "Lon Lon Ranch":{
+   "HF Cow Grotto":{"l":{"HF Cow Grotto Adult Remake Crate 1":"is_adult and can_break_crate"}},
+   "HF Storms Grotto Near Moat":{
     "l":{
-     "Lon Lon Ranch Adult Remake Crate 1":"is_adult and can_break_crate",
-     "Lon Lon Ranch Adult Remake Crate 2":"is_adult and can_break_crate",
-     "Lon Lon Ranch Child Remake Crate 1":"is_child and can_break_crate",
-     "Lon Lon Ranch Child Remake Crate 2":"is_child and can_break_crate",
-     "Lon Lon Ranch Child Remake Crate 3":"is_child and can_break_crate"
+     "HF Storms Grotto Near Moat Adult Remake Crate 1":"is_adult and can_use(Iron_Boots) and can_use(Zora_Tunic) and can_use(Hookshot)",
+     "HF Storms Grotto Near Moat Adult Remake Crate 2":"is_adult and can_use(Iron_Boots) and can_use(Zora_Tunic) and can_use(Hookshot)"
     }
    },
-   "HF Cow Grotto":{"l":{"HF Cow Grotto Adult Remake Crate 1":"is_adult and can_break_crate"}},
    "HC Storms Grotto":{"l":{"HC Storms Grotto Remake Pot 1":"True","HC Storms Grotto Remake Pot 2":"True"}},
    "GV Storms Grotto":{
     "l":{
@@ -3844,7 +3846,7 @@
      "DMC Fire Temple Entrance Green Rupee 2":"is_adult and (can_use(Hookshot) or can_use(Longshot))",
      "DMC Central Rock Green Rupee 3":"True",
      "DMC Central Rock Purple Rupee":"is_adult and (can_use(Hookshot) or can_use(Longshot))",
-     "DMC Fire Temple Entrance Red Rupee":"is_child",
+     "DMC Fire Temple Entrance Red Rupee":"is_adult",
      "DMC Central Rock Green Rupee 4":"is_adult and (can_use(Hookshot) or can_use(Longshot))",
      "DMC Central Rock Green Rupee 5":"is_adult and (can_use(Hookshot) or can_use(Longshot))",
      "DMC Central Rock Green Rupee 6":"is_adult and (can_use(Hookshot) or can_use(Longshot))"
@@ -3972,6 +3974,7 @@
   "has_bottle":"has_group(bottles) or (Rutos_Letter, 2)",
   "fire_keys(n)":"(Small_Key_Fire_Temple, n - 1 if (fire_key_layout == 'vanilla' and n > 1) else n)",
   "water_keys(n)":"(Small_Key_Water_Temple, n if water_key_layout == 'vanilla' else (3 if n == 1 else 4))",
+  "forest_keys(n)":"(Small_Key_Forest_Temple, n - 1 if forest_first_door == 'open' else n)",
   "spirit_keys(n)":"(Small_Key_Spirit_Temple, n - 1 if (spirit_key_layout == 'vanilla' and n > 1) else n)",
   "has_stones(n)":"count_group(stones) >= n",
   "has_medallions(n)":"count_group(medallions) >= n",
@@ -4208,6 +4211,7 @@
   "fire_key_layout":"vanilla",
   "fire_loop_door":"locked",
   "fix_broken_drops":false,
+  "forest_first_door":"locked",
   "free_bombchu_drops":false,
   "ganon_bosskey_hearts":20,
   "ganon_bosskey_medallions":6,
@@ -7178,14 +7182,14 @@
   "Forest Temple Floormaster Chest":["Forest Temple","chest","Forest Temple Outside Upper Ledge","armed_any"],
   "Forest Temple Bow Chest":["Forest Temple","chest","Forest Temple Bow Region","True"],
   "Forest Temple Red Poe Chest":["Forest Temple","chest","Forest Temple Bow Region","can_use(Bow)"],
-  "Forest Temple Blue Poe Chest":["Forest Temple","chest","Forest Temple Bow Region","(Small_Key_Forest_Temple, 4) and can_use(Bow)"],
+  "Forest Temple Blue Poe Chest":["Forest Temple","chest","Forest Temple Bow Region","forest_keys(4) and can_use(Bow)"],
   "Forest Temple Upper Stalfos Pot 1":["Forest Temple","pot","Forest Temple Bow Region","True"],
   "Forest Temple Upper Stalfos Pot 2":["Forest Temple","pot","Forest Temple Bow Region","True"],
   "Forest Temple Upper Stalfos Pot 3":["Forest Temple","pot","Forest Temple Bow Region","True"],
   "Forest Temple Upper Stalfos Pot 4":["Forest Temple","pot","Forest Temple Bow Region","True"],
-  "Forest Temple Blue Poe Room Pot 1":["Forest Temple","pot","Forest Temple Bow Region","(Small_Key_Forest_Temple, 4)"],
-  "Forest Temple Blue Poe Room Pot 2":["Forest Temple","pot","Forest Temple Bow Region","(Small_Key_Forest_Temple, 4)"],
-  "Forest Temple Blue Poe Room Pot 3":["Forest Temple","pot","Forest Temple Bow Region","(Small_Key_Forest_Temple, 4)"],
+  "Forest Temple Blue Poe Room Pot 1":["Forest Temple","pot","Forest Temple Bow Region","forest_keys(4)"],
+  "Forest Temple Blue Poe Room Pot 2":["Forest Temple","pot","Forest Temple Bow Region","forest_keys(4)"],
+  "Forest Temple Blue Poe Room Pot 3":["Forest Temple","pot","Forest Temple Bow Region","forest_keys(4)"],
   "Forest Temple Frozen Eye Switch Room Pot 1":["Forest Temple","pot","Forest Temple Frozen Eye Switch Room","True"],
   "Forest Temple Frozen Eye Switch Room Pot 2":["Forest Temple","pot","Forest Temple Frozen Eye Switch Room","True"],
   "Forest Temple Falling Ceiling Room Chest":["Forest Temple","chest","Forest Temple Falling Room","True"],
@@ -7866,8 +7870,7 @@
   "Bottom of the Well Grass 8":["Bottom of the Well","grass","Bottom of the Well Main Area","can_cut_shrubs"],
   "Bottom of the Well Grass 9":["Bottom of the Well","grass","Bottom of the Well Main Area","can_cut_shrubs"],
   "Hyrule Field Adult Remake Crate 1":["Hyrule Field","crate","Hyrule Field","is_adult and can_break_crate"],
-  "Lake Hylia Child Remake Crate 1":["Lake Hylia","crate","Lake Hylia","is_child and can_break_crate"],
-  "LH Lab Adult Remake Crate 1":["Lake Hylia","crate","LH Lab","is_adult and can_break_crate"],
+  "LH Lab Adult Remake Crate 1":["Lake Hylia","crate","LH Lab","is_adult and can_use(Iron_Boots) and can_use(Zora_Tunic) and can_use(Hookshot)"],
   "Gerudo Fortress Adult Remake Crate 1":["Gerudo's Fortress","crate","Gerudo Fortress","is_adult and can_break_crate"],
   "Gerudo Fortress Adult Remake Crate 2":["Gerudo's Fortress","crate","Gerudo Fortress","is_adult and can_break_crate"],
   "Gerudo Fortress Adult Remake Crate 3":["Gerudo's Fortress","crate","Gerudo Fortress","is_adult and can_break_crate"],
@@ -7917,12 +7920,9 @@
   "Zoras Fountain Child Remake Pot 2":["Zora's Fountain","pot","Zoras Fountain","is_child"],
   "Zoras Fountain Child Remake Pot 3":["Zora's Fountain","pot","Zoras Fountain","is_child"],
   "Zoras Fountain Child Remake Pot 4":["Zora's Fountain","pot","Zoras Fountain","is_child"],
-  "Lon Lon Ranch Adult Remake Crate 1":["Lon Lon Ranch","crate","Lon Lon Ranch","is_adult and can_break_crate"],
-  "Lon Lon Ranch Adult Remake Crate 2":["Lon Lon Ranch","crate","Lon Lon Ranch","is_adult and can_break_crate"],
-  "Lon Lon Ranch Child Remake Crate 1":["Lon Lon Ranch","crate","Lon Lon Ranch","is_child and can_break_crate"],
-  "Lon Lon Ranch Child Remake Crate 2":["Lon Lon Ranch","crate","Lon Lon Ranch","is_child and can_break_crate"],
-  "Lon Lon Ranch Child Remake Crate 3":["Lon Lon Ranch","crate","Lon Lon Ranch","is_child and can_break_crate"],
   "HF Cow Grotto Adult Remake Crate 1":["Hyrule Field","cow","HF Cow Grotto","is_adult and can_break_crate"],
+  "HF Storms Grotto Near Moat Adult Remake Crate 1":["Hyrule Field","crate","HF Storms Grotto Near Moat","is_adult and can_use(Iron_Boots) and can_use(Zora_Tunic) and can_use(Hookshot)"],
+  "HF Storms Grotto Near Moat Adult Remake Crate 2":["Hyrule Field","crate","HF Storms Grotto Near Moat","is_adult and can_use(Iron_Boots) and can_use(Zora_Tunic) and can_use(Hookshot)"],
   "HC Storms Grotto Remake Pot 1":["Hyrule Castle","pot","HC Storms Grotto","True"],
   "HC Storms Grotto Remake Pot 2":["Hyrule Castle","pot","HC Storms Grotto","True"],
   "GV Storms Grotto Adult Remake Pot 1":["Gerudo Valley","pot","GV Storms Grotto","is_adult"],
@@ -8089,7 +8089,7 @@
   "DMC Fire Temple Entrance Green Rupee 2":["Death Mountain Crater","free","DMC Central Local","is_adult and (can_use(Hookshot) or can_use(Longshot))"],
   "DMC Central Rock Green Rupee 3":["Death Mountain Crater","free","DMC Central Local","True"],
   "DMC Central Rock Purple Rupee":["Death Mountain Crater","free","DMC Central Local","is_adult and (can_use(Hookshot) or can_use(Longshot))"],
-  "DMC Fire Temple Entrance Red Rupee":["Death Mountain Crater","free","DMC Central Local","is_child"],
+  "DMC Fire Temple Entrance Red Rupee":["Death Mountain Crater","free","DMC Central Local","is_adult"],
   "DMC Central Rock Green Rupee 4":["Death Mountain Crater","free","DMC Central Local","is_adult and (can_use(Hookshot) or can_use(Longshot))"],
   "DMC Central Rock Green Rupee 5":["Death Mountain Crater","free","DMC Central Local","is_adult and (can_use(Hookshot) or can_use(Longshot))"],
   "DMC Central Rock Green Rupee 6":["Death Mountain Crater","free","DMC Central Local","is_adult and (can_use(Hookshot) or can_use(Longshot))"],
@@ -9783,12 +9783,8 @@
   "Jabu Jabus Belly Main Remake Crate 1":[{"k":["16293430382336788523"]}],
   "King Dodongo Boss Room Remake Pot 1":[{"k":["1011984139792114332"]}],
   "LH Lab Adult Remake Crate 1":[{"k":["16274291912323313727"]}],
-  "Lake Hylia Child Remake Crate 1":[{"k":["3139014475176937354"]}],
-  "Lon Lon Ranch Adult Remake Crate 1":[{"k":["4706627579492125828"]}],
-  "Lon Lon Ranch Adult Remake Crate 2":[{"k":["13942975907881711341"]}],
-  "Lon Lon Ranch Child Remake Crate 1":[{"k":["4293238463102171135"]}],
-  "Lon Lon Ranch Child Remake Crate 2":[{"k":["7249046631724680605"]}],
-  "Lon Lon Ranch Child Remake Crate 3":[{"k":["13505816572168486267"]}],
+  "HF Storms Grotto Near Moat Adult Remake Crate 1":[{"k":["4706627579492125828"]}],
+  "HF Storms Grotto Near Moat Adult Remake Crate 2":[{"k":["13942975907881711341"]}],
   "Market Guard House Adult Remake Pot 1":[{"k":["1661231129625843374"]}],
   "Market Guard House Child Remake Crate 1":[{"k":["5653833064804058759"]}],
   "Market Guard House Child Remake Crate 2":[{"k":["9299500760108964836"]}],
@@ -10687,13 +10683,14 @@
   {
    "num":73,
    "id":"shuffle_treasure_reward",
-   "kind":"toggle",
-   "default":false,
-   "wire":false,
+   "kind":"choice",
+   "default":"off",
+   "wire":"off",
    "deps":[],
-   "label":"Treasure Chest Game reward",
+   "label":"Treasure Chest Game",
    "group":"shuffle",
-   "tag":"common"
+   "tag":"common",
+   "choices":["off","reward","keys"]
   },
   {
    "num":74,
@@ -11292,6 +11289,18 @@
    "tag":"common"
   },
   {
+   "num":156,
+   "id":"heart_pool",
+   "kind":"choice",
+   "default":"random",
+   "wire":"random",
+   "deps":[{"on":"starting_hearts","not":3}],
+   "label":"Heart pool adjustment",
+   "group":"starting",
+   "tag":"common",
+   "choices":["random","pieces","containers"]
+  },
+  {
    "num":160,
    "id":"lacs_medallions",
    "kind":"number",
@@ -11443,6 +11452,18 @@
   },
   {"num":216,"id":"song_of_time_age_swap","kind":"toggle","default":false,"wire":false,"deps":[],"label":"Song of Time Age Swap","group":"world","tag":"common"},
   {
+   "num":217,
+   "id":"boss_shuffle",
+   "kind":"choice",
+   "default":"off",
+   "wire":"off",
+   "deps":[],
+   "label":"Boss Shuffle",
+   "group":"dungeon",
+   "tag":"common",
+   "choices":["off","age_restricted","full"]
+  },
+  {
    "num":218,
    "id":"trials_random",
    "kind":"toggle",
@@ -11582,7 +11603,7 @@
    "wire":7,
    "deps":[{"on":"key_rings","is":"count"}],
    "min":1,
-   "max":7,
+   "max":8,
    "label":"Keyring Dungeon Count",
    "group":"keys",
    "tag":"common"
@@ -11597,7 +11618,7 @@
    "label":"Keyring Dungeons",
    "group":"keys",
    "tag":"common",
-   "choices":["forest_temple","fire_temple","water_temple","shadow_temple","spirit_temple","bottom_of_the_well","gerudo_training_ground"]
+   "choices":["forest_temple","fire_temple","water_temple","shadow_temple","spirit_temple","bottom_of_the_well","gerudo_training_ground","treasure_chest_game"]
   },
   {
    "num":263,
@@ -11973,7 +11994,8 @@
    "label":"NPCs Reveal Shuffled Rewards",
    "group":"world",
    "tag":"common"
-  }
+  },
+  {"num":1225,"id":"winter_hyrule","kind":"toggle","default":false,"wire":false,"deps":[],"label":"Winter Hyrule","group":"world","tag":"common"}
  ],
  "start_items":{
   "starting_items:ocarina":[["Ocarina",1]],
@@ -12197,6 +12219,7 @@
   "Small Key Ring (Shadow Temple)":{"actor":false,"a":["Item_Dungeon_SmallKey"]},
   "Small Key Ring (Bottom of the Well)":{"actor":false,"a":["Item_Dungeon_SmallKey"]},
   "Small Key Ring (Gerudo Training Ground)":{"actor":false,"a":["Item_Dungeon_SmallKey"]},
+  "Small Key Ring (Treasure Chest Game)":{"actor":true,"a":["Obj_MiniGame_SmallKey"]},
   "Fairy Drop":{"actor":true,"a":["Obj_Heart"]},
   "Minuet of Forest":{"actor":true,"a":["Item_Melody_ForestMinuet"]},
   "Bolero of Fire":{"actor":true,"a":["Item_Melody_FireBolero"]},
@@ -12488,7 +12511,8 @@
   ["Small Key Ring (Shadow Temple)","Small Key (Shadow Temple)",5],
   ["Small Key Ring (Spirit Temple)","Small Key (Spirit Temple)",5],
   ["Small Key Ring (Bottom of the Well)","Small Key (Bottom of the Well)",2],
-  ["Small Key Ring (Gerudo Training Ground)","Small Key (Gerudo Training Ground)",9]
+  ["Small Key Ring (Gerudo Training Ground)","Small Key (Gerudo Training Ground)",9],
+  ["Small Key Ring (Treasure Chest Game)","Small Key (Treasure Chest Game)",6]
  ],
  "spawn_spots":{
   "Kokiri Forest":"Kokiri Forest",
@@ -12722,7 +12746,7 @@
   "skip_cutscenes":{"off":"Vanilla","story":"Opening and credits","all":"All locks, fewer talks","_":"Skippable cutscenes"},
   "anju_one_cucco":{"_":"Anju needs one cucco"},
   "big_poe_one":{"_":"Big poe bottle at the first big poe"},
-  "shuffle_treasure_reward":{"_":"Treasure Chest Game reward"},
+  "shuffle_treasure_reward":{"off":"Off","reward":"Reward only","keys":"Keys and chests","_":"Treasure Chest Game"},
   "shuffle_dungeon_rewards":{"vanilla":"Vanilla","anywhere":"Anywhere","dungeons":"End of dungeons","_":"Dungeon Rewards"},
   "jabu_open":{"_":"Jabu Jabu's Belly open"},
   "time_always_passes":{"_":"Time always passes"},
@@ -12805,6 +12829,7 @@
   "enemy_randomizer":{"_":"Enemy randomizer"},
   "random_fuses":{"_":"Random fuses"},
   "harder_talon_cuccos":{"_":"Harder cucco game at Lon Lon Ranch"},
+  "heart_pool":{"random":"Random","pieces":"Pieces of Heart","containers":"Heart Containers","_":"Heart pool adjustment"},
   "lacs_medallions":{"_":"Medallions for the Light Arrows Cutscene"},
   "night_skulls_suns_song":{"_":"Night Gold Skulltulas expect Sun's Song"},
   "free_scarecrow":{"_":"Free Scarecrow's Song"},
@@ -12825,6 +12850,7 @@
   "one_hit_bosses":{"_":"One-hit bosses"},
   "sleeping_waterfall":{"closed":"Closed","open":"Open","_":"Sleeping Waterfall"},
   "song_of_time_age_swap":{"_":"Song of Time Age Swap"},
+  "boss_shuffle":{"off":"Off","age_restricted":"Age Restricted","full":"Full","_":"Boss Shuffle"},
   "trials_random":{"_":"Random Ganon's Trials count"},
   "shuffle_skulltulas":{"off":"Off","all":"Everywhere","dungeons":"Only Dungeons","_":"Gold Skulltulas"},
   "bombchu_bowling":{"vanilla":"Vanilla","bomb_bag":"Bomb Bag","_":"Bombchu Bowling"},
@@ -12847,6 +12873,7 @@
    "spirit_temple":"Spirit Temple",
    "bottom_of_the_well":"Bottom of the Well",
    "gerudo_training_ground":"Gerudo Training Ground",
+   "treasure_chest_game":"Treasure Chest Game",
    "_":"Keyring Dungeons"
   },
   "shop_wallet_none":{"_":"Shops No Wallet Weight"},
@@ -12896,7 +12923,8 @@
    "hives":"Beehives",
    "_":"Key Item Locations"
   },
-  "prize_reveal":{"_":"NPCs Reveal Shuffled Rewards"}
+  "prize_reveal":{"_":"NPCs Reveal Shuffled Rewards"},
+  "winter_hyrule":{"_":"Winter Hyrule"}
  },
  "tips":{
   "logic_rules":{
@@ -13060,7 +13088,9 @@
   "triforce_hunt":{"_":"Finish by collecting Triforce pieces instead of defeating Ganon."},
   "triforce_count_per_world":{"_":"How many Triforce pieces are placed in the world."},
   "triforce_goal_per_world":{"_":"How many Triforce pieces you must collect. It cannot exceed the number in the pool."},
-  "starting_hearts":{"_":"How many hearts you start with."},
+  "starting_hearts":{
+   "_":"How many hearts you begin with. Values other than 3 adjust the shuffled heart items to compensate. Starting with 20 hearts requires all heart rewards to be shuffled, including boss Heart Containers. Enable One time scrub sales, Treasure Chest Game reward, and Zora's River frog bug game Heart Piece. Freestanding Pieces of Heart are already shuffled even when Freestanding items is Off."
+  },
   "starting_items":{"_":"Items you start with. They are taken out of the item pool. For upgrades, tick the highest tier you want. Bags start full."},
   "starting_songs":{"_":"Songs you know from the start. You still need an Ocarina to play them."},
   "shuffle_rewards":{
@@ -13126,7 +13156,12 @@
   "big_poe_one":{
    "_":"The Ghost Shop owner in the Market gives the Bottle for the first big poe, where the game wants five. The golden reward after ten big poes is unchanged. The logic needs one big poe."
   },
-  "shuffle_treasure_reward":{"_":"The Treasure Chest Game's Piece of Heart holds a random item. Only the first win gives it."},
+  "shuffle_treasure_reward":{
+   "off":"The game keeps its usual keys, rupees and Piece of Heart.",
+   "reward":"The final Piece of Heart holds a random item. Only the first win gives it.",
+   "keys":"The six keys are shuffled and each one opens one more door for good. Your first paid game, the ten room chests and the reward hold random items. Keys are not placed at Gold Skulltulas. A key in a pot, crate, rock, grass or beehive is lost if you do not pick it up, so save first. Untested in game.",
+   "_":"What the Treasure Chest Game can hold."
+  },
   "shuffle_dungeon_rewards":{
    "vanilla":"Every boss and Rauru give their usual Stone or Medallion.",
    "anywhere":"The Stones and Medallions can be anywhere, and the bosses and Rauru can give any item.",
@@ -13193,7 +13228,9 @@
   "shuffle_silver_rupees":{
    "_":"The silver rupees of five rooms become items: the Forest and Light Trials in Ganon's Castle, the Ice Cavern push block room, the Bottom of the Well basement and the Gerudo Proving Ground slopes room. Each room has five Silver Rupee items that are found in chests anywhere, and the room opens when you have found all five. The spots where the silver rupees hung hold other rupees. Needs Chests shuffled, because the Silver Rupee items are only found in chests. Needs Return with Navi, because the Well basement door stays shut from inside until the fifth item. Experimental."
   },
-  "shuffle_frog_songs":{"_":"The Zora's River frogs give a random item for each song you play them."},
+  "shuffle_frog_songs":{
+   "_":"The frogs in Zora's River give one shuffled item the first time you play each of Zelda's Lullaby, Epona's Song, Saria's Song, the Sun's Song and the Song of Time to them, in place of the rupees. The separately mapped ZR Frogs Ocarina Game reward is a check of its own."
+  },
   "shuffle_frog_bug_heart":{"_":"The first win of the frogs' bug game gives a random item in place of the Piece of Heart."},
   "shopsanity_prices":{
    "affordable":"Every special deal costs 10 rupees.",
@@ -13302,6 +13339,12 @@
   "enemy_randomizer":{"_":"Enemies are swapped for other kinds."},
   "random_fuses":{"_":"Bombs, Bombchus and lit Deku Sticks get random fuse times."},
   "harder_talon_cuccos":{"_":"Talon's cucco game has more cuccos and only 20 seconds."},
+  "heart_pool":{
+   "random":"Choose a seeded mix of pieces and containers.",
+   "pieces":"Prefer pieces, then use containers if necessary.",
+   "containers":"Prefer containers, then use pieces if necessary.",
+   "_":"How to compensate for starting with more or fewer than 3 hearts. Pieces are always adjusted in groups of four. If the preferred type runs out, the other type is used. Generation fails if the shuffled pool cannot cover the adjustment."
+  },
   "lacs_medallions":{"_":"How many Medallions start the Light Arrows Cutscene."},
   "night_skulls_suns_song":{"_":"The logic won't expect night-only Gold Skulltulas until you have the Sun's Song."},
   "free_scarecrow":{"_":"Start with Scarecrow's Song. Take out the Ocarina at a scarecrow spot and Pierre appears."},
@@ -13335,6 +13378,12 @@
   },
   "song_of_time_age_swap":{
    "_":"Once you have traveled through time at the Master Sword pedestal, play the Song of Time away from a Song of Time block to swap ages. You keep only the swords you have found: an adult without the Master Sword holds no sword, and a child without the Kokiri Sword holds none. You stay where you are, though the other age's map can put you in a wall or in the air. Doesn't work in Gerudo's Fortress, the Haunted Wasteland or boss rooms."
+  },
+  "boss_shuffle":{
+   "off":"Each boss door leads to its own boss.",
+   "age_restricted":"Child dungeons lead to child bosses, adult dungeons to adult bosses.",
+   "full":"Any boss door can lead to any boss.",
+   "_":"Each dungeon's boss door leads to another dungeon's boss. The blue warp and Navi's warp take you back to the dungeon you came from."
   },
   "trials_random":{"_":"The seed picks how many of the six trials you need to clear, from 0 to 6. The seed's report shows the number."},
   "shuffle_skulltulas":{
@@ -13379,10 +13428,10 @@
    "random":"A random number of dungeons, picked at random, have a keyring.",
    "count":"The set number of dungeons, picked at random, have a keyring.",
    "selection":"The dungeons you tick have a keyring.",
-   "_":"A keyring is one item that gives all of a dungeon's small keys at once. The spots its other keys would have used hold a rupee.\n\nOff - No keyrings.\n\nRandom - A random number of dungeons, picked at random.\n\nCount - The set number of dungeons, picked at random.\n\nSelection - The dungeons you tick.\n\nA ring goes where the Small Keys setting lets that dungeon's keys go. No effect with Small Keys set to Vanilla. Gerudo Fortress, the Treasure Chest Game and Ganon's Castle, which has a single key, have no ring."
+   "_":"A keyring is one item that gives all of a dungeon's small keys at once. The spots its other keys would have used hold a rupee.\n\nOff - No keyrings.\n\nRandom - A random number of dungeons, picked at random.\n\nCount - The set number of dungeons, picked at random.\n\nSelection - The dungeons you tick.\n\nA ring goes where the Small Keys setting lets that dungeon's keys go. No effect with Small Keys set to Vanilla. The Treasure Chest Game can have a ring when its keys are shuffled: tick it in Selection, set Count to 8, or let Random decide. That ring can be anywhere its keys can. Gerudo Fortress and Ganon's Castle, which has a single key, have no ring. Untested in game."
   },
-  "key_rings_count":{"_":"How many dungeons have a keyring. The dungeons are picked at random."},
-  "key_rings_dungeons":{"_":"The dungeons that have a keyring."},
+  "key_rings_count":{"_":"How many dungeons have a keyring. The dungeons are picked at random. 8 adds the Treasure Chest Game. Untested in game."},
+  "key_rings_dungeons":{"_":"The places that have a keyring. Untested in game."},
   "shop_wallet_none":{"_":"How often a shop deal price is free. Untested in game."},
   "shop_wallet_child":{"_":"How often a shop deal price needs the Child wallet. Untested in game."},
   "shop_wallet_adult":{"_":"How often a shop deal price needs the Adult's wallet. Untested in game."},
@@ -13440,7 +13489,10 @@
    "hives":"The beehives.",
    "_":"Key Items are the items you may need to beat the game. Another choice can still put one in an unticked place.\n\nMaps, compasses, rupees and Deku Stick and Nut upgrades don't count. Hearts and Skulltula Tokens count only while something needs them.\n\nPlaces that aren't shuffled are greyed out."
   },
-  "prize_reveal":{"_":"Minigame hosts, NPCs and signs name their shuffled item before you earn it, and Talon's and the Potion Shop's counters show it."}
+  "prize_reveal":{"_":"Minigame hosts, NPCs and signs name their shuffled item before you earn it, and Talon's and the Potion Shop's counters show it."},
+  "winter_hyrule":{
+   "_":"Hyrule Field, Kakariko, the Graveyard and Zora's River turn wintry: icy grass and moss, snowy ground, icy rocks, snowy trees and frozen plants, with snow falling. The snowfall is untested in game."
+  }
  },
  "setting_groups":[
   {"id":"world","label":"World","tip":"How open the world is and who you start as."},
@@ -13482,7 +13534,7 @@
     "skip_cutscenes":"all",
     "anju_one_cucco":true,
     "big_poe_one":true,
-    "shuffle_treasure_reward":true,
+    "shuffle_treasure_reward":"reward",
     "shuffle_dungeon_rewards":"dungeons",
     "jabu_open":true,
     "early_beds":true,
@@ -14957,16 +15009,12 @@
       "Gerudo Fortress Adult Remake Crate 8",
       "Gerudo Fortress Adult Remake Crate 9",
       "HF Cow Grotto Adult Remake Crate 1",
+      "HF Storms Grotto Near Moat Adult Remake Crate 1",
+      "HF Storms Grotto Near Moat Adult Remake Crate 2",
       "Hyrule Field Adult Remake Crate 1",
       "Kak Near Windmill Crate",
       "LH Lab Adult Remake Crate 1",
       "LLR Child Crate",
-      "Lake Hylia Child Remake Crate 1",
-      "Lon Lon Ranch Adult Remake Crate 1",
-      "Lon Lon Ranch Adult Remake Crate 2",
-      "Lon Lon Ranch Child Remake Crate 1",
-      "Lon Lon Ranch Child Remake Crate 2",
-      "Lon Lon Ranch Child Remake Crate 3",
       "Market Dog Lady House Crate",
       "Market Guard House Child Crate 4",
       "Market Guard House Child Remake Crate 1",
@@ -14997,18 +15045,14 @@
       "Gerudo Fortress Adult Remake Crate 8",
       "Gerudo Fortress Adult Remake Crate 9",
       "HF Cow Grotto Adult Remake Crate 1",
+      "HF Storms Grotto Near Moat Adult Remake Crate 1",
+      "HF Storms Grotto Near Moat Adult Remake Crate 2",
       "Hyrule Field Adult Remake Crate 1",
       "Jabu Jabus Belly Before Boss Remake Crate 1",
       "Jabu Jabus Belly Main Remake Crate 1",
       "Kak Near Windmill Crate",
       "LH Lab Adult Remake Crate 1",
       "LLR Child Crate",
-      "Lake Hylia Child Remake Crate 1",
-      "Lon Lon Ranch Adult Remake Crate 1",
-      "Lon Lon Ranch Adult Remake Crate 2",
-      "Lon Lon Ranch Child Remake Crate 1",
-      "Lon Lon Ranch Child Remake Crate 2",
-      "Lon Lon Ranch Child Remake Crate 3",
       "Market Dog Lady House Crate",
       "Market Guard House Child Crate 4",
       "Market Guard House Child Remake Crate 1",
@@ -15834,7 +15878,26 @@
    "shuffle_beehives":{
     "true":[["Kak Hole Beehive 1","Kak Hole Beehive 2","Kak Hole Beehive 3","Kak Hole Beehive 4","Kak Hole Beehive 5","Kak Hole Beehive 6","Kak Hole Beehive 7"],[]]
    },
-   "shuffle_treasure_reward":{"true":[["Market Treasure Chest Game Reward"],[]]},
+   "shuffle_treasure_reward":{
+    "\"reward\"":[["Market Treasure Chest Game Reward"],[]],
+    "\"keys\"":[
+     [
+      "Market Treasure Chest Game Reward",
+      "Market Treasure Chest Game Room 1 Bottom",
+      "Market Treasure Chest Game Room 1 Top",
+      "Market Treasure Chest Game Room 2 Bottom",
+      "Market Treasure Chest Game Room 2 Top",
+      "Market Treasure Chest Game Room 3 Bottom",
+      "Market Treasure Chest Game Room 3 Top",
+      "Market Treasure Chest Game Room 4 Bottom",
+      "Market Treasure Chest Game Room 4 Top",
+      "Market Treasure Chest Game Room 5 Bottom",
+      "Market Treasure Chest Game Room 5 Top",
+      "Market Treasure Chest Game Salesman"
+     ],
+     []
+    ]
+   },
    "shuffle_dungeon_rewards":{
     "\"anywhere\"":[["Barinade","Bongo Bongo","King Dodongo","Morpha","Phantom Ganon","Queen Gohma","ToT Reward from Rauru","Twinrova","Volvagia"],[]],
     "\"dungeons\"":[["Barinade","Bongo Bongo","King Dodongo","Morpha","Phantom Ganon","Queen Gohma","ToT Reward from Rauru","Twinrova","Volvagia"],[]]
@@ -16556,6 +16619,7 @@
    "bridge":["stones","tokens","hearts","random","triforce"],
    "time_always_passes":[false],
    "shuffle_entrances":["overworld","everything"],
+   "boss_shuffle":["full"],
    "key_rings":["random","count","selection"]
   },
   "junk_locs":[
@@ -17074,6 +17138,8 @@
    "HF Southeast Grotto Beehive 1",
    "HF Southeast Grotto Beehive 2",
    "HF Storms Grotto Near Kakariko Redead Chest",
+   "HF Storms Grotto Near Moat Adult Remake Crate 1",
+   "HF Storms Grotto Near Moat Adult Remake Crate 2",
    "Hideout 1 Torch Jail Adult Remake Pot 1",
    "Hideout 1 Torch Jail Adult Remake Pot 2",
    "Hideout 1 Torch Jail Adult Remake Pot 4",
@@ -17327,12 +17393,6 @@
    "LW Theater Business Scrub Potion",
    "LW Trade Cojiro",
    "LW Trade Odd Potion",
-   "Lake Hylia Child Remake Crate 1",
-   "Lon Lon Ranch Adult Remake Crate 1",
-   "Lon Lon Ranch Adult Remake Crate 2",
-   "Lon Lon Ranch Child Remake Crate 1",
-   "Lon Lon Ranch Child Remake Crate 2",
-   "Lon Lon Ranch Child Remake Crate 3",
    "Market Bombchu Bowling Bomb",
    "Market Bombchu Bowling First Prize",
    "Market Daytime Balcony Wonderitem 1",
@@ -20052,7 +20112,7 @@
        "id":"key_rings",
        "view":{
         "label":"Keyrings",
-        "tip":"A keyring is one item that gives all of a dungeon's small keys at once. The spots its other keys would have used hold a rupee.\n\nOff - No keyrings.\n\nRandom - A random number of dungeons, picked at random.\n\nCount - The set number of dungeons, picked at random.\n\nSelection - The dungeons you tick.\n\nA ring goes where the Small Keys setting lets that dungeon's keys go. No effect with Small Keys set to Vanilla. Gerudo Fortress, the Treasure Chest Game and Ganon's Castle, which has a single key, have no ring.",
+        "tip":"A keyring is one item that gives all of a dungeon's small keys at once. The spots its other keys would have used hold a rupee.\n\nOff - No keyrings.\n\nRandom - A random number of dungeons, picked at random.\n\nCount - The set number of dungeons, picked at random.\n\nSelection - The dungeons you tick.\n\nA ring goes where the Small Keys setting lets that dungeon's keys go. No effect with Small Keys set to Vanilla. The Treasure Chest Game can have a ring when its keys are shuffled: tick it in Selection, set Count to 8, or let Random decide. That ring can be anywhere its keys can. Gerudo Fortress and Ganon's Castle, which has a single key, have no ring. Untested in game.",
         "opts":[
          {"label":"Off","ours":"off","live":true,"needs":"","also":""},
          {"label":"Random","ours":"random","live":true,"needs":"","also":""},
@@ -20066,11 +20126,11 @@
        "id":"key_rings_count",
        "view":{
         "label":"Keyring Dungeon Count",
-        "tip":"How many dungeons have a keyring when Keyrings is Count. The dungeons are picked at random.",
+        "tip":"How many dungeons have a keyring when Keyrings is Count. The dungeons are picked at random. 8 means every dungeon and the Treasure Chest Game, when its keys are shuffled. Untested in game.",
         "opts":[],
         "kind":"number",
         "min":1,
-        "max":7,
+        "max":8,
         "live":true,
         "needs":""
        }
@@ -20361,19 +20421,9 @@
     },
     {
      "label":"Rewards",
-     "ids":[
-      "shuffle_treasure_reward",
-      "shuffle_potion_shop",
-      "shuffle_weird_egg",
-      "adult_trade_shuffle",
-      "shuffle_cows",
-      "shuffle_frog_songs",
-      "shuffle_frog_bug_heart",
-      "big_poe_one"
-     ],
+     "ids":["shuffle_potion_shop","shuffle_weird_egg","adult_trade_shuffle","shuffle_cows","shuffle_frog_songs","shuffle_frog_bug_heart","big_poe_one"],
      "hidden":[],
      "items":[
-      {"id":"shuffle_treasure_reward"},
       {"id":"shuffle_potion_shop"},
       {"id":"shuffle_weird_egg"},
       {"id":"adult_trade_shuffle"},
@@ -20452,7 +20502,7 @@
    "sections":[
     {
      "label":"Start",
-     "ids":["starting_age","random_start_location","starting_hearts","start_reward"],
+     "ids":["starting_age","random_start_location","starting_hearts","heart_pool","start_reward"],
      "hidden":[],
      "items":[
       {
@@ -20471,6 +20521,7 @@
       },
       {"id":"random_start_location"},
       {"id":"starting_hearts"},
+      {"id":"heart_pool"},
       {"id":"start_reward"}
      ]
     },
@@ -20614,6 +20665,14 @@
    "warning":"These settings have known unexpected behavior that could lead to many seeds being unbeatable and other minor bugs."
   },
   {"id":"cosmetics","label":"Cosmetics","heading":"Gameplay","sections":[{"label":"Looks","ids":["mega_like_likes"],"items":[{"id":"mega_like_likes"}]}]},
+  {
+   "id":"treasure_chest_game",
+   "label":"Treasure Chest Game",
+   "heading":"In Dev",
+   "sections":[{"label":"Treasure Chest Game","ids":["shuffle_treasure_reward"],"items":[{"id":"shuffle_treasure_reward"}]}]
+  },
+  {"id":"seasonal","label":"Seasonal","heading":"Gameplay","sections":[{"label":"Winter","ids":["winter_hyrule"],"items":[{"id":"winter_hyrule"}]}]},
+  {"id":"boss_shuffle","label":"Boss Shuffle","heading":"In Dev","sections":[{"label":"Boss doors","ids":["boss_shuffle"],"items":[{"id":"boss_shuffle"}]}]},
   {
    "id":"debug",
    "label":"Debug",
@@ -22640,6 +22699,8 @@
    "DMC Upper Local Child Remake Crate 2":"Death Mountain Crater",
    "DMC Lower Nearby Adult Remake Pot 1":"Death Mountain Crater",
    "HF Cow Grotto Adult Remake Crate 1":"Hyrule Field",
+   "HF Storms Grotto Near Moat Adult Remake Crate 1":"Hyrule Field",
+   "HF Storms Grotto Near Moat Adult Remake Crate 2":"Hyrule Field",
    "HC Storms Grotto Remake Pot 1":"Hyrule Castle",
    "HC Storms Grotto Remake Pot 2":"Hyrule Castle",
    "GV Storms Grotto Adult Remake Pot 1":"Gerudo Valley",
