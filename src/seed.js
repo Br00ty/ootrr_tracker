@@ -722,6 +722,39 @@ const Seed = (() => {
   // OOTRR's race seeds (race.rs, 0.9.1 and nightly): the shared file holds only what the seed is made from (seed text,
   // settings string, game, generator) and the finished seed's checksum; where items went is in nobody's file. The
   // tracker takes its settings, like a seed's settings without the seed (manual settings).
+  // ---------- race seeds and the seed hash ----------
+  // The title screen's seed hash: five of the game's item icons picked from the full seed's checksum
+  // (randomizer/cosmetics/src/hash_art.rs pick; OOTRR's race page has the same in race/page/racefile.js), so racers
+  // can check they have the same seed. A seed file carries that checksum ("checksum"), a race file too ("hash").
+  const HASH_ICONS = ["Deku Stick", "Magic Bean", "Bomb", "Slingshot", "Boomerang", "Bombchu", "Bow", "Goron's Bracelet",
+    "Small Key", "Megaton Hammer", "Hookshot", "Deku Nut", "Din's Fire", "Farore's Wind", "Nayru's Love", "Fairy Ocarina",
+    "Bottle", "Kokiri Sword", "Master Sword", "Giant's Wallet", "Lens of Truth", "Golden Scale", "Deku Shield", "Hylian Shield",
+    "Mirror Shield", "Iron Boots", "Hover Boots", "Goron Tunic", "Zora Tunic", "Gold Skulltula Token", "Boss Key", "Gerudo Card"];
+  function murmurBytes(bytes, seed) {
+    const mix = (k) => Math.imul(((k = Math.imul(k, 0xcc9e2d51)) << 15) | (k >>> 17), 0x1b873593);
+    let h = seed >>> 0;
+    const n = bytes.length & ~3;
+    for (let i = 0; i < n; i += 4) {
+      h ^= mix(bytes[i] | (bytes[i + 1] << 8) | (bytes[i + 2] << 16) | (bytes[i + 3] << 24));
+      h = (Math.imul((h << 13) | (h >>> 19), 5) + 0xe6546b64) | 0;
+    }
+    let k = 0;
+    const t = bytes.length & 3;
+    if (t >= 3) k ^= bytes[n + 2] << 16;
+    if (t >= 2) k ^= bytes[n + 1] << 8;
+    if (t >= 1) { k ^= bytes[n]; h ^= mix(k); }
+    h ^= bytes.length; h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35);
+    return (h ^ (h >>> 16)) >>> 0;
+  }
+  // the five icon names a checksum (64 hex digits) shows, in order; null for anything else
+  function hashIcons(sum) {
+    if (typeof sum !== "string" || !/^[0-9a-f]{64}$/i.test(sum)) return null;
+    const bytes = new TextEncoder().encode(sum);
+    let v = (BigInt(murmurBytes(bytes, 0x49434f4e)) << 32n) | BigInt(murmurBytes(bytes, 0x48415348));
+    const left = HASH_ICONS.map((_, i) => i), out = [];
+    for (let k = 0; k < 5; k++) { const n = BigInt(left.length); out.push(HASH_ICONS[left.splice(Number(v % n), 1)[0]]); v /= n; }
+    return out;
+  }
   function parseRace(text, data) {
     let j;
     try { j = JSON.parse(text); } catch (e) { return null; }
@@ -731,7 +764,7 @@ const Seed = (() => {
     if (tooNew(j.generator)) throw new Error(tooNewText(j.generator));
     const gen = String(j.generator || "");
     const { vals, warn } = decodeSettings(j.settings, data.schema, isLegacy(gen), gen);
-    return { race: true, seed: String(j.seed || ""), hash: String(j.hash || ""), generator: gen, settingsString: j.settings, game: String(j.game || ""), vals, warn };
+    return { race: true, seed: String(j.seed || ""), hash: String(j.hash || ""), hashIcons: hashIcons(j.hash), generator: gen, settingsString: j.settings, game: String(j.game || ""), vals, warn };
   }
   function parseFile(text, data) {
     let j;
@@ -748,7 +781,7 @@ const Seed = (() => {
     const sw = withPlacedPatches(logicSwitches(vals, legacy, j.generator), j.placements, data);
     return {
       seed: String(j.seed || ""), generator: String(j.generator || ""), v40: true, settingsString: j.settings, game: String(j.game || ""), ap: j.ap || null,
-      placements: j.placements, shops: j.shops || {}, entrances: j.entrances || {}, spawns: j.spawns && typeof j.spawns === "object" ? j.spawns : {},
+      placements: j.placements, shops: j.shops || {}, entrances: j.entrances || {}, hashIcons: hashIcons(j.checksum), spawns: j.spawns && typeof j.spawns === "object" ? j.spawns : {},
       hints: hintsOf(String(j.seed || ""), generatorNames(j.placements, String(j.generator || "")), vals, data, String(j.generator || "")),
       vals, warn: retiredNote(warn, String(j.generator || "")), switches: sw, start: withReward(withSkipped(startItems(vals, data.start_items), vals, j.placements), String(j.seed || ""), vals), skipped: kakarikoSkip(vals) ? KAKARIKO_LOCATIONS.filter((l) => l in j.placements) : [],
     };
@@ -1616,6 +1649,6 @@ const Seed = (() => {
     }
     return out.length ? out : null;
   }
-  return { BOSSES, bossPairing, dungeonDoors, applyBosses, hintMix, startReward, rollDoors, soulItems, doorWires, wireDoors, hintsFromModOnly, RENAMES40, NIGHTLY40, followsStable, stableVersion, tooNew, tooNewText, enabled, poolOf, hintsFromGame, tradeShuffle, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, parseRace, applyEntrances, applySpawns, withFixes, shopFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9, RENAMES33, RENAMES57 };
+  return { hashIcons, BOSSES, bossPairing, dungeonDoors, applyBosses, hintMix, startReward, rollDoors, soulItems, doorWires, wireDoors, hintsFromModOnly, RENAMES40, NIGHTLY40, followsStable, stableVersion, tooNew, tooNewText, enabled, poolOf, hintsFromGame, tradeShuffle, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, parseRace, applyEntrances, applySpawns, withFixes, shopFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9, RENAMES33, RENAMES57 };
 })();
 if (typeof module !== "undefined") module.exports = Seed;
