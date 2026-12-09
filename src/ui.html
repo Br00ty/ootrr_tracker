@@ -4573,7 +4573,7 @@ function paintAuto() {
       h("button", { class: "btn", onclick: liveStop, title: "Stop live tracking. What was already tracked stays." }, "Disconnect"),
       h("label", { title: "Jump to the area Link is in when the save changes", style: "display:flex;align-items:center;gap:4px;cursor:pointer" },
         (() => { const c = h("input", { type: "checkbox" }); c.checked = S.follow; c.onchange = () => { S.follow = c.checked; save(); }; return c; })(), "Follow Link")];
-    $("#autoBox").replaceChildren(...kidsL);
+    $("#autoBox").replaceChildren(...kidsL.filter(Boolean));  // replaceChildren writes a null as the text "null"
     return;
   }
   const kids = [h("span", { class: `live ${W.err ? "err" : watching ? "on" : ""}` })];
