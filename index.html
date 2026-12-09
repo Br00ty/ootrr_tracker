@@ -4885,6 +4885,22 @@ const PIN_FIXES = {
   "KF Child Rock 15": { place: "KokiriForest", u: 0.3635, v: 0.4276 },
   "KF Child Rock 17": { place: "KokiriForest", u: 0.3652, v: 0.4301 },
   "KF Child Rock 14": { place: "KokiriForest", u: 0.3668, v: 0.4251 },
+  // 2026-12-09, the user placed them (Treasure Chest Game rooms, Song of Storms grottos)
+  "Market Treasure Chest Game Room 1 Top": { place: "Market", u: 0.2088, v: 0.5517 },
+  "Market Treasure Chest Game Room 1 Bottom": { place: "Market", u: 0.2108, v: 0.5517 },
+  "Market Treasure Chest Game Room 2 Top": { place: "Market", u: 0.2108, v: 0.5517 },
+  "Market Treasure Chest Game Room 2 Bottom": { place: "Market", u: 0.2108, v: 0.5517 },
+  "Market Treasure Chest Game Room 3 Top": { place: "Market", u: 0.2129, v: 0.5517 },
+  "Market Treasure Chest Game Room 3 Bottom": { place: "Market", u: 0.2108, v: 0.5517 },
+  "Market Treasure Chest Game Room 4 Bottom": { place: "Market", u: 0.2129, v: 0.5547 },
+  "Market Treasure Chest Game Room 4 Top": { place: "Market", u: 0.2149, v: 0.5547 },
+  "Market Treasure Chest Game Room 5 Bottom": { place: "Market", u: 0.2108, v: 0.5517 },
+  "Market Treasure Chest Game Room 5 Top": { place: "Market", u: 0.2129, v: 0.5514 },
+  "Market Treasure Chest Game Salesman": { place: "Market", u: 0.2088, v: 0.5545 },
+  "GV Storms Grotto Adult Remake Pot 1": { place: "GerudoValley", u: 0.3052, v: 0.4038 },
+  "GV Storms Grotto Adult Remake Pot 2": { place: "GerudoValley", u: 0.3032, v: 0.4038 },
+  "GV Storms Grotto Adult Remake Pot 3": { place: "GerudoValley", u: 0.3032, v: 0.4069 },
+  "GV Storms Grotto Adult Remake Pot 4": { place: "GerudoValley", u: 0.3052, v: 0.4069 },
 };
 // pin changes that are now part of the tracker are no longer the player's own
 for (const [n, f] of Object.entries(S.pinFix || {})) if (JSON.stringify(f) === JSON.stringify(PIN_FIXES[n])) delete S.pinFix[n];
@@ -6186,11 +6202,11 @@ $("#aboutBtn").onclick = () => {
 // Popout Map Tracker (the user, 2026-11-30, in place of "Hide all but Map"): the map in a window of its own,
 // to put on a second screen while the main window keeps everything else
 let PW = null;
-// The popout's address carries this page's build (79bc0f1caa, from tools/assemble.py), so a browser never shows it
+// The popout's address carries this page's build (020572efe2, from tools/assemble.py), so a browser never shows it
 // from a copy it kept of an older page (2026-12-02: the popout kept its side columns after an update), and the
 // button always (re)loads it: an open popout from an older page is brought up to date too.
 function openPopout() {
-  const u = new URL(location.href); u.search = "?popout&v=79bc0f1caa"; u.hash = "";
+  const u = new URL(location.href); u.search = "?popout&v=020572efe2"; u.hash = "";
   PW = window.open(u.href, "ootrr-popout-map", "popup=yes,width=1000,height=800");
   if (PW) try { PW.focus(); } catch (e) {}
   if (!PW) { $("#dlgBody").replaceChildren(h("h3", {}, "Popout Map Tracker"), h("p", {}, "The browser blocked the new window. Allow pop-ups for this page (the icon at the right end of the address bar), then click Popout Map Tracker again."), h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); }
@@ -6798,7 +6814,7 @@ function b64(u8) { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += 
 function saveDiag() {
   const { seed, ...state } = S;
   const rep = {
-    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "0.9.1", build: "79bc0f1caa",
+    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "0.9.1", build: "020572efe2",
     app: window.OOTRR_APP ? { version: window.OOTRR_APP.version || null, linux: !!window.OOTRR_APP.linux } : null,
     browser: navigator.userAgent, url: location.href.split("?")[0],
     seed: seed || null, state,
