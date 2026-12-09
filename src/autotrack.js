@@ -99,7 +99,9 @@ const Auto = (() => {
     set("Progressive Hookshot", tier(["Item_Hookshot", "Item_Longshot"]));
     set("Progressive Strength Upgrade", tier(["Armor_Child_Gauntlet_Goron", "Armor_Adult_Gauntlet_Silver", "Armor_Adult_Gauntlet_Gold"]));
     set("Progressive Scale", tier(["Item_Scale_Silver", "Item_Scale_Gold"]));
-    set("Progressive Wallet", tier(["Item_Wallet_Medium", "Item_Wallet_Large"]));
+    // Shuffle Child Wallet (1.0.0-nightly.53, child_wallet.rs TIERS): the Child's Wallet (Item_Wallet_Small) is the
+    // first Progressive Wallet; otherwise every save holds it and the count starts at the Adult's Wallet
+    set("Progressive Wallet", tier(opt.childWallet ? ["Item_Wallet_Small", "Item_Wallet_Medium", "Item_Wallet_Large"] : ["Item_Wallet_Medium", "Item_Wallet_Large"]));
     set("Ocarina", tier(["Item_Ocarina_Fairy", "Item_Ocarina_Time"]));
     // the Pocket Egg tile: 1 the egg, 2 the Pocket Cucco (hatched, or straight from Anju with adult trade shuffle)
     set("Pocket Egg", tier(["Item_PocketEgg", "Item_PocketCucco"]));
@@ -137,6 +139,11 @@ const Auto = (() => {
       "Shadow Medallion": ["Item_Medal_Shadow"], "Spirit Medallion": ["Item_Medal_Spirit"], "Light Medallion": ["Item_Medal_Light"],
     };
     for (const [n, a] of Object.entries(ONE)) set(n, one(...a));
+    // Boss souls (OOTRR boss_souls.rs): each soul is a saved flag of its own, set when it's found. They weren't read,
+    // so a found soul never counted and its boss stayed out of logic (cloud200510's Bongo Bongo, 2026-12-06)
+    const SOUL = { "Queen Gohma Soul": "Gohma", "King Dodongo Soul": "Dodongo", "Barinade Soul": "Barinade", "Phantom Ganon Soul": "Phantom",
+      "Volvagia Soul": "Volvagia", "Morpha Soul": "Morpha", "Bongo Bongo Soul": "Bongo", "Twinrova Soul": "Twinrova", "Ganondorf Soul": "Ganon" };
+    for (const [n, f] of Object.entries(SOUL)) set(n, p.on(`Ootrr_BossSoul_${f}`) ? 1 : 0);
     const SONG = { "Zeldas Lullaby": "ZeldaLullaby", "Eponas Song": "EponaSong", "Sarias Song": "SariaSong", "Suns Song": "SunSong", "Song of Time": "TimeSong", "Song of Storms": "StormSong", "Minuet of Forest": "ForestMinuet", "Bolero of Fire": "FireBolero", "Serenade of Water": "WaterSerenade", "Requiem of Spirit": "SpiritRequiem", "Nocturne of Shadow": "ShadowNocturne", "Prelude of Light": "LightPrelude" };
     for (const [n, a] of Object.entries(SONG)) set(n, p.on(`IsGet.Item_Melody_${a}`) ? 1 : 0);
     set("Magic Bean", p.int("PouchData.Item_MagicBean.StockNum"));

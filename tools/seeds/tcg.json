@@ -1,0 +1,14 @@
+{
+ "id": "tcg",
+ "name": "Treasure Chest Game keys test",
+ "tip": "test",
+ "order": 99,
+ "settings": {
+  "shuffle_treasure_reward": "keys",
+  "key_rings": "selection",
+  "key_rings_dungeons": [
+   "forest_temple",
+   "treasure_chest_game"
+  ]
+ }
+}

@@ -1,0 +1,1 @@
+{"id": "night22", "name": "nightly test 22", "tip": "test (1.0.0-nightly.53: adult start, key rings in a selection, keys in their dungeon)", "order": 99, "settings": {"starting_age": "adult", "key_rings": "selection", "key_rings_dungeons": ["forest_temple", "water_temple", "gerudo_training_ground"]}}

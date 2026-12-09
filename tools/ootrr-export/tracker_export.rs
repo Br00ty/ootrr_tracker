@@ -113,12 +113,40 @@ fn main() {
         let t = ootrr_core::shops::data::table().unwrap();
         let mut first = true;
         for p in &ootrr_core::shops::layout::home().unwrap().places {
-            let more = ootrr_core::shops::logic::extra(t, p);
+            let more = ootrr_core::shops::logic::extra(t, p, false);
             if more.is_empty() { continue; }
             if !first { out.push(','); } first = false;
             esc(&p.loc, &mut out); out.push(':'); esc(&more.join(" and "), &mut out);
         }
     }
+    out.push('}');
+    // the same with Shuffle Child Wallet (nightly .53+: child_wallet.rs, a price needs one wallet more)
+    out.push_str(",\"shop_rules_cw\":{");
+    {
+        let t = ootrr_core::shops::data::table().unwrap();
+        let mut first = true;
+        for p in &ootrr_core::shops::layout::home().unwrap().places {
+            let more = ootrr_core::shops::logic::extra(t, p, true);
+            if more.is_empty() { continue; }
+            if !first { out.push(','); } first = false;
+            esc(&p.loc, &mut out); out.push(':'); esc(&more.join(" and "), &mut out);
+        }
+    }
+    out.push('}');
+    // Shuffle Child Wallet (nightly .53+, child_wallet.rs gate_all): the locations and events that cost rupees,
+    // which also need a wallet; and the keyrings (key_rings.rs counts(): ring, the key it counts as, how many)
+    out.push_str(",\"child_paid\":[");
+    for (i, n) in ootrr_core::child_wallet::PAID.iter().enumerate() { if i > 0 { out.push(','); } esc(n, &mut out); }
+    out.push_str("],\"key_rings\":[");
+    for (i, (r, k, n)) in ootrr_core::key_rings::counts().iter().enumerate() {
+        if i > 0 { out.push(','); }
+        out.push('['); esc(r, &mut out); out.push(','); esc(k, &mut out); out.push_str(&format!(",{n}]"));
+    }
+    out.push(']');
+    // random start locations (nightly .53+, spawn/pool.rs SPOTS): a seed's spawns name a spot id; the logic's
+    // "Child Spawn" / "Adult Spawn" exit then leads to its region (spawn/logic.rs wire)
+    out.push_str(",\"spawn_spots\":{");
+    for (i, sp) in ootrr_core::spawn::pool::SPOTS.iter().enumerate() { if i > 0 { out.push(','); } esc(sp.id, &mut out); out.push(':'); esc(sp.region, &mut out); }
     out.push('}');
     // goods that need a bottle or Dodongo's Cavern beaten when a shelf sells them as itself (not as a deal):
     // shops/logic.rs extra(), for the shelves a seed rearranges (Shop Shuffle) (1.0.0-nightly.47)

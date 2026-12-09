@@ -1,0 +1,1 @@
+{"id": "night23", "name": "nightly test 23", "tip": "test (1.0.0-nightly.53: child wallet with Bombchu Bag bowling, shops deals_2 at Adult Wallet prices)", "order": 99, "settings": {"shuffle_child_wallet": true, "bombchu_bowling": "bomb_bag", "shuffle_shops": "deals_2", "shopsanity_prices": "adult"}}

@@ -265,7 +265,8 @@ body.popout .mapareas,body.popout .mapside{display:none!important}
 .mapside .desc{padding-left:24px}
 /* the largest 3:2 box that fits the space both ways, so the map is never stretched out of shape */
 .mapfit{position:relative;aspect-ratio:3/2;width:min(100cqw,150cqh);max-width:none;max-height:none;flex:none}
-.mapfit img{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none}
+/* only the map picture and Link's arrow fill their box: item pictures in pin popups and marks keep their own size and place */
+.mapfit>img,.mapfit>.linkmark>img{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none}
 /* a map cropped to its content (mapCrop): the box has the crop's shape and fills the panel; the full map (.mapfit,
    with its pins in the full map's coordinates) sits inside it, shifted and scaled so only the crop shows */
 .mapcrop{position:relative;flex:none;max-width:none;max-height:none;width:min(100cqw,calc(var(--ar) * 100cqh));aspect-ratio:var(--ar)}
@@ -281,6 +282,14 @@ body.popout .mapareas,body.popout .mapside{display:none!important}
 .pin:hover{transform:translate(-50%,-50%) scale(1.25);z-index:3}
 .pin.g{background:var(--green)}.pin.y{background:var(--yellow)}.pin.r{background:var(--red);color:#fff}.pin.done{background:var(--grey);opacity:.75}
 .pin.sel{outline:2px solid var(--gold);outline-offset:2px;z-index:3}
+/* an item seen at a check (dragged onto it): a small picture on the pin's corner, and beside the check's name */
+.pin .pinseen{position:absolute;right:-19px;top:-19px;width:26px;height:26px;border-radius:5px;background:#000c;border:1px solid var(--gold);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--gold);font-size:12px}
+.pin .pinseen img{width:24px;height:24px;object-fit:contain}
+.pin .pinseen.cyc b{position:absolute;right:-6px;bottom:-6px;min-width:13px;height:13px;padding:0 2px;border-radius:7px;background:var(--gold);color:#111;font-size:9px;line-height:13px;text-align:center}
+.ck .seenat{display:inline-flex;align-items:center;margin-left:6px;padding:0 3px;border:1px solid var(--gold);border-radius:5px;background:#0006;color:var(--gold);font-size:11px;cursor:pointer;vertical-align:middle}
+.ck .seenat img{width:24px;height:24px;object-fit:contain}
+.droptgt{outline:2px dashed var(--gold);outline-offset:2px}
+[data-drag]{-webkit-user-drag:element}
 .linkmark{position:absolute;width:42px;height:42px;margin:-21px 0 0 -21px;z-index:4;pointer-events:none;transition:left .9s linear,top .9s linear;filter:drop-shadow(0 0 2px #000) drop-shadow(0 0 4px rgba(0,0,0,.6))}
 .linkmark>*{width:100%;height:100%;display:block;transition:transform .3s}
 .linkmark.old{opacity:.6}
@@ -318,6 +327,9 @@ h2 .tilehelp{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
   <div class="seedbox" id="seedBox"></div>
   <button class="btn" id="castBtn" title="Open a clean item tracker in its own window, for streaming (for example as an OBS window capture)">Broadcast view</button>
   <input type="file" id="iconFile" webkitdirectory directory multiple hidden>
+  <input type="file" id="customFile" accept="image/*" hidden>
+  <input type="file" id="customPack" webkitdirectory directory multiple hidden>
+  <input type="file" id="nupFile" accept=".nup,.nx" hidden>
   <button class="btn" id="setBtn">Settings</button>
   <button class="btn" id="resetBtn" title="Clear items and checked locations">Reset progress</button>
   <!-- the user, 2026-11-30: the top bar was crowded, so these three share one menu -->
@@ -325,6 +337,7 @@ h2 .tilehelp{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
     <button class="btn" id="trkBtn" title="Show logic, Icons & Maps, Report a bug, About">Tracker Settings</button>
     <div class="menu" id="trkMenu" hidden>
     <button class="btn" id="logicBtn" title="Show or hide the logic (region and rule) under every check">Show logic</button>
+    <button class="btn" id="lockBtn" title="While auto-tracking (live or a watched save folder), the − and + of the Counters, Dungeon Keys and Silver Rupees can be hidden so a stray click can't change them. They work as usual when you aren't auto-tracking.">Lock counters while auto-tracking: off</button>
     <button class="btn" id="iconBtn" title="Item pictures from OOTRR's icon cache, and the game's maps for the Map Tracker">Icons &amp; Maps</button>
     <button class="btn" id="raceBtn" title="Report your progress to an OOTRR race lobby: paste the tracker link from the lobby">Race lobby</button>
     <button class="btn" id="diagBtn" title="Saves a file with everything needed to look into a problem: your seed, the tracker's state, the last save it read, what live tracking saw and the last checks it ticked. Save it right when something looks wrong and send it with your report.">Save bug report file</button>
@@ -426,12 +439,12 @@ function soulCell(dungeon) {
   if (!shown.length) return null;
   const t = shown.find((x) => x[0] === SOUL_OF[dungeon]);
   if (!t) return h("td");
-  const [name, label] = t, v = have(name), told = hintTip(name), pic = PICS.Map_Boss;
+  const [name, label] = t, v = have(name), told = hintTip(name), skull = pic("Map_Boss");
   return h("td", { style: "text-align:right;width:1%" }, h("span", {
-    class: `bk soul ${v ? "on" : ""} ${pic ? "pic" : ""} ${told ? "hinted" : ""}`, "data-name": name,
+    class: `bk soul ${v ? "on" : ""} ${skull ? "pic" : ""} ${told ? "hinted" : ""}`, "data-name": name, draggable: "true", "data-drag": name,
     title: `${label}${autoItem(name) > (S.items[name] || 0) ? "\nRead from your save" : ""}${told}\nClick to add, right-click to take away`,
     onclick: () => bump(name, 1, v ? -1 : 1), oncontextmenu: (e) => { e.preventDefault(); bump(name, 1, -1); },
-  }, pic ? h("img", { src: pic, alt: label }) : "Soul"));
+  }, skull ? h("img", { src: skull, alt: label }) : "Soul"));
 }
 function soulOnlyRows() {
   return ["Deku Tree", "Dodongo's Cavern", "Jabu Jabu's Belly"].filter((d) => soulTiles().some((x) => x[0] === SOUL_OF[d]))
@@ -440,12 +453,16 @@ function soulOnlyRows() {
 const swordShuffled = () => { const v = S.seed ? S.seed.vals : manualVals(); return !!(v && v.shuffle_master_sword === true); };
 // Shuffle Master Sword off (or the manual settings without it): the sword is Link's as in the vanilla game, so its
 // tile is always on (the user's call, 2026-12-05). The logic reads Master_Sword only with the shuffle on.
+// Shuffle Child Wallet (1.0.0-nightly.53): the wallet tile counts the Child's Wallet too (three wallets)
+const childWalletOn = () => { try { const v = S.seed ? S.seed.vals : manualVals(); return !!(v && v.shuffle_child_wallet === true); } catch { return false; } };
 const swordVanilla = () => { const v = S.seed ? S.seed.vals : manualVals(); return !(v && v.shuffle_master_sword === true); };
 const GEAR = [
   ["Kokiri Sword","Kokiri Sword",1],["Master Sword","Master Sword",1],["Biggoron Sword","Biggoron Sword",1],["Progressive Shield","Shield",3],["Goron Tunic","Goron Tunic",1],["Zora Tunic","Zora Tunic",1],["Iron Boots","Iron Boots",1],
   ["Hover Boots","Hover Boots",1],["Progressive Strength Upgrade","Strength",3],["Progressive Scale","Scale",2],["Progressive Wallet","Wallet",2],["Gerudo Membership Card","Gerudo Card",1],
   // (no Stone of Agony / Echo Gem tile: OOTRR's logic never needs it, logic_grottos_without_agony is always on)
 ];
+// the wallet tile's top count follows Shuffle Child Wallet (a getter, so every reader of the list sees it)
+{ const w = GEAR.find((t) => t[0] === "Progressive Wallet"); Object.defineProperty(w, 2, { get: () => (childWalletOn() ? 3 : 2), enumerable: true }); }
 const CHILD_TRADE = [
   ["Weird Egg","Weird Egg",1],["Zeldas Letter","Zelda's Letter",1],["Keaton Mask","Keaton",1],["Skull Mask","Skull Mask",1],["Spooky Mask","Spooky Mask",1],["Bunny Hood","Bunny Hood",1],
   ["Mask of Truth","Mask of Truth",1],
@@ -494,6 +511,11 @@ const DUNGEONS = [
   ["Thieves' Hideout","Small Key (Thieves Hideout)",4,null],
   ["Ganon's Castle","Small Key (Ganons Castle)",1,"Boss Key (Ganons Castle)"],
 ];
+// after OOTRR nightly .56 (slice/tcg_keys.rs): Treasure Chest Game = Keys and chests shuffles the game's six keys (or
+// its keyring). Its row shows with the dungeons' only then
+const TCG_ROW = ["Treasure Chest Game", "Small Key (Treasure Chest Game)", 6, null];
+const tcgKeys = () => { const v = S.seed ? S.seed.vals : manualVals(); return !!v && v.shuffle_treasure_reward === "keys"; };
+const keyRows = () => (tcgKeys() ? [...DUNGEONS, TCG_ROW] : DUNGEONS);
 // The five silver rupee rooms OOTRR can shuffle (slice/silver.rs): five Silver Rupees each open the room.
 // [dungeon, room, item, the spare flags the 1st to 4th set, the flags the 5th sets]
 const SILVER = [
@@ -524,9 +546,11 @@ const DEFAULT = {
   settings: Object.fromEntries(DATA.schema.map((s) => [s.id, s.default])),
   seed: null,
   reveal: {},  // dungeons whose door the player has uncovered (dungeon entrance shuffle)
+  bossSeen: {},  // dungeons whose boss door the player has uncovered (Boss Shuffle): { "Fire Temple": 1 }
   heard: {},   // gossip stones the player has talked to: { GOSSIP_label: 1 }
   showLogic: false,
   focus: false,  // "Hide all but Map/Locations": only the map, or only the location lists  // every check shows its logic under it (the "Show logic" button)
+  seenAt: {},  // items the player saw at checks they can't take yet (dragged from a tile onto the check): { check: item }
   shopSeen: {},  // shops whose shelves the player has looked at: { "Market Bazaar": 1 } (the item and price show then)
   castLayout: "classic",  // Broadcast view layout: "classic" (every tile) or "card" (the Compact layout)
   lastFound: null,  // the newest item found at a check, for the Compact layout: { item, area }
@@ -544,7 +568,7 @@ if (POP) { S.view = "map"; S.focus = false; S.pinEdit = false; document.body.cla
 const OLD_NAMES = { "Market 10 Big Poes": "Market 5 Big Poes", "Market 10 Big Poes Hint": "Market 5 Big Poes Hint",  // OOTRR 0.6.2
   "HF Lake Poe Chest": "LH Poe Chest", "HF Tunnel Ledge Chest": "LLR Tower Ledge Chest",  // OOTRR 0.8.3 nightly (and 0.9.0)
   ...Seed.SHOP_RENAMES,  // 0.8.3-nightly.20261123.5: shop shelves named by position
-  ...Seed.RENAMES9, ...Seed.RENAMES33,
+  ...Seed.RENAMES9, ...Seed.RENAMES33, ...Seed.RENAMES57,  // RENAMES57: the moat grotto's crates (after nightly .56)
   // 1.0.0-nightly.40 Kokiri Forest rupees (not the two Kakariko Skulltulas, a swap: their ticks come back from the save)
   ...Object.fromEntries(Object.entries(Seed.RENAMES40).filter(([, n]) => !(n in Seed.RENAMES40))) };  // 0.9.0-nightly.20261125.9: the remake's rupees, hearts and grotto checks got real names
 // Saria's gift used to be detected by a flag OOTRR sets on every new game, so it could be ticked from the save
@@ -567,7 +591,7 @@ if (!S.fixes.bossUntick && S.ignore) {
 }
 // 2026-11-22: the Great Fairies now go by their own fountain's flags; ticks from another fairy's gift item are
 // cleared once, and the ones really done come back with the next read
-if (!S.fixes.labDive) { if (S.auto) delete S.auto.done["LH Lab Dive"]; S.fixes.labDive = 1; }
+if (!S.fixes.labDive2) { if (S.auto) delete S.auto.done["LH Lab Dive"]; S.fixes.labDive = S.fixes.labDive2 = 1; }
 // 2026-12-05: the fountain scene no longer ticks a Great Fairy (it played before her offering was paid); clear
 // ticks it left, the next save read sets them again for the fairies really done
 if (!S.fixes.fairyPaid) { if (S.auto) for (const z of ["DMT", "HC", "ZF", "Colossus", "OGC", "DMC"]) delete S.auto.done[`${z} Great Fairy Reward`]; S.fixes.fairyPaid = 1; }
@@ -710,7 +734,7 @@ function keysFound(n) {
       const ring = /^Small Key Ring \((.+)\)$/.exec(it), k = ring ? `Small Key (${ring[1]})` : it;
       KEYS_FOUND[k] = ring ? 99 : (KEYS_FOUND[k] || 0) + 1;
     }
-    for (const [, sk, m] of DUNGEONS) if (KEYS_FOUND[sk]) KEYS_FOUND[sk] = Math.min(KEYS_FOUND[sk], m);
+    for (const [, sk, m] of [...DUNGEONS, TCG_ROW]) if (KEYS_FOUND[sk]) KEYS_FOUND[sk] = Math.min(KEYS_FOUND[sk], m);
     for (const k of Object.keys(KEYS_FOUND)) if (k.startsWith("Silver Rupee (")) KEYS_FOUND[k] = Math.min(KEYS_FOUND[k], 5);
   }
   return KEYS_FOUND[n] || 0;
@@ -763,14 +787,51 @@ function withRolledDoors(sd) {
 // stone against OOTRR on 42 seeds and both of the user's AP games). Once per seed, kept with it. An Archipelago seed
 // loaded before 2026-12-04 lacks the patch's lists the hints need (ap.hint): it still reads them from the mod.
 const mixable = (sd) => !!sd && (!sd.ap || !!sd.ap.hint);
+// Kept with the tracker data they were worked out with (mixHintsData): a newer tracker works them out again, so a
+// seed loaded on an older tracker (one that knew less of its OOTRR version, 2026-12-08: a .53 seed loaded on
+// v0.3.17 kept no hints at all) gets them once the tracker is updated.
+const mixFresh = (sd) => !!sd.mixHints && sd.mixHintsData === DATA.generator;
 function withMixHints(sd) {
-  if (!mixable(sd) || sd.mixHints || !Seed.hintsFromModOnly(sd.generator, sd.vals) || !(DATA.hints && DATA.hints.mix)) return sd;
-  try { return { ...sd, hints: Seed.hintMix(Engine, DATA, sd), mixHints: "worked out" }; }
-  catch (e) { console.warn("Couldn't work out the hints:", e); return { ...sd, mixHints: `failed: ${e.message}` }; }
+  if (!mixable(sd) || mixFresh(sd) || !Seed.hintsFromModOnly(sd.generator, sd.vals) || !(DATA.hints && DATA.hints.mix)) return sd;
+  try { return { ...sd, hints: Seed.hintMix(Engine, DATA, sd), mixHints: "worked out", mixHintsData: DATA.generator }; }
+  catch (e) { console.warn("Couldn't work out the hints:", e); return { ...sd, mixHints: `failed: ${e.message}`, mixHintsData: DATA.generator }; }
+}
+let BOSS_TO = null;
+// ---------- Boss Shuffle (after OOTRR nightly .56) ----------
+// Each boss door can lead to another dungeon's boss (BOSS_TO, from the seed). Which one is a spoiler, so each dungeon's
+// row says "boss: ?" until the player clicks it or has done a check in the boss room behind its door. The boss's own
+// checks (its Heart Container, its reward) stay listed under the boss's own dungeon.
+const bossShuffled = () => !!BOSS_TO && BOSS_TO.some((t, i) => t !== i);
+// the boss behind a dungeon's (tracker area name) boss door: [boss name, the boss's own dungeon], or null
+function bossBehind(area) {
+  if (!bossShuffled()) return null;
+  const i = Seed.BOSSES.findIndex((b) => areaName(b[0]) === area);
+  if (i < 0) return null;
+  const b = Seed.BOSSES[BOSS_TO[i]];
+  return [b[1], areaName(b[0])];
+}
+// has the player done a check in the boss room behind this door? (then the door is no secret)
+function bossRoomDone(area) {
+  const i = Seed.BOSSES.findIndex((b) => areaName(b[0]) === area), w = worlds && worlds[0];
+  if (i < 0 || !w) return false;
+  const room = w.rix.get(Seed.BOSSES[BOSS_TO[i]][2]);
+  for (const [n, l] of w.lix) if (w.locs[l].region === room && w.locs[l].event === null && isDone(n)) return true;
+  return false;
+}
+function bossChip(area) {
+  const b = bossBehind(area);
+  if (!b) return null;
+  const shown = !!S.bossSeen[area] || bossRoomDone(area), own = b[1] === area;
+  return h("span", {
+    class: `door ${shown ? "" : "hid"}`,
+    title: shown ? (own ? `${area}'s boss door leads to its own boss, ${b[0]}.` : `${area}'s boss door leads to ${b[0]}, ${b[1]}'s boss. ${b[0]}'s checks are listed under ${b[1]}.`) + (S.bossSeen[area] ? " Click to hide again." : "")
+      : "Boss Shuffle: click to show which boss this dungeon's boss door leads to. It also shows by itself once you've done a check in that boss's room.",
+    onclick: (e) => { e.stopPropagation(); if (S.bossSeen[area]) delete S.bossSeen[area]; else S.bossSeen[area] = 1; save(); render(); },
+  }, shown ? `boss: ${b[0]}` : "boss: ?");
 }
 function ensureWorlds() {
   if (S.seed && doorsMissing(S.seed) && !S.seed.doorRoll) { S.seed = withRolledDoors(S.seed); save(); }
-  if (S.seed && !S.seed.mixHints && mixable(S.seed) && Seed.hintsFromModOnly(S.seed.generator, S.seed.vals)) { S.seed = withMixHints(S.seed); save(); }
+  if (S.seed && !mixFresh(S.seed) && mixable(S.seed) && Seed.hintsFromModOnly(S.seed.generator, S.seed.vals)) { S.seed = withMixHints(S.seed); save(); }
   const sw = switches();
   const ent = (S.seed && S.seed.entrances) || {};
   const k = JSON.stringify([sw, ent, S.seed ? seedId(S.seed) : ""]);
@@ -780,9 +841,11 @@ function ensureWorlds() {
   const D = Seed.withFixes(DATA, S.seed ? S.seed.vals : manualVals(), S.seed ? S.seed.placements : null, S.seed ? S.seed.shops : null, S.seed ? S.seed.generator : null);
   worlds = [Engine.buildWorld(D, settingsFor(false), p), Engine.buildWorld(D, settingsFor(true), p)];
   LAYOUT = {}; ENTR_ERR = "";
-  try { for (const w of worlds) LAYOUT = Seed.applyEntrances(w, DATA.entrances, ent, DATA.entr_roll); }
+  // Boss Shuffle (after nightly .56): the seed's boss doors share its entrances map; BOSS_TO[door] = boss behind it
+  BOSS_TO = null;
+  try { for (const w of worlds) { LAYOUT = Seed.applyEntrances(w, DATA.entrances, Seed.dungeonDoors(ent), DATA.entr_roll); BOSS_TO = Seed.bossPairing(ent); Seed.applyBosses(Engine, w, BOSS_TO, DATA.entr_roll, LAYOUT); Seed.applySpawns(w, DATA.spawn_spots, S.seed && S.seed.spawns); } }
   catch (e) {
-    ENTR_ERR = e.message; LAYOUT = {};
+    ENTR_ERR = e.message; LAYOUT = {}; BOSS_TO = null;
     worlds = [Engine.buildWorld(D, settingsFor(false), p), Engine.buildWorld(D, settingsFor(true), p)];
   }
   worldKey = k;
@@ -809,10 +872,8 @@ const HIDDEN_CHECKS = new Set([
   "Jabu Jabus Belly Main Remake Crate 1",
   "Jabu Jabus Belly Before Boss Remake Crate 1",
   // 2026-11-27: in the no-seed list (OOTRR 0.6.0's) but no OOTRR seed has ever placed them, and they have no pin.
-  // Left out until someone reports one in the game
-  "Market Treasure Chest Game Salesman",
-  "Market Treasure Chest Game Room 4 Top", "Market Treasure Chest Game Room 4 Bottom",
-  "Market Treasure Chest Game Room 5 Top", "Market Treasure Chest Game Room 5 Bottom",
+  // Left out until someone reports one in the game. (The Treasure Chest Game's Salesman and Rooms 4 and 5 were here
+  // too, until OOTRR's nightly after .56 placed them with Treasure Chest Game = Keys and chests)
   "Kak Granny Buy Blue Potion",
   "ZR Magic Bean Salesman",
 ]);
@@ -884,7 +945,13 @@ function compute() {
     for (const b of ["A", "C up", "C down", "C left", "C right"]) { const i = w.items.find(`Ocarina ${b} Button`); if (i !== undefined) counts.push([i, 1]); }
     // Treasure Chest Game keys aren't given: they're in their vanilla rooms (the seller and each room's top chest),
     // which the logic collects as it reaches them, so the reward needs Lens of Truth like in OOTRR.
-    const names = new Set([...Object.keys(S.items), ...Object.keys(S.auto.items), ...Object.keys(startTable()), ...SHIELDS, ...(triforceHunt() ? [TRIFORCE[0]] : [])]);
+    // (Archipelago: the items the room sent count too. They were left out here, so a player whose save didn't hold
+    // them yet saw almost nothing in logic though the tiles were lit; a friend's seed, 2026-12-06)
+    // items the seed put in checks marked done count too (itemsFound / keysFound: the tile lights up from them). They
+    // were left out here, so a player tracking by hand who ticked Mido's chests (the Kokiri Sword inside) saw the sword
+    // lit but nothing in logic (a user's report, 2026-12-09); clicking the tile itself worked
+    itemsFound(""); keysFound("Small Key (");  // (builds ITEMS_FOUND and KEYS_FOUND)
+    const names = new Set([...Object.keys(S.items), ...Object.keys(S.auto.items), ...Object.keys(startTable()), ...Object.keys((S.seed && S.seed.ap && S.apItems) || {}), ...SHIELDS, ...(triforceHunt() ? [TRIFORCE[0]] : []), ...Object.keys(ITEMS_FOUND || {}), ...Object.keys(KEYS_FOUND || {})]);
     for (const n of names) { const i = w.items.find(n), c = have(n); if (i !== undefined && c > 0) counts.push([i, n === "Pocket Egg" ? 1 : c]); }
     // 1.0.0-nightly.40's logic finds Bombchus with the Bombchu Bag item (found_bombchus): the Bombchus tile gives it
     if (have("Bombchus") > 0) { const i = w.items.find("Bombchu Bag"); if (i !== undefined && !counts.some(([j]) => j === i)) counts.push([i, 1]); }
@@ -913,10 +980,11 @@ function compute() {
     // per age ([child, adult]), for the Child / Adult maps (ageSt)
     if (L) { c.L = L; c.T = T; }
     // the user, 2026-11-29: the Location Tracker, the area counts and the totals follow the chosen age too (the
-    // Child / Adult switch, shared with the maps). Dungeons have no age: either age counts there.
+    // Child / Adult switch, shared with the maps). 2026-12-08: dungeons too (both ages can go into most of them, e.g.
+    // with Remove Blockages from Dungeons, and each age gets different checks there)
     // the totals at the top count either age (the user, 2026-11-30); everything else follows the age switch
     const stAll = st;
-    if (L && st !== "done" && !DUNGEON_AREAS.includes(a)) st = ageSt({ st, L, T }, mapAgeOf(mapAreaOf(a)) === "adult" ? 1 : 0);
+    if (L && st !== "done") st = ageSt({ st, L, T }, mapAgeOf(mapAreaOf(a)) === "adult" ? 1 : 0);
     // dungeon entrance shuffle: a dungeon whose door you haven't been through shows as inaccessible, every one of them
     // alike, so the list can't give away which dungeon an opened door leads to (the user's call, 2026-11-26). The same
     // as the map's door marker: it shows once Link has been inside, or you click "door: ?"
@@ -941,6 +1009,7 @@ function render() {
   // with a seed its settings are fixed (the seed's name in the top bar still shows them)
   $("#setBtn").hidden = !!S.seed;
   const lb = $("#logicBtn"); lb.classList.toggle("on", !!S.showLogic); lb.textContent = S.showLogic ? "Hide logic" : "Show logic";
+  const kb = $("#lockBtn"); kb.classList.toggle("on", !!S.lockCounts); kb.textContent = `Lock counters while auto-tracking: ${S.lockCounts ? "on" : "off"}`;
   save();
   raceTick();
 }
@@ -988,12 +1057,13 @@ const TIERS = {
   "Magic Meter": ["Magic Meter", "Double Magic"],
   "Progressive Strength Upgrade": ["Goron's Bracelet", "Silver Gauntlets", "Golden Gauntlets"],
   "Progressive Scale": ["Silver Scale", "Golden Scale"],
-  "Progressive Wallet": ["Adult's Wallet", "Giant's Wallet"],
+
   "Progressive Shield": ["Deku Shield", "Hylian Shield", "Mirror Shield"],
   // the Pocket Egg hatches into the Pocket Cucco; "Shuffle adult trade items" (OOTRR open_world/trade_shuffle.rs) has
   // no egg at all, Anju's first gift is the Pocket Cucco, so the tile goes straight to it (the user's call, 2026-11-27)
   "Pocket Egg": ["Pocket Egg", "Pocket Cucco"],
 };
+Object.defineProperty(TIERS, "Progressive Wallet", { get: () => (childWalletOn() ? ["Child's Wallet", "Adult's Wallet", "Giant's Wallet"] : ["Adult's Wallet", "Giant's Wallet"]), enumerable: true });
 // ---------- item pictures ----------
 // The pictures are the game's own art, so they aren't shipped with the tracker: they're decoded from the game's
 // UI folder when the player picks it (Icons & Maps), and small versions are kept in this browser.
@@ -1009,7 +1079,7 @@ const ICON = {
   "Kokiri Sword": "Weapon_Sword_Kokiri", "Master Sword": "Weapon_Sword_Master", "Biggoron Sword": "Weapon_Sword_Biggoron", "Progressive Shield": ["Weapon_Shield_Deku", "Weapon_Shield_Hylian", "Weapon_Shield_Mirror"],
   "Goron Tunic": "Armor_Adult_Goron", "Zora Tunic": "Armor_Adult_Zora", "Iron Boots": "Armor_Adult_HeavyBoot", "Hover Boots": "Armor_Adult_HoverBoot",
   "Progressive Strength Upgrade": ["Armor_Child_Gauntlet_Goron", "Armor_Adult_Gauntlet_Silver", "Armor_Adult_Gauntlet_Gold"],
-  "Progressive Scale": ["Item_Scale_Silver", "Item_Scale_Gold"], "Progressive Wallet": ["Item_Wallet_Medium", "Item_Wallet_Large"],
+  "Progressive Scale": ["Item_Scale_Silver", "Item_Scale_Gold"], 
   "Gerudo Membership Card": "Item_Token_Gerudo",
   "Zeldas Lullaby": "Item_Melody_ZeldaLullaby", "Eponas Song": "Item_Melody_EponaSong", "Sarias Song": "Item_Melody_SariaSong",
   "Suns Song": "Item_Melody_SunSong", "Song of Time": "Item_Melody_TimeSong", "Song of Storms": "Item_Melody_StormSong",
@@ -1028,6 +1098,7 @@ const ICON = {
   "Eyeball Frog": "Item_EyeballFrog", "Eyedrops": "Item_EyeDrop", "Claim Check": "Item_ClaimCheck",
   "small key": "Item_Dungeon_SmallKey", "boss key": "Item_Dungeon_BossKey",
 };
+Object.defineProperty(ICON, "Progressive Wallet", { get: () => (childWalletOn() ? ["Item_Wallet_Small", "Item_Wallet_Medium", "Item_Wallet_Large"] : ["Item_Wallet_Medium", "Item_Wallet_Large"]), enumerable: true });
 // pictures for what a shop shelf (or any check) holds: [pattern on the item's name, picture id], first match wins.
 // "Buy …" and "… for 40 Rupees" are dropped first. Names with a picture above use that one.
 const ITEM_PICS = [
@@ -1053,7 +1124,83 @@ function itemPic(item) {
   const n = String(item || "").replace(/^Buy /, "").replace(/ for \d+ Rupees$/, "").replace(/^Goron Tunic$|^Zora Tunic$/, (m) => m);
   if (ICON[n]) return picOf(n, 1);
   const hit = ITEM_PICS.find(([re]) => re.test(n));
-  return hit ? PICS[hit[1]] || null : null;
+  return hit ? pic(hit[1]) : null;
+}
+// ---------- custom icons ----------
+// The player's own pictures for any item tile, key, Link's map arrow or the boss soul button (not maps). Stored
+// apart from the game's pictures (CUSTOM_KEY), by picture id, and they win over the game's: pic(id). One at a
+// time from Icons & Maps > Custom icons, or a whole icon pack: a folder of images named after the item
+// ("Boomerang.png", "Progressive Hookshot.png" for its first tier, "Longshot.png" by a tier's name) or the
+// picture id ("Item_Boomerang.png"). Shrunk to 64px like the game's (the user, 2026-12-06).
+// (var and a function declaration: the page draws before this part of the script has run, 2026-12-06's v0.3.16 failed
+// to start with "Cannot access 'pic' before initialization")
+var CUSTOM_KEY = "ootrr-tracker-icons-custom";
+var CUSTOM;
+function pic(id) {
+  if (!CUSTOM) { try { CUSTOM = JSON.parse(localStorage.getItem("ootrr-tracker-icons-custom") || "{}") || {}; } catch (e) { CUSTOM = {}; } }
+  if (CUSTOM[id]) return CUSTOM[id];
+  try { return PICS[id] || null; } catch (e) { return null; }
+}
+pic("");
+function saveCustom() { try { localStorage.setItem(CUSTOM_KEY, JSON.stringify(CUSTOM)); return true; } catch (e) { return false; } }
+// every picture a player can replace: [id, label], in the item tracker's order
+function customSlots() {
+  const out = new Map(), add = (id, label) => { if (!out.has(id)) out.set(id, label); else if (!out.get(id).split(" / ").includes(label)) out.set(id, `${out.get(id)} / ${label}`); };
+  for (const [name, id] of Object.entries(ICON)) {
+    const tileLabel = (() => { for (const list of [INV, ARROWS, GEAR, SONGS, REWARDS, typeof CHILD_TRADE !== "undefined" ? CHILD_TRADE : [], typeof ADULT_TRADE !== "undefined" ? ADULT_TRADE : []]) { const t = list.find((x) => x[0] === name); if (t && t[1]) return t[1].replace(/-/g, ""); } return null; })();
+    const nice = name === "small key" ? "Small Key" : name === "boss key" ? "Boss Key" : tileLabel || name;
+    if (Array.isArray(id)) id.forEach((x, i) => add(x, (TIERS[name] && TIERS[name][i]) || `${nice} ${i + 1}`));
+    else add(id, nice);
+  }
+  add("Map_Player", "Link on the map"); add("Map_Boss", "Boss souls");
+  return [...out];
+}
+// an image file's name → the picture id it replaces, or null
+function customIdOf(fileName) {
+  const base = fileName.replace(/\.[a-z0-9]+$/i, "").trim().toLowerCase();
+  const slots = customSlots();
+  for (const [id, label] of slots) if (id.toLowerCase() === base) return id;
+  const norm = (s) => s.toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+  for (const [id, label] of slots) if (label.split(" / ").some((l) => norm(l) === norm(base))) return id;
+  for (const [name, id] of Object.entries(ICON)) if (norm(name) === norm(base)) return Array.isArray(id) ? id[0] : id;
+  return null;
+}
+async function setCustom(id, file) {
+  try { CUSTOM[id] = await shrink(file); } catch (e) { return `${file.name} isn't a picture this browser can read.`; }
+  if (!saveCustom()) { delete CUSTOM[id]; return "The browser's storage is full, so that picture couldn't be kept."; }
+  render(); return "";
+}
+async function useIconPack(files) {
+  const imgs = files.filter((f) => /\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(f.name));
+  let n = 0; const skipped = [];
+  for (const f of imgs) {
+    const id = customIdOf(f.name);
+    if (!id) { skipped.push(f.name); continue; }
+    if (!(await setCustom(id, f))) n++;
+  }
+  iconMsg = `Custom icons: ${n} loaded.` + (skipped.length ? ` ${skipped.length} file${skipped.length === 1 ? "" : "s"} didn't match an item (${skipped.slice(0, 5).join(", ")}${skipped.length > 5 ? "…" : ""}).` : "");
+  iconView = "custom"; openIcons();
+}
+let customFor = null;
+function customView() {
+  const slots = customSlots(), mine = slots.filter(([id]) => CUSTOM[id]).length;
+  const cell = ([id, label]) => {
+    const src = pic(id), own = !!CUSTOM[id];
+    return h("div", { style: `display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px;border:1px solid ${own ? "var(--gold)" : "var(--line)"};border-radius:6px;background:var(--panel2)`, title: `${label}\n${own ? "Your picture" : src ? "The game's picture" : "No picture"}\nClick to pick a picture` },
+      h("button", { class: "btn", style: "width:48px;height:48px;padding:2px;display:flex;align-items:center;justify-content:center", onclick: () => { customFor = id; $("#customFile").click(); } },
+        src ? h("img", { src, alt: label, style: "max-width:42px;max-height:42px" }) : h("span", { style: "font-size:10px;color:var(--dim)" }, "+")),
+      h("div", { style: "font-size:10px;text-align:center;line-height:1.15;max-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" }, label),
+      own ? h("button", { class: "btn", style: "font-size:10px;padding:1px 6px", onclick: () => { delete CUSTOM[id]; saveCustom(); render(); openIcons(); } }, "Reset") : null);
+  };
+  return [h("h3", {}, "Custom icons"),
+    h("p", { style: "max-width:640px" }, "Click a picture to use your own for it. Your pictures replace the game's (or the text) everywhere: the item tracker, the broadcast view and the map. Maps can't be replaced."),
+    h("p", { class: "hint", style: "padding:0 0 6px" }, "Have a set? ", h("b", {}, "Load an icon pack"), ": a folder of pictures named after the items, like Boomerang.png, Longshot.png or Kokiri Emerald.png."),
+    iconMsg ? h("p", { style: "color:var(--gold)" }, iconMsg) : null,
+    h("div", { style: "display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px;max-height:52vh;overflow:auto;padding:2px" }, slots.map(cell)),
+    h("div", { style: "display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px" },
+      h("button", { class: "btn", onclick: () => $("#customPack").click() }, "Load an icon pack (folder)"),
+      mine ? h("button", { class: "btn", onclick: () => { CUSTOM = {}; saveCustom(); iconMsg = "Your pictures were removed."; render(); openIcons(); } }, `Remove all ${mine} of yours`) : null,
+      h("button", { class: "btn", onclick: () => { iconMsg = ""; iconView = "main"; openIcons(); } }, "Back"))];
 }
 const ICON_KEY = "ootrr-tracker-icons";
 let PICS = {};
@@ -1061,7 +1208,7 @@ try { PICS = JSON.parse(localStorage.getItem(ICON_KEY) || "{}") || {}; } catch (
 function picOf(name, v) {
   const id = ICON[name];
   if (!id) return null;
-  return PICS[Array.isArray(id) ? id[Math.max(0, Math.min(v, id.length) - 1)] : id] || null;
+  return pic(Array.isArray(id) ? id[Math.max(0, Math.min(v, id.length) - 1)] : id);
 }
 // shrink a PNG to at most 64px so all of them fit comfortably in browser storage
 async function shrink(blob) {
@@ -1132,16 +1279,19 @@ async function useGameFiles(files) {
   const icons = files.filter((f) => ICON_IDS.has(f.name.replace(/\.bntx\.zs$/i, "")) && !/CustomTex/i.test(f.webkitRelativePath || ""));
   const common = files.find((f) => /^Common\..*\.bntx\.zs$/i.test(f.name));
   let n = 0;
+  // one bar for the whole load: each icon and map a step, the big Common file COMMON_STEPS of them
+  LOAD = { done: 0, total: Math.max(1, icons.length + (common ? COMMON_STEPS : 0) + mapPicks(files).size), label: "Reading item pictures…" };
   if (icons.length || common) {
-    mapBusy = true; mapMsg = "Reading item pictures…"; iconView = "main"; openIcons();
+    mapBusy = true; mapMsg = ""; iconView = "main"; openIcons();
     const next = { ...PICS };
     for (const f of icons) {
       const id = f.name.replace(/\.bntx\.zs$/i, "");
       try { next[id] = await texPic(TexDec.readTextures(new Uint8Array(await f.arrayBuffer()))[0]); n++; } catch (e) { console.warn("icon", id, e); }
+      loadStep(`Reading item pictures… ${n} of ${icons.length}`, 1);
       await new Promise((r) => setTimeout(r, 0));
     }
     if (common) {
-      mapMsg = "Reading the song, stone and medallion pictures…"; openIcons();
+      loadStep("Reading the song, stone and medallion pictures (the biggest file, this step takes longest)…");
       await new Promise((r) => setTimeout(r, 30));
       try {
         // a big file (about 65 MB): unpacked once, and only these few of its textures are decoded
@@ -1154,6 +1304,7 @@ async function useGameFiles(files) {
         }
         b = null;
       } catch (e) { console.warn("common", e); }
+      loadStep("", COMMON_STEPS);
     }
     PICS = next;
     try { localStorage.setItem(ICON_KEY, JSON.stringify(PICS)); } catch (e) {}
@@ -1161,7 +1312,223 @@ async function useGameFiles(files) {
   }
   const tail = n ? ` ${n} item pictures too.` : "";
   if (mapPicks(files).size) { await useMapFiles(files); if (n) { mapMsg += tail; openIcons(); } }
-  else { mapMsg = n ? `Loaded ${n} item pictures from the game.${common ? "" : " For the songs, stones and medallions, pick the whole UI folder (they're in its Layout2Archive folder)."}` : MAP_NONE; iconView = "main"; openIcons(); render(); }
+  else { LOAD = null; mapMsg = n ? `Loaded ${n} item pictures from the game.${common ? "" : " For the songs, stones and medallions, pick the whole UI folder (they're in its Layout2Archive folder)."}` : MAP_NONE; iconView = "main"; openIcons(); render(); }
+}
+// ---------- the game as a .nup ----------
+// OOTRR can build from the game packed into one file instead of extracted folders: a .nup (a55uka's NX Package
+// format, SPEC.md v1; OOTRR randomizer/core/src/container/nup.rs). Its files are already decrypted, each stored
+// as is or zstd-compressed, so the UI folder's pictures and maps can be read straight out of it: the tracker reads
+// the table of contents, then only the files it wants, with File.slice (the package is many GB; it's never read
+// whole and nothing is unpacked to disk). Each file's SHA-256 is checked, as OOTRR does.
+// The game as a .nx (fab918's nxformat, SPEC.md release 1.0.3, wire versions 0.2 and 0.3; OOTRR
+// randomizer/core/src/container/nx.rs). Two header slots (at 0 and 4096), each with a CRC-32C: the newest
+// generation whose catalog, manifest and block index match their SHA-256 is used. Files are lists of blocks
+// (raw or zstd), read with File.slice; each snapshot is a complete tree, so the newest is read on its own.
+const NxPack = (() => {
+  const err = (m) => { throw new Error(m); };
+  const sha = async (b) => new Uint8Array(await crypto.subtle.digest("SHA-256", b));
+  const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+  async function bytes(file, off, len) { return new Uint8Array(await file.slice(off, off + len).arrayBuffer()); }
+  let CRC = null;
+  function crc32c(b) {
+    if (!CRC) { CRC = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? (c >>> 1) ^ 0x82f63b78 : c >>> 1; CRC[n] = c >>> 0; } }
+    let c = 0xffffffff;
+    for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  }
+  const view = (b) => new DataView(b.buffer, b.byteOffset, b.byteLength);
+  const u64 = (v, o) => Number(v.getBigUint64(o, true)), u32 = (v, o) => v.getUint32(o, true), u16 = (v, o) => v.getUint16(o, true);
+  function header(raw, size) {
+    if (raw[0] !== 0x4e || raw[1] !== 0x58 || raw[2] !== 0x41 || raw[3] !== 0x52) err("not an NX header");
+    const v = view(raw), ver = [u16(v, 4), u16(v, 6)];
+    if (ver[0] !== 0 || (ver[1] !== 2 && ver[1] !== 3)) err(`NX version ${ver.join(".")} isn't supported`);
+    if (u32(v, 8) !== 256 || u16(v, 12) !== 1 || u16(v, 14) !== 0) err("unsupported NX header size or features");
+    if (crc32c(raw.subarray(0, 252)) !== u32(v, 252)) err("header checksum (CRC-32C) mismatch");
+    if (u64(v, 16) > size) err("the archive is incomplete");
+    const shas = [0, 1, 2].map((i) => raw.slice(120 + i * 32, 152 + i * 32));
+    return { gen: u64(v, 216), catalog: [u64(v, 24), u64(v, 32)], manifest: [u64(v, 72), u64(v, 80)], index: [u64(v, 88), u64(v, 96) * 24], integrity: [u64(v, 104), u64(v, 112)], shas, blocks: u64(v, 96), raw };
+  }
+  async function get(file, [off, len], what) { if (off + len > file.size) err(`the NX ${what} is outside the file`); return bytes(file, off, len); }
+  async function mount(file, h) {
+    const catalog = await get(file, h.catalog, "catalog");
+    if (!same(await sha(catalog), h.shas[0])) err("catalog checksum mismatch");
+    const m = await get(file, h.manifest, "manifest");
+    if (!same(await sha(m), h.shas[1])) err("manifest checksum mismatch");
+    let index = new Uint8Array(0);
+    if (h.index[1] > 0) {
+      const a = await get(file, h.index, "block index"), b = await get(file, h.integrity, "integrity table");
+      index = new Uint8Array(a.length + b.length); index.set(a); index.set(b, a.length);
+    }
+    if (!same(await sha(index), h.shas[2])) err("block index checksum mismatch");
+    index = index.subarray(0, h.index[1]);
+    // the catalog: applications own a range of snapshots
+    const c = view(catalog);
+    if (String.fromCharCode(...catalog.subarray(0, 4)) !== "NXCT" || u64(c, 8) !== catalog.length) err("bad NX catalog");
+    const appsN = u32(c, 20), snapsN = u32(c, 28), appsAt = u64(c, 48), snapsAt = u64(c, 64);
+    if (appsAt + appsN * 80 > catalog.length || snapsAt + snapsN * 120 > catalog.length) err("the NX catalog is truncated");
+    const owner = new Map();
+    for (let a = 0; a < appsN; a++) { const o = appsAt + a * 80, first = u32(c, o + 20), count = u32(c, o + 24); for (let s = first; s < first + count; s++) owner.set(s, c.getBigUint64(o, true)); }
+    const snaps = [];
+    for (let s = 0; s < snapsN; s++) { const o = snapsAt + s * 120; if (!owner.has(s)) err("an NX snapshot belongs to no application"); snaps.push({ app: owner.get(s), kind: catalog[o + 4], version: u32(c, o + 8), root: u32(c, o + 12) }); }
+    const mv = view(m);
+    if (String.fromCharCode(...m.subarray(0, 4)) !== "NXMF" || u64(mv, 8) !== m.length) err("bad NX manifest");
+    const t = (at, n, w) => { const off = u64(mv, at); if (off + n * w > m.length) err("an NX table is out of bounds"); return [off, n]; };
+    return { m, mv, index, blockCount: h.index[1] / 24, snaps, dirs: t(32, u32(mv, 16), 16), files: t(40, u32(mv, 20), 64), entries: t(48, u32(mv, 24), 24), refs: t(56, u32(mv, 28), 4), pool: [u64(mv, 64), u64(mv, 72)] };
+  }
+  async function open(file) {
+    const size = file.size, valid = [], why = [];
+    for (const off of [0, 4096]) {
+      try { if (off + 256 > size) err("missing"); valid.push(header(await bytes(file, off, 256), size)); } catch (e) { why.push(e.message); }
+    }
+    if (!valid.length) err(`no valid NX header (${why.join("; ")})`);
+    valid.sort((a, b) => b.gen - a.gen);
+    let x = null, last = null;
+    for (const h of valid) { try { x = await mount(file, h); break; } catch (e) { last = e; } }
+    if (!x) err(`the .nx can't be read: ${last && last.message}`);
+    const { m, mv, index, blockCount, snaps, dirs, files, entries, refs, pool } = x, dec = new TextDecoder();
+    const fileRec = (id) => {
+      if (id >= files[1]) err("an NX file id is out of range");
+      const o = files[0] + id * 64, size = u64(mv, o), first = u32(mv, o + 8), count = u32(mv, o + 12), log2 = m[o + 16];
+      if (log2 < 16 || log2 > 20 || count !== Math.ceil(size / 2 ** log2) || first + count > refs[1]) err("an NX file's blocks don't match its size");
+      return { size, first, count, chunk: 2 ** log2, sha: m.slice(o + 20, o + 52) };
+    };
+    const tree = (s) => {
+      const out = new Map(), stack = [[s.root, ""]], seen = new Set();
+      while (stack.length) {
+        const [d, pre] = stack.pop();
+        if (d >= dirs[1] || seen.has(d)) err("an NX folder is out of range or reached twice"); seen.add(d);
+        const first = u32(mv, dirs[0] + d * 16), count = u32(mv, dirs[0] + d * 16 + 4);
+        if (first + count > entries[1]) err("an NX folder's entries are out of bounds");
+        for (let e = first; e < first + count; e++) {
+          const o = entries[0] + e * 24, no = u64(mv, o), nl = u32(mv, o + 8), target = u32(mv, o + 12), kind = m[o + 16];
+          if (no < pool[0] || no + nl > pool[0] + pool[1]) err("an NX name is outside the path pool");
+          const nm = dec.decode(m.subarray(no, no + nl));
+          if (!nm || nm === "." || nm === ".." || /[\/\\\0:]/.test(nm)) err(`unsafe file name ${JSON.stringify(nm)} in the .nx`);
+          const path = pre ? `${pre}/${nm}` : nm;
+          if (kind === 1) stack.push([target, path]);
+          else if (kind === 2) out.set(path, fileRec(target));
+          else err(`bad NX entry kind ${kind}`);
+        }
+      }
+      return out;
+    };
+    const games = snaps.filter((s) => s.kind === 0 || s.kind === 1 || s.kind === 3);
+    if (!games.length || new Set(games.map((s) => s.app)).size !== 1) err("the .nx must hold the base or update of exactly one game");
+    const top = Math.max(...games.map((s) => s.version)), newest = games.filter((s) => s.version === top);
+    if (newest.length !== 1) err("the .nx has more than one snapshot of its newest version");
+    const t = tree(newest[0]);
+    if (![...t.keys()].some((p) => p.startsWith("romfs/"))) err("this .nx has no romfs folder (it was probably packed from a decrypted NSP, which stores native NCAs). Use a .nup or the extracted UI folder instead");
+    async function block(id, want) {
+      if (id >= blockCount) err("an NX block is out of range");
+      const iv = view(index), o = id * 24, off = u64(iv, o), stored = u32(iv, o + 8), logical = u32(iv, o + 12), codec = index[o + 16];
+      if (!stored || stored > (1 << 20) + (64 << 10) || !logical || logical > 1 << 20 || off + stored > file.size) err("an NX block has a bad size");
+      let b = await bytes(file, off, stored);
+      if (codec === 1) b = TexDec.decompress(b); else if (codec !== 0 || stored !== logical) err("an NX block has an unknown codec");
+      if (b.length !== logical || b.length !== want) err("an NX block's size doesn't match its file");
+      return b;
+    }
+    async function read(f) {
+      const out = new Uint8Array(f.size);
+      for (let k = 0; k < f.count; k++) {
+        const id = u32(mv, refs[0] + (f.first + k) * 4), want = Math.min(f.chunk, f.size - k * f.chunk);
+        out.set(await block(id, want), k * f.chunk);
+      }
+      if (!same(await sha(out), f.sha)) err("a file in the .nx doesn't match its checksum: the archive is damaged");
+      return out;
+    }
+    return { tree: t, read, version: top };
+  }
+  return { open, crc32c };
+})();
+const Nup = (() => {
+  const err = (m) => { throw new Error(m); };
+  const sha = async (b) => new Uint8Array(await crypto.subtle.digest("SHA-256", b));
+  const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+  async function bytes(file, off, len) { return new Uint8Array(await file.slice(off, off + len).arrayBuffer()); }
+  async function open(file) {
+    const h = await bytes(file, 0, 0x80);
+    if (h.length < 0x80 || h[0] !== 0x4e || h[1] !== 0x55 || h[2] !== 0x50) err("this file is not a .nup game package");
+    if (h[3] !== 1) err(`.nup format version ${h[3]} isn't supported (only 1)`);
+    const dv = new DataView(h.buffer);
+    const u64 = (v, o) => Number(v.getBigUint64(o, true)), u32 = (v, o) => v.getUint32(o, true);
+    const headerSize = dv.getUint16(4, true), tocOff = u64(dv, 8), tocSize = u64(dv, 0x10), blob = u64(dv, 0x38), fileSize = u64(dv, 0x40), pkgCount = u32(dv, 0x48);
+    if (headerSize < 0x80 || tocOff !== headerSize) err("the .nup's header is damaged");
+    if (fileSize !== file.size) err(`the .nup says it is ${fileSize} bytes but the file is ${file.size}: it's incomplete or damaged`);
+    if (tocSize > 1 << 30 || blob > fileSize || blob < tocOff + tocSize || !pkgCount) err("the .nup's layout is damaged");
+    const toc = await bytes(file, tocOff, tocSize);
+    if (!same(await sha(toc), h.subarray(0x18, 0x38))) err("the .nup's table of contents doesn't match its checksum: the file is damaged");
+    const tv = new DataView(toc.buffer);
+    if (toc[0] !== 0x54 || toc[1] !== 0x4f || toc[2] !== 0x43 || toc[3] !== 1 || u32(tv, 4) !== pkgCount) err("the .nup's table of contents is damaged");
+    const dirCount = u64(tv, 8), fileCount = u64(tv, 0x10), poolOff = u64(tv, 0x18), poolSize = u64(tv, 0x20);
+    if (poolOff + poolSize > toc.length) err("the .nup's table of contents is truncated");
+    const pool = toc.subarray(poolOff, poolOff + poolSize), dec = new TextDecoder();
+    const name = (o, l) => { if (o + l > pool.length) err("a .nup name is out of bounds"); const s = dec.decode(pool.subarray(o, o + l)); if (!s || s === "." || s === ".." || /[\/\\\0:]/.test(s)) err(`unsafe file name ${JSON.stringify(s)} in the .nup`); return s; };
+    let pos = 0x30;
+    const pkgs = [], dirs = [], files = [];
+    for (let i = 0; i < pkgCount; i++, pos += 0x40) pkgs.push({ exefs: u32(tv, pos + 0x0c), romfs: u32(tv, pos + 0x10), version: u32(tv, pos + 0x14), kind: toc[pos + 0x18], title: tv.getBigUint64(pos, true) });
+    for (let i = 0; i < dirCount; i++, pos += 0x18) dirs.push({ name: [u32(tv, pos), u32(tv, pos + 4)], first: u32(tv, pos + 8), count: u32(tv, pos + 12) });
+    for (let i = 0; i < fileCount; i++, pos += 0x50) {
+      const codec = toc[pos + 0x40];
+      if (codec > 1) err(`unknown .nup codec ${codec}`);
+      files.push({ name: [u32(tv, pos), u32(tv, pos + 4)], size: u64(tv, pos + 8), off: u64(tv, pos + 0x10), stored: u64(tv, pos + 0x18), sha: toc.slice(pos + 0x20, pos + 0x40), codec });
+    }
+    const children = [];
+    for (; pos + 4 <= poolOff; pos += 4) children.push(u32(tv, pos));
+    // one package's romfs as path → file record (folders walked from its romfs folder)
+    const walk = (top) => {
+      const out = new Map(), stack = [[top, "romfs"]], seen = new Set();
+      while (stack.length) {
+        const [d, pre] = stack.pop();
+        if (seen.has(d)) err("the .nup's folder tree loops"); seen.add(d);
+        const node = dirs[d];
+        if (!node || node.first + node.count > children.length) err("a .nup folder is out of bounds");
+        for (const c of children.slice(node.first, node.first + node.count)) {
+          if (c < dirCount) stack.push([c, `${pre}/${name(...dirs[c].name)}`]);
+          else { const f = files[c - dirCount]; if (!f) err("a .nup file index is out of bounds"); out.set(`${pre}/${name(...f.name)}`, f); }
+        }
+      }
+      return out;
+    };
+    // the game: its newest base or update package, laid over the base when the update holds only what it changes
+    const games = pkgs.filter((p) => p.kind === 0 || p.kind === 1);
+    if (!games.length) err("the .nup holds no game");
+    const top = Math.max(...games.map((p) => p.version));
+    const newest = games.filter((p) => p.version === top);
+    if (newest.length !== 1 || newest[0].romfs === 0xffffffff) err("the .nup's newest package has no romfs");
+    const base = games.find((p) => p.kind === 0 && p.version !== top);
+    const tree = new Map([...(base && base.romfs !== 0xffffffff ? walk(base.romfs) : []), ...walk(newest[0].romfs)]);
+    async function read(f) {
+      if (!f.size) return new Uint8Array(0);
+      if (f.off < blob || f.off + f.stored > file.size) err("a .nup file is out of bounds");
+      let b = await bytes(file, f.off, f.stored);
+      if (f.codec === 1) b = TexDec.decompress(b);
+      if (b.length !== f.size || !same(await sha(b), f.sha)) err("a file in the .nup doesn't match its checksum: the package is damaged");
+      return b;
+    }
+    return { tree, read, version: top };
+  }
+  // the package's UI folder as file-like objects (name, path, arrayBuffer), read only when asked for; a .nup or
+  // a .nx, told apart by their first bytes
+  async function uiFiles(file) {
+    const head = await bytes(file, 0, 4), nx = head[0] === 0x4e && head[1] === 0x58 && head[2] === 0x41 && head[3] === 0x52;
+    const g = nx ? await NxPack.open(file) : await open(file), out = [];
+    for (const [path, f] of g.tree) {
+      if (!path.startsWith("romfs/UI/")) continue;
+      const nm = path.slice(path.lastIndexOf("/") + 1);
+      out.push({ name: nm, webkitRelativePath: path.slice("romfs/".length), size: f.size, lastModified: file.lastModified, arrayBuffer: async () => { const b = await g.read(f); return b.byteOffset === 0 && b.byteLength === b.buffer.byteLength ? b.buffer : b.slice().buffer; } });
+    }
+    return out;
+  }
+  return { open, uiFiles };
+})();
+async function useNup(file) {
+  mapBusy = true; mapMsg = ""; LOAD = { done: 0, total: 1, label: `Opening ${file.name}…` }; iconView = "main"; openIcons();
+  let files;
+  try { files = await Nup.uiFiles(file); }
+  catch (e) { mapBusy = false; LOAD = null; mapMsg = `Couldn't read ${file.name}: ${e.message}`; openIcons(); return; }
+  mapBusy = false;
+  if (!files.length) { LOAD = null; mapMsg = `${file.name} has no UI folder in its romfs. Is it the right game?`; openIcons(); return; }
+  return useGameFiles(files);
 }
 const MAP_NONE = "No maps or pictures were found in that folder. Pick the UI folder inside your game files: romfs → UI.";
 function pickMaps() {
@@ -1207,7 +1574,10 @@ function openIcons() {
   const n = nPics(), close = () => { iconMsg = ""; iconView = "main"; $("#dlg").close(); };
   const row = (...b) => h("div", { style: "display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px" }, ...b);
   let body;
-  if (iconView === "mapfind") {
+  $("#dlg").classList.toggle("wide", iconView === "custom");
+  if (iconView === "custom") {
+    body = customView();
+  } else if (iconView === "mapfind") {
     body = [h("h3", {}, "Pick the game's UI folder"),
       h("p", {}, "In the folder window that just opened, go to your extracted game files and pick the ", h("b", {}, "UI"), " folder inside ", h("b", {}, "romfs"), "."),
       h("ol", { style: "margin:6px 0 0 18px;line-height:1.7" },
@@ -1219,18 +1589,26 @@ function openIcons() {
   } else {
     const first = !n && !nMaps();
     body = [h("h3", {}, first ? "Show the game's pictures and maps?" : "Item pictures and maps"),
-      h("p", {}, "The tracker can show the game's own pictures for items, songs, stones, medallions and keys, and the game's own maps in the Map Tracker. They come from your copy of the game, so they aren't included with the tracker: pick the ", h("b", {}, "UI"), " folder in your extracted game files (romfs → UI) and both are read from it."),
+      h("p", {}, "The tracker can show the game's own pictures for items, songs, stones, medallions and keys, and the game's own maps in the Map Tracker. They come from your copy of the game, so they aren't included with the tracker: pick the ", h("b", {}, "UI"), " folder in your extracted game files (romfs → UI), or your game's ", h("b", {}, ".nup"), " or ", h("b", {}, ".nx"), " file, and both are read from it."),
       iconMsg ? h("p", { style: "color:var(--gold)" }, iconMsg) : null,
       mapMsg ? h("p", { style: "color:var(--gold)" }, mapMsg) : null,
+      LOAD ? h("div", { style: "margin:10px 0" },
+        h("div", { style: "display:flex;align-items:center;gap:8px" },
+          h("progress", { id: "loadBar", value: LOAD.done, max: LOAD.total, style: "flex:1;height:14px;accent-color:var(--gold)" }),
+          h("b", { id: "loadPct", style: "min-width:38px;text-align:right" }, `${Math.floor((100 * LOAD.done) / LOAD.total)}%`)),
+        h("p", { id: "loadLabel", style: "color:var(--dim);font-size:12px;margin:4px 0 0" }, LOAD.label),
+        h("p", { style: "color:var(--faint);font-size:11px;margin:2px 0 0" }, "This can take a minute. Keep this window open.")) : null,
       mapBusy ? null : h("p", { style: "color:var(--dim)" }, n || nMaps() ? [
         // fewer than this version looks for: the number in red (load the UI folder again to fill it in)
         n < ICON_IDS.size ? h("span", { style: "color:var(--red);font-weight:700", title: "Some pictures are missing: load the UI folder again" }, String(n)) : String(n),
         ` of ${ICON_IDS.size} pictures and ${nMaps()} maps stored in this browser.`] : "Nothing stored yet."),
       mapBusy ? null : h("div", { style: "display:flex;gap:8px;flex-wrap:wrap" },
         h("button", { class: "btn", style: "border-color:var(--gold)", onclick: () => pickMaps() }, n || nMaps() ? "Load them again from the UI folder" : "Pick the game's UI folder"),
-        h("span", { style: "color:var(--dim);font-size:12px;align-self:center" }, "or drag the UI folder onto the tracker")),
+        h("button", { class: "btn", title: "The game packed into one .nup or .nx file (as OOTRR can build from): the pictures and maps are read straight out of it, nothing is unpacked", onclick: () => $("#nupFile").click() }, "Pick the game's .nup or .nx file"),
+        h("span", { style: "color:var(--dim);font-size:12px;align-self:center" }, "or drag the UI folder, .nup or .nx onto the tracker")),
       row(n ? h("button", { class: "btn", onclick: () => { PICS = {}; try { localStorage.removeItem(ICON_KEY); } catch (e) {} iconMsg = "Pictures removed."; render(); openIcons(); } }, "Remove pictures") : null,
         nMaps() ? h("button", { class: "btn", onclick: async () => { await mapsClear(); mapMsg = "Maps removed."; render(); openIcons(); } }, "Remove maps") : null,
+        h("button", { class: "btn", title: "Use your own pictures for any item, key, Link's map arrow or the boss souls", onclick: () => { iconMsg = ""; iconView = "custom"; openIcons(); } }, "Custom icons…"),
         first ? h("button", { class: "btn", title: "You can still add them from the Icons & Maps button", onclick: () => { try { localStorage.setItem(ASK_KEY, "no"); } catch (e) {} close(); } }, "Don't ask again") : null,
         h("button", { class: "btn", onclick: close }, first ? "Not now" : "Close"))];
   }
@@ -1311,7 +1689,7 @@ body.key .card{background:var(--key)}body.key .card .split>div{background:var(--
 .t .lb{position:absolute;left:0;right:0;top:1px;font-size:8.5px;font-weight:700;color:#e9d7a6;text-shadow:0 0 3px #000,0 0 3px #000;letter-spacing:.02em}
 `;
 const CAST_SHORT = { "Forest Temple": "Forest", "Fire Temple": "Fire", "Water Temple": "Water", "Shadow Temple": "Shadow", "Spirit Temple": "Spirit",
-  "Bottom of the Well": "Well", "Gerudo Proving Ground": "GPG", "Thieves' Hideout": "Hideout", "Ganon's Castle": "Ganon" };
+  "Bottom of the Well": "Well", "Gerudo Proving Ground": "GPG", "Thieves' Hideout": "Hideout", "Ganon's Castle": "Ganon", "Treasure Chest Game": "TCG" };
 function openBroadcast() {
   if (BW && !BW.closed) { BW.focus(); return; }
   BW = window.open("", NIGHTLY_PAGE ? "ootrr-broadcast-nightly" : "ootrr-broadcast", "popup=yes,width=430,height=760");
@@ -1365,8 +1743,8 @@ function castCard() {
     h("div", { class: "rews" }, REWARDS.filter((r) => r[3] === "stone").map(([n, l, m]) => castTile(n, l, m)), h("div", { class: "dv" }),
       REWARDS.filter((r) => r[3] === "med").map(([n, l, m]) => castTile(n, l, m))),
     // each dungeon's small keys (found / in it) and its boss key; click to add, right-click to take one away
-    h("div", { class: "keys" }, DUNGEONS.map(([dn, sk, m, bk]) => {
-      const v = have(sk), b = bk ? have(bk) : 0, kp = PICS.Item_Dungeon_SmallKey, bp = PICS.Item_Dungeon_BossKey;
+    h("div", { class: "keys" }, keyRows().map(([dn, sk, m, bk]) => {
+      const v = have(sk), b = bk ? have(bk) : 0, kp = pic("Item_Dungeon_SmallKey"), bp = pic("Item_Dungeon_BossKey");
       return h("div", { class: `dk ${v || b ? "on" : ""}`, title: `${dn}: ${v}/${m} small keys${bk ? `, boss key ${b ? "found" : "not found"}` : ""}` },
         h("div", { class: "nm" }, CAST_SHORT[dn] || dn),
         h("div", { class: `k ${v >= m ? "all" : v ? "some" : ""}`, onclick: () => bump(sk, m, 1), oncontextmenu: (e) => { e.preventDefault(); bump(sk, m, -1); } },
@@ -1393,9 +1771,9 @@ function renderBroadcast() {
   const d = BW.document, row = (cls, kids) => h("div", { class: `row ${cls}` }, kids), sep = () => h("div", { class: "sep" });
   const counters = shownCounters().map(([n, l, m]) => { const max = n === "Piece of Heart" ? 36 : maxOf(m), v = shownCount(n); return castTile(n, l.replace(" turned in", ""), max, { on: v > 0, count: v, title: l }); });
   // one tile per dungeon with its small keys as the number, and under it the dungeon's boss key (if it has one)
-  const keys = DUNGEONS.map(([dn, sk, m, bk]) => { const v = have(sk);
-    return castTile(sk, `${CAST_SHORT[dn]} keys`, m, { pic: PICS.Item_Dungeon_SmallKey || null, on: v > 0, count: v, label: CAST_SHORT[dn] || dn, title: `${dn} small keys` }); });
-  const bosses = DUNGEONS.map(([dn, , , bk]) => bk ? castTile(bk, `${CAST_SHORT[dn]} boss key`, 1, { pic: PICS.Item_Dungeon_BossKey || null, title: `${dn} boss key` }) : h("div"));
+  const keys = keyRows().map(([dn, sk, m, bk]) => { const v = have(sk);
+    return castTile(sk, `${CAST_SHORT[dn]} keys`, m, { pic: pic("Item_Dungeon_SmallKey") || null, on: v > 0, count: v, label: CAST_SHORT[dn] || dn, title: `${dn} small keys` }); });
+  const bosses = keyRows().map(([dn, , , bk]) => bk ? castTile(bk, `${CAST_SHORT[dn]} boss key`, 1, { pic: pic("Item_Dungeon_BossKey") || null, title: `${dn} boss key` }) : h("div"));
   const panel = S.castLayout === "card" ? castCard() : h("div", { class: "panel" },
     row("g6", INV.map(([n, l, m]) => castTile(n, l, m))),
     row("g6", [...ARROWS, ...REWARDS.filter((r) => r[3] === "stone")].map(([n, l, m]) => castTile(n, l, m))),
@@ -1470,6 +1848,13 @@ const doorKey = (d) => `${d} (entrance)`;
 // drained only as a child, the Ice Cavern is reachable once the fountain has frozen over, and the Water Temple's
 // door (under the lake) only as an adult (the user, 2026-11-27)
 const DOOR_AGE = { "Jabu Jabu's Belly": "child", "Bottom of the Well": "child", "Ice Cavern": "adult", "Water Temple": "adult" };
+// Remove Blockages from Dungeons (OOTRR dungeon_blockages.rs) lets the other age into these: their doors show on both
+// ages' maps then (the user, 2026-12-06). The Deku Tree's and the Fire Temple's already do; the well's is child-only
+const BLOCKAGE_DOORS = new Set(["Deku Tree", "Bottom of the Well", "Fire Temple"]);
+const doorAge = (d) => {
+  if (BLOCKAGE_DOORS.has(d)) { const v = S.seed ? S.seed.vals : manualVals(); if (v && v.remove_dungeon_blockages === true) return null; }
+  return DOOR_AGE[d] || null;
+};
 // the dungeon behind a door: with dungeon entrances shuffled, the seed's layout says
 function behindDoor(d) {
   for (const [door, dun] of Object.entries(LAYOUT)) if (areaName(door) === d) return areaName(dun);
@@ -1480,7 +1865,7 @@ const doorHidden = (d) => entrancesShuffled() && POOL.has(d) && !S.reveal[behind
 // the doors on a game map (by its place: "KokiriForest")
 const doorsOn = (key) => {
   const place = key.replace(/_(Child|Adult)$/, ""), age = (/_(Child|Adult)$/.exec(key) || [])[1];
-  return Object.keys(DOORS).filter((d) => MAP_ZONES[DOORS[d]] === place && !(age && DOOR_AGE[d] && DOOR_AGE[d] !== age.toLowerCase()));
+  return Object.keys(DOORS).filter((d) => MAP_ZONES[DOORS[d]] === place && !(age && doorAge(d) && doorAge(d) !== age.toLowerCase()));
 };
 const MAP_DB = "ootrr-tracker-maps";
 const FIELD_RE = /^(?!Mini_)([A-Za-z]+)_(Child|Adult)_00$/;
@@ -1489,6 +1874,20 @@ const floorRank = (f) => (f[0] === "B" ? -+f[1] : +f[0]);  // 5F … 1F, B1 … 
 let MAPS = new Map();      // texture key → Blob
 const MAP_URL = new Map(); // texture key → object URL
 let mapMsg = "", mapBusy = false;
+// the loading bar of Icons & Maps (the user, 2026-12-06: a long load looked frozen): { done, total, label }
+let LOAD = null;
+const COMMON_STEPS = 20;
+function loadStep(label, add = 0) {
+  if (!LOAD) return;
+  LOAD.done = Math.min(LOAD.total, LOAD.done + add);
+  if (label) LOAD.label = label;
+  const bar = document.getElementById("loadBar");
+  if (bar && $("#dlg").open) {
+    bar.value = LOAD.done; bar.max = LOAD.total;
+    $("#loadPct").textContent = `${Math.floor((100 * LOAD.done) / LOAD.total)}%`;
+    $("#loadLabel").textContent = LOAD.label;
+  } else { iconView = "main"; openIcons(); }
+}
 // Pins: OOTRR's map index (tracker-cache\<game>\index.json, made by OOTRR's tracker from the game files)
 // gives each location object its spot on the game's maps as fractions of the map picture (u across, v down).
 // The tracker finds a check's objects through the hashes in its save detection. The spots come with the tracker
@@ -1624,7 +2023,7 @@ const PIN_FIXES = {
   "Deku Theater Mask of Truth": { place: "LostWood", u: 0.5038, v: 0.3769 },
   "Deku Theater Skull Mask": { place: "LostWood", u: 0.5053, v: 0.3792 },
   "LW Deku Scrub Grotto Front": { place: "LostWood", u: 0.536, v: 0.2505 },
-  "LW Deku Scrub Grotto Rear": { place: "LostWood", u: 0.5038, v: 0.2502 },
+  "LW Deku Scrub Grotto Rear": { place: "LostWood", u: 0.5382, v: 0.2475 },
   "LW Deku Scrub Near Bridge": { place: "LostWood", u: 0.3767, v: 0.7553 },
   "LW GS Bean Patch Near Bridge": { place: "LostWood", u: 0.4003, v: 0.6078 },
   "LW Ocarina Memory Game": { place: "LostWood", u: 0.5997, v: 0.5538 },
@@ -1747,13 +2146,8 @@ const PIN_FIXES = {
   "DMC GS Crate": { place: "DeathMountainCrater", u: 0.5426, v: 0.7709 },
   "DMC Upper Local Child Remake Crate 2": { place: "DeathMountainCrater", u: 0.5486, v: 0.7709 },
   "DMC Upper Local Child Remake Crate 1": { place: "DeathMountainCrater", u: 0.5600, v: 0.7790 },
-  // the ranch crates (in Hyrule Field's frame), spread 3.6x; Adult Remake Crate 1 and 2 are the adult copies of Child
-  // Remake Crate 1 and 3 (OOTRR's tracker data pairs their keys as Hyrule Field Crate 9 and 8) and had no pin
-  "Lon Lon Ranch Child Remake Crate 1": { place: "HyruleField", u: 0.4178, v: 0.1392 },
-  "Lon Lon Ranch Child Remake Crate 2": { place: "HyruleField", u: 0.4351, v: 0.1543 },
-  "Lon Lon Ranch Child Remake Crate 3": { place: "HyruleField", u: 0.4081, v: 0.1478 },
-  "Lon Lon Ranch Adult Remake Crate 1": { place: "HyruleField", u: 0.4178, v: 0.1392 },
-  "Lon Lon Ranch Adult Remake Crate 2": { place: "HyruleField", u: 0.4081, v: 0.1478 },
+  // (after nightly .56 the "Lon Lon Ranch" remake crates turned out to be two crates in the Song of Storms grotto by the
+  // castle moat, OOTRR's HF Storms Grotto Near Moat; the ranch pins they had here are gone, the grotto's need placing)
   // the race rupees, beside the race's chests (the race is down Dampe's grave, off the map)
   "Graveyard Dampe Race Rupee 1": { place: "Graveyard", u: 0.3605, v: 0.3181 },
   "Graveyard Dampe Race Rupee 2": { place: "Graveyard", u: 0.362, v: 0.3181 },
@@ -1940,6 +2334,30 @@ const PIN_FIXES = {
   "LH Sun": { place: "LakeHylia", u: 0.6025, v: 0.6093 },
   "LW GS Bean Patch Near Theater": { place: "LostWood", u: 0.5125, v: 0.3253 },
   "Ice Cavern Compass Chest": { place: "IceCavern_1F", u: 0.7507, v: 0.5116 },
+  // placed by the user (2026-12-08): the new Kokiri Forest rewards (1.0.0-nightly.53) and three rocks
+  "KF Kokiri Weeding Reward": { place: "KokiriForest", u: 0.4717, v: 0.5375 },
+  "KF Kokiri Rock Lifting Reward": { place: "KokiriForest", u: 0.3953, v: 0.4351 },
+  "KF Child Rock 15": { place: "KokiriForest", u: 0.3635, v: 0.4276 },
+  "KF Child Rock 17": { place: "KokiriForest", u: 0.3652, v: 0.4301 },
+  "KF Child Rock 14": { place: "KokiriForest", u: 0.3668, v: 0.4251 },
+  // 2026-12-09, the user placed them (Treasure Chest Game rooms, Song of Storms grottos)
+  "Market Treasure Chest Game Room 1 Top": { place: "Market", u: 0.2088, v: 0.5517 },
+  "Market Treasure Chest Game Room 1 Bottom": { place: "Market", u: 0.2108, v: 0.5517 },
+  "Market Treasure Chest Game Room 2 Top": { place: "Market", u: 0.2108, v: 0.5517 },
+  "Market Treasure Chest Game Room 2 Bottom": { place: "Market", u: 0.2108, v: 0.5517 },
+  "Market Treasure Chest Game Room 3 Top": { place: "Market", u: 0.2129, v: 0.5517 },
+  "Market Treasure Chest Game Room 3 Bottom": { place: "Market", u: 0.2108, v: 0.5517 },
+  "Market Treasure Chest Game Room 4 Bottom": { place: "Market", u: 0.2129, v: 0.5547 },
+  "Market Treasure Chest Game Room 4 Top": { place: "Market", u: 0.2149, v: 0.5547 },
+  "Market Treasure Chest Game Room 5 Bottom": { place: "Market", u: 0.2108, v: 0.5517 },
+  "Market Treasure Chest Game Room 5 Top": { place: "Market", u: 0.2129, v: 0.5514 },
+  "Market Treasure Chest Game Salesman": { place: "Market", u: 0.2088, v: 0.5545 },
+  "HF Storms Grotto Near Moat Adult Remake Crate 1": { place: "HyruleField", u: 0.4137, v: 0.1538 },
+  "HF Storms Grotto Near Moat Adult Remake Crate 2": { place: "HyruleField", u: 0.4137, v: 0.1508 },
+  "GV Storms Grotto Adult Remake Pot 1": { place: "GerudoValley", u: 0.3052, v: 0.4038 },
+  "GV Storms Grotto Adult Remake Pot 2": { place: "GerudoValley", u: 0.3032, v: 0.4038 },
+  "GV Storms Grotto Adult Remake Pot 3": { place: "GerudoValley", u: 0.3032, v: 0.4069 },
+  "GV Storms Grotto Adult Remake Pot 4": { place: "GerudoValley", u: 0.3052, v: 0.4069 },
 };
 // pin changes that are now part of the tracker are no longer the player's own
 for (const [n, f] of Object.entries(S.pinFix || {})) if (JSON.stringify(f) === JSON.stringify(PIN_FIXES[n])) delete S.pinFix[n];
@@ -1989,6 +2407,8 @@ const AGE_FIXES = {
   "KF Know it All House Pot 1": null, "KF Know it All House Pot 2": null,
   // Saria only gives her gift to child Link, on the bridge out of the forest
   "LW Gift from Saria": "child",
+  // the scrub grotto is the same for both ages (OOTRR pins its scrubs on the child map only; the user, 2026-12-06)
+  "LW Deku Scrub Grotto Front": null, "LW Deku Scrub Grotto Rear": null,
 };
 // every location's possible ages with every item ([child, adult]), for the current settings
 let FULL = null, FULLkey = "";
@@ -2172,8 +2592,9 @@ async function useMapFiles(files) {
   mapBusy = true;
   let done = 0, bad = 0;
   const got = [];
+  if (!LOAD) LOAD = { done: 0, total: picks.size, label: "" };
   for (const [key, { f }] of picks) {
-    mapMsg = `Reading maps… ${done} of ${picks.size}`; iconView = "main"; openIcons();
+    loadStep(`Reading maps… ${done} of ${picks.size}`, done ? 1 : 0);
     await new Promise((r) => setTimeout(r, 0));
     try {
       const tex = TexDec.readTextures(new Uint8Array(await f.arrayBuffer()))[0];
@@ -2185,8 +2606,9 @@ async function useMapFiles(files) {
     } catch (e) { bad++; console.warn("map", key, e); }
     done++;
   }
+  loadStep("Storing the maps…", 1);
   await mapsStore(got);
-  mapBusy = false;
+  mapBusy = false; LOAD = null;
   mapMsg = `Loaded ${got.length} maps.` + (bad ? ` ${bad} could not be read.` : "");
   openIcons(); render();
 }
@@ -2236,16 +2658,18 @@ function renderMap() {
   const area = sel.value, m = mapFor(area), dungeon = !!MAP_DUNGEONS[area];
   const noMap = nMaps() && !m.key && !(MAP_ZONES[area] || MAP_DUNGEONS[area]);  // the game has none for it
   const seg = (opts, cur, set) => h("span", { class: "seg" }, opts.map(([v, l]) => h("button", { class: v === cur ? "on" : "", onclick: () => { set(v); render(); } }, l)));
-  // on a child or adult map (dungeon maps have no age), each check's state for that age (ageSt)
-  const age = /_(Child|Adult)$/.exec(m.key || ""), ai = age ? (age[1] === "Child" ? 0 : 1) : -1;
+  // on a child or adult map, each check's state for that age (ageSt); a dungeon's maps have no age, so there the
+  // Child / Adult switch says which (2026-12-08)
+  const age = /_(Child|Adult)$/.exec(m.key || ""), ai = age ? (age[1] === "Child" ? 0 : 1) : dungeon ? (S.mapAge === "adult" ? 1 : 0) : -1;
   const forAge = (c) => (ai < 0 ? c : { ...c, st: ageSt(c, ai) });
   const list = [...R.values()].filter((c) => inMapArea(area, mapAreaOfCheck(c))).map(forAge), t = tally(list);
   // copies of other areas' checks that show on this map too (not counted in this area's tally)
   const copies = (MAP_ALSO[area] || []).filter((n) => R.has(n)).map((n) => ({ ...forAge(R.get(n)), pk: `${n} @${area}` }));
   const songs = [...VSONGS.values()].filter((c) => inMapArea(area, c.a)).map(forAge);
   const bar = h("div", { class: "mapbar" }, sel,
-    dungeon ? (m.floors.length ? seg(m.floors.map((f) => { const g = list.filter((c) => c.st === "g" && (floorOfCheck(c.n, MAP_DUNGEONS[area]) === f || alsoOnFloor(c.n, f))).length;
-      return [f, g ? h("span", {}, f, h("span", { style: "color:var(--green);font-weight:700;margin-left:4px" }, String(g))) : f]; }), m.floor, (v) => { S.floor[area] = v; }) : null)
+    dungeon ? [m.floors.length ? seg(m.floors.map((f) => { const g = list.filter((c) => c.st === "g" && (floorOfCheck(c.n, MAP_DUNGEONS[area]) === f || alsoOnFloor(c.n, f))).length;
+      return [f, g ? h("span", {}, f, h("span", { style: "color:var(--green);font-weight:700;margin-left:4px" }, String(g))) : f]; }), m.floor, (v) => { S.floor[area] = v; }) : null,
+      seg([["child", "Child"], ["adult", "Adult"]], S.mapAge, (v) => { S.mapAge = v; })]
       : noMap ? null : ZONE_AGE[area] ? h("span", { style: "color:var(--dim);font-size:12px" }, ZONE_AGE[area] === "child" ? "Child" : "Adult")
       : seg([["child", "Child"], ["adult", "Adult"]], S.mapAge, (v) => { S.mapAge = v; }),
     h("span", { class: "spacer" }),
@@ -2314,6 +2738,27 @@ function pieOf(cs) {
   return "conic-gradient(" + parts.map((k) => { const from = at; at += (n[k] / total) * 360; return `${col[k]} ${from}deg ${at}deg`; }).join(",") + ")";
 }
 // pins for the area's checks; checks close together share one pin
+// the item mark on a map pin; a grouped pin with several marked checks shows them in turn, one every 1.6s
+const SEEN_CYCLE = 1600;
+function seenBadge(cs, many) {
+  if (!cs.length) return null;
+  const el = h("span", { class: "pinseen" + (cs.length > 1 ? " cyc" : ""),
+    onclick: (e) => { e.stopPropagation(); clearTimeout(clickTimer); },
+    ondblclick: (e) => { e.stopPropagation(); clearTimeout(clickTimer); clearSeen(el.dataset.n); } });
+  el._cs = cs; el._many = many;
+  showSeen(el);
+  return el;
+}
+function showSeen(el) {
+  const cs = el._cs, k = cs.length, i = k > 1 ? Math.floor(Date.now() / SEEN_CYCLE) % k : 0, c = cs[i], it = seenAt(c.n);
+  if (!it || el.dataset.n === c.n) return;
+  const p = itemPic(it);
+  el.dataset.n = c.n;
+  el.title = `Saw ${it}${el._many ? ` at ${shownName(c.n)}` : ""}${k > 1 ? ` (${i + 1} of ${k})` : ""}\nDouble-click to take the mark away`;
+  el.replaceChildren(p ? h("img", { src: p, alt: "" }) : "•");
+  if (k > 1) el.append(h("b", {}, String(k)));
+}
+setInterval(() => { for (const el of document.querySelectorAll(".pinseen.cyc")) if (el._cs) showSeen(el); }, 400);
 function pinGroups(key, list) {
   const groups = [];
   for (const c of list) {
@@ -2350,7 +2795,7 @@ const LINK_SVG = '<svg viewBox="0 0 32 32"><path d="M16 2 L28 29 L16 22 L4 29 Z"
 function linkMark(spot) {
   // clicks go through Link to the pins under him (so no tooltip of his own)
   const el = h("div", { class: `linkmark ${LINK.live ? "" : "old"}` });
-  if (PICS.Map_Player) el.append(h("img", { src: PICS.Map_Player, alt: "Link" })); else el.innerHTML = LINK_SVG;
+  if (pic("Map_Player")) el.append(h("img", { src: pic("Map_Player"), alt: "Link" })); else el.innerHTML = LINK_SVG;
   setLink(el, spot);
   return el;
 }
@@ -2467,10 +2912,13 @@ function mapPins(area, key, list) {
     const n = g.cs.length, open = pinOpen === g.id;
     fit.append(h("div", {
       class: `pin ${g.st} ${n > 1 ? "many" : ""} ${g.pie ? "pie" : ""} ${open ? "sel" : ""} ${g.cs.some((c) => apHintOf(c.n)) ? "aphint" : ""}`, style: `left:${g.u * 100}%;top:${g.v * 100}%${g.pie ? `;background:${g.pie}` : ""}`,
-      title: g.cs.map((c) => shownName(c.n) + (c.vanilla ? ` (${c.vanilla})` : "") + (apHintOf(c.n) ? `\n  ${apHintText(c.n)}` : "")).join("\n") + (n === 1 ? "\nDouble-click to mark it done" : ""),
+      title: g.cs.map((c) => shownName(c.n) + (c.vanilla ? ` (${c.vanilla})` : "") + (seenAt(c.n) ? ` · saw ${seenAt(c.n)}` : "") + (apHintOf(c.n) ? `\n  ${apHintText(c.n)}` : "")).join("\n") + (n === 1 ? "\nDouble-click to mark it done" : "") + "\nDrop an item tile here to mark what you saw",
       onclick: (e) => { e.stopPropagation(); clearTimeout(clickTimer); const id = g.id; clickTimer = setTimeout(() => { pinOpen = pinOpen === id ? null : id; openCheck = null; renderMap(); }, 230); },
       ondblclick: (e) => { e.stopPropagation(); clearTimeout(clickTimer); if (n === 1) toggleDone(g.cs[0].n); },
-    }, n > 1 && left(g.cs) ? String(left(g.cs)) : ""));
+      // a pin for one check takes the item; a pin for several opens, to drop it on the right one
+      ...dropOn(n === 1 ? g.cs[0].n : null, () => { if (pinOpen !== g.id) { pinOpen = g.id; openCheck = null; renderMap(); } }),
+    }, n > 1 && left(g.cs) ? String(left(g.cs)) : "",
+      seenBadge(g.cs.filter((x) => seenAt(x.n)), n > 1)));
     if (open) {
       const left = g.u > 0.6, top = g.v > 0.6;
       fit.append(h("div", { class: "pinpop", style: `${left ? "right" : "left"}:${(left ? 1 - g.u : g.u) * 100 + 1.5}%;${top ? "bottom" : "top"}:${(top ? 1 - g.v : g.v) * 100 + 1.5}%`, onclick: (e) => e.stopPropagation() },
@@ -2533,19 +2981,25 @@ function tile([name, label, max, cls]) {
   const tip = tiers ? `${tiers.join(" → ")}${v ? `\nYou have: ${tiers[Math.min(v, tiers.length) - 1]}` : ""}` : `${label.replace("-", "")}${max > 1 ? ` (${v}/${max})` : ""}`;
   const pic = picOf(name, v), told = hintTip(name);
   return h("div", {
-    class: `it ${cls || ""} ${v ? "on" : ""} ${fromSave ? "auto" : ""} ${pic ? "pic" : ""} ${told ? "hinted" : ""}`, "data-name": name, title: `${tip}${fromSave ? "\nRead from your save" : ""}${told}\nClick to add, right-click to remove`,
+    class: `it ${cls || ""} ${v ? "on" : ""} ${fromSave ? "auto" : ""} ${pic ? "pic" : ""} ${told ? "hinted" : ""}`, "data-name": name, draggable: "true", "data-drag": name, title: `${tip}${fromSave ? "\nRead from your save" : ""}${told}\nClick to add, right-click to remove`,
     onclick: () => bump(name, max, max === 1 && v ? -1 : 1),
     oncontextmenu: (e) => { e.preventDefault(); bump(name, max, -1); },
   }, pic ? h("img", { src: pic, alt: text }) : text,
     // counts always show; a picture that stays the same through the tiers (Bow, Bomb Bag...) gets the tier number
     max > 1 && v && (!tiers || (pic && !Array.isArray(ICON[name]))) ? h("span", { class: "n" }, v) : null);
 }
+// Tracker Settings > "Lock counters while auto-tracking": on, the Counters', Dungeon Keys' and Silver Rupees' − and +
+// do nothing while live tracking or a watched save folder is on (the user, 2026-12-06)
+const autoTracking = () => { try { return !!(LIVE.on || W.timer); } catch (e) { return false; } };  // (before they exist at startup)
+const countsLocked = () => !!S.lockCounts && autoTracking();
 function counter(name, max, step = 1) {
   const v = shownCount(name);
+  // locked: no − and + at all, only the count (the user, 2026-12-06: removed rather than greyed out)
+  if (countsLocked()) return h("span", { class: "cnt", title: "Locked while auto-tracking (Tracker Settings > Lock counters while auto-tracking)" }, h("span", {}, `${v}/${max}`));
   return h("span", { class: "cnt" },
-    h("button", { onclick: () => bump(name, max, -step), "aria-label": "less" }, "−"),
+    h("button", { onclick: () => { if (!countsLocked()) bump(name, max, -step); }, "aria-label": "less" }, "−"),
     h("span", {}, `${v}/${max}`),
-    h("button", { onclick: () => bump(name, max, step), "aria-label": "more" }, "+"));
+    h("button", { onclick: () => { if (!countsLocked()) bump(name, max, step); }, "aria-label": "more" }, "+"));
 }
 // ---------- gossip stone hints ----------
 // The seed decides what each of the 40 stones says (Seed.hintsOf, OOTRR hints.rs). An item a stone you've heard
@@ -2687,7 +3141,7 @@ function openStones() {
 }
 const WIDE = window.matchMedia("(min-width:1500px)");
 WIDE.addEventListener("change", () => render());
-const ITEMS_HELP = "Click an item to add it, right-click to take one away. Logic, settings and data come from OOTRR {{OOTRR}} (GPL-3.0-or-later), and so this tracker is GPL-3.0-or-later too.";
+const ITEMS_HELP = "Click an item to add it, right-click to take one away. Saw an item at a check you can't take yet? Drag its tile (or a counter, key or silver rupee row) onto the check or its map pin to remember it; double-click the mark to take it away. Logic, settings and data come from OOTRR {{OOTRR}} (GPL-3.0-or-later), and so this tracker is GPL-3.0-or-later too.";
 function renderItems() {
   const el = $("#items"), el2 = $("#items2"); const top = el.scrollTop, top2 = el2.scrollTop;
   const wide = WIDE.matches;
@@ -2710,14 +3164,14 @@ function renderItems() {
   const g = "grid";
   const more = [
     h("h2", {}, "Counters"),
-    h("table", { class: "dtab" }, shownCounters().map(([n, l, m]) => h("tr", { title: n === TRIFORCE[0] ? `${triforceHunt().goal} needed of ${triforceHunt().count}` : undefined }, h("td", {}, picOf(n, 1) ? h("img", { class: "ico", src: picOf(n, 1), alt: "" }) : null, l), h("td", { style: "text-align:right" }, counter(n, n === "Piece of Heart" ? 36 : maxOf(m)))))),
+    h("table", { class: "dtab" }, shownCounters().map(([n, l, m]) => h("tr", { draggable: "true", "data-drag": n, title: n === TRIFORCE[0] ? `${triforceHunt().goal} needed of ${triforceHunt().count}` : undefined }, h("td", {}, picOf(n, 1) ? h("img", { class: "ico", src: picOf(n, 1), alt: "" }) : null, l), h("td", { style: "text-align:right" }, counter(n, n === "Piece of Heart" ? 36 : maxOf(m)))))),
     h("h2", {}, "Dungeon keys"),
-    h("table", { class: "dtab" }, [...soulOnlyRows(), ...DUNGEONS.map(([d, sk, m, bk]) => h("tr", { title: hintTip(sk).trim() || undefined, class: hintTip(sk) ? "hinted" : "" },
-      h("td", { title: d }, d), h("td", {}, PICS.Item_Dungeon_SmallKey ? h("img", { class: "ico", src: PICS.Item_Dungeon_SmallKey, alt: "small keys", title: "Small keys" }) : null, counter(sk, m)),
-      h("td", { style: "text-align:right" }, bk ? h("span", { class: `bk ${have(bk) ? "on" : ""} ${PICS.Item_Dungeon_BossKey ? "pic" : ""}`, title: "Boss key", onclick: () => bump(bk, 1, S.items[bk] ? -1 : 1) }, PICS.Item_Dungeon_BossKey ? h("img", { src: PICS.Item_Dungeon_BossKey, alt: "Boss key" }) : "Boss key") : ""), soulCell(d)))]),
+    h("table", { class: "dtab" }, [...soulOnlyRows(), ...keyRows().map(([d, sk, m, bk]) => h("tr", { title: hintTip(sk).trim() || undefined, class: hintTip(sk) ? "hinted" : "" },
+      h("td", { title: d }, d), h("td", { draggable: "true", "data-drag": sk }, pic("Item_Dungeon_SmallKey") ? h("img", { class: "ico", src: pic("Item_Dungeon_SmallKey"), alt: "small keys", title: "Small keys" }) : null, counter(sk, m)),
+      h("td", { style: "text-align:right" }, bk ? h("span", { class: `bk ${have(bk) ? "on" : ""} ${pic("Item_Dungeon_BossKey") ? "pic" : ""}`, draggable: "true", "data-drag": bk, title: "Boss key", onclick: () => bump(bk, 1, S.items[bk] ? -1 : 1) }, pic("Item_Dungeon_BossKey") ? h("img", { src: pic("Item_Dungeon_BossKey"), alt: "Boss key" }) : "Boss key") : ""), soulCell(d)))]),
     // the rooms whose Silver Rupees OOTRR can shuffle; when it doesn't, they're where they always are and count as you find them
     h("h2", { title: silverShuffled() ? "Silver rupees are shuffled: find five for a room to open it." : "Silver rupees aren't shuffled in these settings: each room's five are where they always are, and the logic counts them as you find them." }, "Silver rupees"),
-    h("table", { class: "dtab" }, SILVER.map(([d, room, it]) => h("tr", { title: `${d}: ${room}${hintTip(it)}`, class: hintTip(it) ? "hinted" : "" },
+    h("table", { class: "dtab" }, SILVER.map(([d, room, it]) => h("tr", { draggable: "true", "data-drag": it, title: `${d}: ${room}${hintTip(it)}`, class: hintTip(it) ? "hinted" : "" },
       h("td", {}, d, SILVER.filter((x) => x[0] === d).length > 1 ? h("span", { style: "color:var(--faint);font-size:11px;margin-left:5px" }, room) : null), h("td", { style: "text-align:right" }, counter(it, 5))))),
     // seven to a row, so the child trade fits on one line and the column needs no scroll bar on a 1080p screen (2026-12-04)
     h("h2", {}, "Child trade"), h("div", { class: g + " trade" }, CHILD_TRADE.map(tile)),
@@ -2753,7 +3207,7 @@ function areaRow(name, also = [], onMap = false) {
     }, shown ? `behind ${where}` : "door: ?");
   }
   return h("div", { class: `area ${S.area === name || also.includes(S.area) ? "sel" : ""} ${t.done === list.length ? "done" : ""}`, title: entranceTip, onclick: () => { S.area = name; render(); } },
-    h("span", { class: "nm" }, name, door),
+    h("span", { class: "nm" }, name, door, bossChip(name)),
     h("span", { class: "pills" }, list.some((c) => apHintOf(c.n)) ? h("span", { class: "pill aph", title: list.filter((c) => apHintOf(c.n)).map((c) => `${shownName(c.n)}: ${apHintText(c.n)}`).join("\n") }, `${list.filter((c) => apHintOf(c.n)).length} AP`) : null, t.g ? h("span", { class: "pill g" }, t.g) : null, t.y ? h("span", { class: "pill y" }, t.y) : null, t.r && !t.g && !t.y ? h("span", { class: "pill r" }, t.r) : null, !t.g && !t.y && !t.r ? h("span", { style: "color:var(--faint);font-size:11px" }, "✓") : null));
 }
 // the Map Tracker's squeezed area list: the same rows (and counts) as the Location Tracker's columns
@@ -2932,6 +3386,41 @@ function shopLine(n) {
     price != null ? h("span", { class: "price", title: "Price in this seed" }, `${price} rupees`) : null);
 }
 const KIND = { chest: "chest", npc: "npc", song: "song", boss: "boss", gs: "skull", pot: "pot", crate: "crate", rock: "rock", grass: "grass", hive: "hive", cow: "cow", shop: "shop", silver: "silver", scrub: "scrub", free: "item", other: "other" };
+// ---------- items seen at checks ----------
+// An item you can see at a check but can't take yet (a freestanding heart piece on a ledge, a key behind bars...):
+// drag its tile (items, arrows, equipment, songs, stones and medallions, trade items, a counter, a dungeon key or
+// boss key, a silver rupee row) onto the check's row or its map pin, and the check shows it until you take it (the
+// user, 2026-12-08). A double click on the mark (in the list or on the pin) takes it away.
+let DRAG = null, dragOpen = null;
+document.addEventListener("dragstart", (e) => {
+  const el = e.target && e.target.closest ? e.target.closest("[data-drag]") : null;
+  if (!el) return;
+  DRAG = el.getAttribute("data-drag");
+  try { e.dataTransfer.setData("text/plain", DRAG); e.dataTransfer.effectAllowed = "copy"; const im = el.querySelector("img"); if (im) e.dataTransfer.setDragImage(im, 16, 16); } catch (er) {}
+});
+document.addEventListener("dragend", () => { DRAG = null; clearTimeout(dragOpen); document.querySelectorAll(".droptgt").forEach((x) => x.classList.remove("droptgt")); });
+const seenAt = (n) => (S.seenAt && S.seenAt[n] && !isDone(n) ? S.seenAt[n] : null);
+function markSeen(n, item) { S.seenAt = { ...(S.seenAt || {}), [n]: item }; save(); render(); }
+function clearSeen(n) { if (!S.seenAt) return; delete S.seenAt[n]; save(); render(); }
+// the handlers that take a dragged item onto a check (several = a map pin for more than one: it opens instead)
+function dropOn(n, open) {
+  return {
+    ondragover: (e) => { if (!DRAG) return; e.preventDefault(); try { e.dataTransfer.dropEffect = "copy"; } catch (er) {} e.currentTarget.classList.add("droptgt");
+      if (!n && open && !dragOpen) dragOpen = setTimeout(() => { dragOpen = null; open(); }, 350); },
+    ondragleave: (e) => { e.currentTarget.classList.remove("droptgt"); clearTimeout(dragOpen); dragOpen = null; },
+    ondrop: (e) => { if (!DRAG) return; e.preventDefault(); e.stopPropagation(); e.currentTarget.classList.remove("droptgt"); const it = DRAG; DRAG = null;
+      if (n) markSeen(n, it); else if (open) open(); },
+  };
+}
+function seenMark(n) {
+  const it = seenAt(n);
+  if (!it) return null;
+  const p = itemPic(it);
+  // a double click takes the mark away (a single one does nothing, so a stray click can't lose it), 2026-12-08
+  return h("span", { class: "seenat", title: `You saw ${it} here\nDouble-click to take the mark away`, onclick: (e) => { e.stopPropagation(); clearTimeout(clickTimer); },
+    ondblclick: (e) => { e.stopPropagation(); clearTimeout(clickTimer); clearSeen(n); } },
+    p ? h("img", { src: p, alt: it }) : it);
+}
 // one check's row (and its description when open); again() redraws the list it sits in
 function ckRow(c, again, open = false) {
   return [h("div", {
@@ -2939,7 +3428,8 @@ function ckRow(c, again, open = false) {
     // one click opens the description; a double click marks the check done and cancels the pending click
     onclick: () => { clearTimeout(clickTimer); clickTimer = setTimeout(() => { openCheck = openCheck === c.n ? null : c.n; again(); }, 230); },
     ondblclick: () => { clearTimeout(clickTimer); toggleDone(c.n); },
-  }, h("span", { class: "dot" }), h("span", { class: "nm" }, shownName(c.n), c.vanilla ? h("span", { class: "vsong", title: KEY_SPOTS.has(c.n) ? "Keys aren't shuffled here in this seed: this spot holds its usual key" : "Songs aren't shuffled in this seed: this spot teaches its usual song" }, ` · ${c.vanilla}`) : null, shopLine(c.n)),
+    ...dropOn(c.n),
+  }, h("span", { class: "dot" }), h("span", { class: "nm" }, shownName(c.n), seenMark(c.n), c.vanilla ? h("span", { class: "vsong", title: KEY_SPOTS.has(c.n) ? "Keys aren't shuffled here in this seed: this spot holds its usual key" : "Songs aren't shuffled in this seed: this spot teaches its usual song" }, ` · ${c.vanilla}`) : null, shopLine(c.n)),
     h("span", { class: `age ${c.child}`, title: "Child" }, "C"), h("span", { class: `age ${c.adult}`, title: "Adult" }, "A"),
     c.fromSave ? h("span", { class: "sv", title: "Found in your save" }, "save") : null,
     !c.fromSave && S.auto.pend && S.auto.pend[c.n] !== undefined && !isDone(c.n) ? (BOSS_HEART_WAIT.has(c.n)
@@ -2969,8 +3459,8 @@ function checksPanel(area, again) {
   const chip = (k, label) => h("span", { class: `chip ${S.show[k] ? "on" : ""}`, onclick: () => { S.show[k] = !S.show[k]; render(); } }, label);
   return K(
     h("div", { class: "ckhead" }, h("h3", {}, area),
-      // the age the states are for (shared with the Map Tracker's switch); dungeons have none
-      DUNGEON_AREAS.includes(area) ? null : ZONE_AGE[mapAreaOf(area)] ? h("span", { style: "color:var(--dim);font-size:12px" }, ZONE_AGE[mapAreaOf(area)] === "child" ? "Child" : "Adult")
+      // the age the states are for (shared with the Map Tracker's switch), dungeons included
+      ZONE_AGE[mapAreaOf(area)] ? h("span", { style: "color:var(--dim);font-size:12px" }, ZONE_AGE[mapAreaOf(area)] === "child" ? "Child" : "Adult")
         : h("span", { class: "seg", title: "Which age's logic the colours show: in logic only for the other age shows as out of logic" },
           [["child", "Child"], ["adult", "Adult"]].map(([v, l]) => h("button", { class: v === S.mapAge ? "on" : "", onclick: () => { S.mapAge = v; render(); } }, l))),
       h("span", { style: "color:var(--dim)" }, `${t.done}/${list.length} done`),
@@ -2979,7 +3469,7 @@ function checksPanel(area, again) {
     h("div", { class: "chips" }, chip("g", `In logic (${t.g})`), chip("y", `Out of logic (${t.y})`), chip("r", `Inaccessible (${t.r})`), chip("done", `Done (${t.done})`)),
     vis.length ? vis.map((c) => ckRow(c, again)) : h("div", { class: "empty" }, list.length ? "Nothing to show with these filters." : "No tracked checks here."),
     h("div", { class: "legend" },
-      h("span", {}, h("span", { class: "dot g" }), "in logic"), h("span", {}, h("span", { class: "dot y" }), DUNGEON_AREAS.includes(area) ? "only with tricks" : "out of logic (only with tricks, or only as the other age)"),
+      h("span", {}, h("span", { class: "dot g" }), "in logic"), h("span", {}, h("span", { class: "dot y" }), "out of logic (only with tricks, or only as the other age)"),
       h("span", {}, h("span", { class: "dot r" }), "inaccessible"), h("span", {}, h("span", { class: "dot d" }), "done"),
       h("span", {}, "C / A: which age can get it"), h("span", {}, h("span", { class: "xa" }, "C→A"), "do something as one age first"), h("span", {}, "double-click: done")));
 }
@@ -3154,8 +3644,11 @@ function openSettings() {
 $("#setBtn").onclick = openSettings;
 $("#dlg").addEventListener("close", () => $("#dlg").classList.remove("wide"));
 $("#castBtn").onclick = openBroadcast;
-$("#iconBtn").onclick = () => { iconMsg = ""; openIcons(); };
+$("#iconBtn").onclick = () => { iconMsg = ""; iconView = "main"; openIcons(); };
 $("#iconFile").onchange = (e) => { const files = [...e.target.files]; e.target.value = ""; usePicked(files); };
+$("#customFile").onchange = async (e) => { const f = e.target.files[0]; e.target.value = ""; if (f && customFor) { iconMsg = await setCustom(customFor, f); iconView = "custom"; openIcons(); } };
+$("#customPack").onchange = (e) => { const files = [...e.target.files]; e.target.value = ""; useIconPack(files); };
+$("#nupFile").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) useNup(f); };
 // the folder window was closed without picking
 $("#iconFile").addEventListener("cancel", () => { if (iconView === "mapfind") { iconView = "main"; openIcons(); } });
 let armed = 0;
@@ -3204,6 +3697,7 @@ $("#trkBtn").onclick = (e) => { e.stopPropagation(); $("#trkMenu").hidden = !$("
 // a choice in the menu, or a click anywhere else, closes it
 document.addEventListener("click", (e) => { const m = $("#trkMenu"); if (!m.hidden && (!m.contains(e.target) || e.target.closest(".btn"))) m.hidden = true; });
 $("#logicBtn").onclick = () => { S.showLogic = !S.showLogic; render(); };
+$("#lockBtn").onclick = () => { S.lockCounts = !S.lockCounts; save(); render(); };
 $("#resetBtn").onclick = (e) => {
   const b = e.currentTarget;
   if (!armed) { b.textContent = "Click again to clear"; b.style.borderColor = "var(--red)"; armed = setTimeout(() => { armed = 0; b.textContent = "Reset progress"; b.style.borderColor = ""; }, 3000); return; }
@@ -3215,7 +3709,7 @@ $("#resetBtn").onclick = (e) => {
 // any save on purpose (the user, 2026-12-05: the last run's items came back right after a reset). Used by Reset
 // progress and by loading a different seed (the user, 2026-12-05: a new seed showed the last run's medallions/stones)
 function newRun(why) {
-  S.items = {}; S.done = {}; S.auto = { items: {}, done: {} }; S.ignore = {}; S.heard = {}; S.shopSeen = {}; S.lastFound = null; seenDone = null; lastSig = ""; lastMap = ""; lastFloor = ""; LIVE.saveSig = "";
+  S.items = {}; S.done = {}; S.auto = { items: {}, done: {} }; S.ignore = {}; S.heard = {}; S.shopSeen = {}; S.seenAt = {}; S.lastFound = null; seenDone = null; lastSig = ""; lastMap = ""; lastFloor = ""; LIVE.saveSig = "";
   // the room's items and hints go too; a connected room sends its items again at once (they belong to the game)
   S.apItems = {}; S.apHints = {}; if (typeof AP === "object" && AP && AP.done) AP.done = new Set();
   S.resetAt = Date.now(); diagLog(why);
@@ -3252,7 +3746,7 @@ async function unzipJson(b) {
 }
 async function parseSeedBytes(buf) {
   const b = new Uint8Array(buf);
-  if (!(b[0] === 0x50 && b[1] === 0x4b)) return Seed.parseFile(new TextDecoder().decode(b), DATA);
+  if (!(b[0] === 0x50 && b[1] === 0x4b)) { const t = new TextDecoder().decode(b); return Seed.parseRace(t, DATA) || Seed.parseFile(t, DATA); }
   const files = await unzipJson(b);
   const name = "patch.json" in files ? "patch.json" : Object.keys(files).find((n) => n !== "archipelago.json");
   if (!name) throw new Error("the archive holds no patch");
@@ -3285,18 +3779,32 @@ function addModParts(sd) {
   if (ent !== cur.entrances || shops !== cur.shops) { S.seed = { ...cur, entrances: ent, shops }; save(); render(); }
   return true;
 }
+// A race seed (OOTRR race.rs): no file says where items are, for anyone. The tracker takes its settings as the manual
+// settings (no seed loaded, so every check counts by the settings) and keeps which race it is (S.race) to show it
+// and to know the mod's race file when the helper finds it again.
+const raceId = (r) => `race|${r.seed}|${r.settingsString}|${r.hash}`;
+function useRace(r) {
+  const prev = S.runSeed || (S.seed && seedId(S.seed)) || "", fresh = prev !== raceId(r);
+  S.seed = null;
+  S.settings = Object.fromEntries(DATA.schema.filter((x) => x.id in r.vals).map((x) => [x.id, r.vals[x.id]]));
+  S.race = { seed: r.seed, hash: r.hash, icons: r.hashIcons || null, generator: r.generator, settingsString: r.settingsString, warn: r.warn || [] };
+  S.runSeed = raceId(r);
+  if (fresh) { newRun("new race seed: " + raceId(r)); S.reveal = {}; S.bossSeen = {}; if (!prev) S.resetAt = 0; }
+  save(); W.err = ""; render();
+}
 function useSeed(sd) {
-  if (sd.race) return useRace(sd);
+  if (sd && sd.race) return useRace(sd);
+  S.race = null;
   if (addModParts(sd)) return;
   sd = withMixHints(withRolledDoors(sd));
   // a different seed from the run being tracked is a new run (unloading and loading the same seed again isn't)
   const prev = S.runSeed || (S.seed && seedId(S.seed)) || "", fresh = prev !== seedId(sd);
   // the same seed loaded again keeps the stones read from the mod
   if (!fresh && S.seed && S.seed.gameHints) sd = { ...sd, gameHints: S.seed.gameHints, gameHintsSig: S.seed.gameHintsSig };
-  S.seed = sd; S.race = null;
+  S.seed = sd;
   S.runSeed = seedId(sd);
   // the very first seed has no last run to leave behind, so its saves are read as before
-  if (fresh) { newRun("new seed: " + seedId(sd)); S.reveal = {}; if (!prev) S.resetAt = 0; }
+  if (fresh) { newRun("new seed: " + seedId(sd)); S.reveal = {}; S.bossSeen = {}; if (!prev) S.resetAt = 0; }
   save();
   W.err = "";
   render();
@@ -3418,18 +3926,6 @@ $("#raceBtn").onclick = () => openRace();
 raceInit();
 paintRace();
 
-// A race seed's file (OOTRR's race mode) has no items, only what the seed was made from: the tracker takes its settings
-// as if they were set by hand, so it lists the same checks and logic without knowing any item, and keeps the seed's
-// hash for the race lobby. Doors stay vanilla in the logic: working them out from the seed would give the race away.
-function useRace(sd) {
-  const id = `race|${sd.hash}`, prev = S.runSeed || (S.seed && seedId(S.seed)) || "", fresh = prev !== id;
-  S.seed = null; S.settings = { ...sd.vals }; setStrMsg = "";
-  S.race = { hash: sd.hash, icons: sd.hashIcons, seed: sd.seed, generator: sd.generator, warn: sd.warn || [] };
-  S.runSeed = id;
-  if (fresh) { newRun("race seed: " + sd.hash); S.reveal = {}; if (!prev) S.resetAt = 0; }
-  save(); W.err = ""; render();
-  if (fresh) tellExperimental(sd);
-}
 // OOTRR's Experimental sanities (2026-11-27): their pins haven't been gone over yet, so a seed using any of them gets a note
 const EXPERIMENTAL = [["shuffle_pots", "Pots"], ["shuffle_crates", "Crates"], ["shuffle_rocks", "Small Rocks"], ["shuffle_grass", "Grass"], ["shuffle_beehives", "Beehives"]];
 function tellExperimental(sd) {
@@ -3450,7 +3946,7 @@ function paintSeed() {
     box.replaceChildren(h("span", { class: "seed", title: `${S.seed.settingsString}\nClick to see the seed's settings`, onclick: openSettings }, S.seed.ap ? `Archipelago: ${S.seed.ap.slot}` : `Seed ${S.seed.seed}`),
       h("button", { class: "btn", onclick: () => $("#seedFile").click(), title: "Load a different .ootrr seed file (or an Archipelago .apootrr)" }, "Load seed"));
   } else if (S.race) {
-    box.replaceChildren(h("span", { class: "seed", title: `Race seed: its settings are used, it shows no items\nSeed hash: ${(S.race.icons || []).join(", ")}\nClick to see the settings`, onclick: openSettings }, "Race seed"),
+    box.replaceChildren(h("span", { class: "seed", title: `A race seed: the tracker follows its settings\n${S.race.settingsString}${S.race.icons ? `\nSeed hash: ${S.race.icons.join(", ")}` : ""}\nClick to see the settings`, onclick: openSettings }, `Race seed ${S.race.seed}`),
       h("button", { class: "btn", onclick: () => $("#seedFile").click(), title: "Load a different .ootrr seed file (or an Archipelago .apootrr)" }, "Load seed"));
   } else {
     box.replaceChildren(h("button", { class: "btn", onclick: () => $("#seedFile").click(), title: "Load the .ootrr file OOTRR generated, or your Archipelago .apootrr: the tracker takes its settings and shuffled locations" }, "Load seed"));
@@ -3459,6 +3955,13 @@ function paintSeed() {
   box.append(apChip());
   // what a seed asks for that the tracker cannot model yet
   const notes = [];
+  if (!S.seed && S.race) {
+    notes.push("A race seed: its file holds only the settings, not where items are (that's how OOTRR keeps a race blind for everyone). The tracker follows its settings, so every check shows by its logic as usual, and auto-tracking ticks what you find.");
+    const rv = manualVals() || {};
+    if (rv.shuffle_entrances && rv.shuffle_entrances !== "off") notes.push("Entrances are shuffled in this race seed. A race file doesn't say which door leads where, so the logic assumes vanilla entrances.");
+    if (rv.boss_shuffle && rv.boss_shuffle !== "off") notes.push("Boss Shuffle is on in this race seed. A race file doesn't say which boss is behind which door, so the logic assumes each dungeon's own boss.");
+    if (S.race.warn.length) notes.push("Settings notes: " + S.race.warn.join("; "));
+  }
   if (S.seed) {
     const v = S.seed.vals;
     if (doorsMissing(S.seed)) notes.push(h("span", {}, "Dungeon entrances are shuffled in this Archipelago game, but OOTRR's .apootrr doesn't say which door leads where (OOTRR works that out when it builds your mod, and doesn't write it down), so the map and logic use vanilla entrances for now. If you have this game's Seed.ootrr, ",
@@ -3470,13 +3973,6 @@ function paintSeed() {
     if (v.shuffle_shops && v.shuffle_shops !== "off") notes.push("Shop shelves are shuffled in this seed. Once you've looked in a shop, click \"?\" on one of its shelves to show what's on them and the prices.");
     if (S.seed.warn.length) notes.push("Settings notes: " + S.seed.warn.join("; "));
     if (Seed.isLegacy(S.seed.generator)) notes.push(`This seed was made with ${S.seed.generator}. The tracker reads its settings as that version did, but works out logic with OOTRR {{OOTRR}}'s rules, so a few checks 0.8 changed can show differently (child boss fights need the Kokiri Sword, Bombchu Bowling and the Bombchu Shop are open from the start).`);
-  }
-  if (!S.seed && S.race) {
-    const v = manualVals();
-    notes.push(`Race seed: the tracker uses its settings but can't know where any item is. Seed hash: ${(S.race.icons || []).join(", ")}.`);
-    if (v.shuffle_entrances && v.shuffle_entrances !== "off") notes.push("Entrances are shuffled in this race seed. A race file doesn't say which door leads where, so the logic assumes vanilla entrances.");
-    if (S.race.warn.length) notes.push("Settings notes: " + S.race.warn.join("; "));
-    if (Seed.isLegacy(S.race.generator)) notes.push(`This race seed was made with ${S.race.generator}; this tracker follows OOTRR {{OOTRR}}'s logic, so some checks can show differently.`);
   }
   // the X closes the notes for this seed; another seed (or other notes) brings them back
   const b = $("#banner");
@@ -3523,10 +4019,9 @@ const OWN_FLAGS = {
   // was shuffled. Confirmed in a real save 2026-11-21 (OOTRR's target only looks for the vanilla Ocarina's get event)
   "HF Ocarina of Time Item": ["HavePlayedEvent.HyruleField_DoorOfTime_GetOcarinaOfTime"],
   // the lab dive: OOTRR's tracker target is the Piece of Heart's get event, set by any Piece of Heart (2026-11-23:
-  // ticked without the dive done). The scientist's own flags instead: his dive event (OOTRR npc_flags.rs, adult),
-  // the child one, and touching the bottom
-  "LH Lab Dive": ["HavePlayedEvent.Npc_Hylia_045_AdultDivingChallenge", "HavePlayedEvent.Npc_Hylia_045_ChildDivingChallenge",
-    "Npc_Hylia_045_DivingChallenge_IsOncedTouchtheBottom_Adult", "Npc_Hylia_045_DivingChallenge_IsOncedTouchtheBottom_Child"],
+  // ticked without the dive done). The scientist's own flags instead: touching the bottom of his tank. (His dive
+  // events play when he offers the challenge: 2026-12-06, the user's save had the adult one without the dive done)
+  "LH Lab Dive": ["Npc_Hylia_045_DivingChallenge_IsOncedTouchtheBottom_Adult", "Npc_Hylia_045_DivingChallenge_IsOncedTouchtheBottom_Child"],
   // 0.8.3-nightly.20261123.5 shuffles both (flow_extra/sun.rs, goron_pot.rs), and OOTRR's data has no tracker
   // target for either: the sun shot's sub event finishing, and the Goron pot's own Heart Piece flag (its TAKEN)
   "LH Sun": ["SubEvent_GetFireArrow_IsCompleted_Exp", "HavePlayedEvent.GetFireArrow_FireArrowAppear"],
@@ -3596,8 +4091,14 @@ const OWN_FLAGS = {
   // (boss rewards: see BOSS_FLAGS; the boss beaten counters and Gohma_DefeatBoss count up at the kill)
   "ZR Frogs Zeldas Lullaby": ["MiniGame_FrogTenors_ZeldaLullaby"], "ZR Frogs Eponas Song": ["MiniGame_FrogTenors_EponaSong"],
   "ZR Frogs Sarias Song": ["MiniGame_FrogTenors_SariaSong"], "ZR Frogs Suns Song": ["MiniGame_FrogTenors_SunSong"],
+  // Song of Storms on its own pays out OOTRR's "ZR Frogs Ocarina Game" (its frogs.rs: the Song of Storms Heart Piece is
+  // that check; seen live 2026-12-06: only MiniGame_FrogTenors_StormSong set, and the seed's item for it came out).
+  // OOTRR places nothing at "ZR Frogs in the Rain"
   "ZR Frogs Song of Time": ["MiniGame_FrogTenors_TimeSong"], "ZR Frogs in the Rain": ["MiniGame_FrogTenors_StormSong"],
-  "ZR Frogs Ocarina Game": ["MiniGame_FrogTenors_SongClear"], "ZR Frogs Bug Game": ["MiniGame_FrogTenors_InsectRepellent_ClearAfter"],
+  // Master Sword Shuffle (master_sword.rs ONCE): the pedestal's first draw gives the placed item and sets the staff
+  // credit event as its "given" mark (the user's save, 2026-12-08: set after the draw, IsGet of the sword not)
+  "ToT Master Sword": ["HavePlayedEvent.Dm_StaffCredit_0022"],
+  "ZR Frogs Ocarina Game": ["MiniGame_FrogTenors_StormSong"], "ZR Frogs Bug Game": ["MiniGame_FrogTenors_InsectRepellent_ClearAfter"],
   // confirmed in a real save: the first bowling win (with First Prize's item)
   "Market Bombchu Bowling Bombchus": ["MiniGame_BombchuBowling_ClearFirstTime"],
   // the later wins by the same flags (not seen yet). They replace OOTRR's rule, whose "got a Piece of
@@ -3715,6 +4216,8 @@ const OOTRR_FLAGS = {
 // "unmatched_oot"). The save keeps the object's key once it's done.
 // the Lost Woods ledge chest's flag belongs to KF West Ledge Chest (confirmed in game), not the grotto's chest
 const DROP_FLAGS = {
+  // the scientist's dive event plays when he offers the challenge, not when it's done (OOTRR npc_flags.rs OWN)
+  "LH Lab Dive": ["HavePlayedEvent.Npc_Hylia_045_AdultDivingChallenge", "HavePlayedEvent.Npc_Hylia_045_ChildDivingChallenge"],
   // the Great Fairies' fountain scene plays when you talk to her, before her offering is paid (see OWN_FLAGS)
   "DMT Great Fairy Reward": ["HavePlayedEvent.Dm_FairyFountain_Din"],
   "HC Great Fairy Reward": ["HavePlayedEvent.Dm_FairyFountain_Power"],
@@ -3828,9 +4331,10 @@ const canWatch = typeof window.showDirectoryPicker === "function";
 
 const MAX = {};
 for (const L of [INV, ARROWS, GEAR, CHILD_TRADE, ADULT_TRADE, SONGS, REWARDS]) for (const [n, , m] of L) MAX[n] = m;
+Object.defineProperty(MAX, "Progressive Wallet", { get: () => (childWalletOn() ? 3 : 2), enumerable: true, configurable: true });
 for (const [n, , m] of COUNTERS) if (typeof m !== "function") MAX[n] = m;
 MAX[TRIFORCE[0]] = 100;
-for (const [, sk, m, bk] of DUNGEONS) { MAX[sk] = m; if (bk) MAX[bk] = 1; }
+for (const [, sk, m, bk] of [...DUNGEONS, TCG_ROW]) { MAX[sk] = m; if (bk) MAX[bk] = 1; }
 for (const [, , it] of SILVER) MAX[it] = 5;
 for (const n of SHIELDS) MAX[n] = 1;  // each shield is a tier of the Shield (have() reads it from the tier)
 
@@ -3967,7 +4471,7 @@ function applyPeek(p, label) {
   // to the next is a key picked up and adds to the count; a drop is a key spent and is ignored.
   const held = (S.auto.held ||= {});
   const silverItems = new Set(SILVER.map(([, , it]) => it));
-  for (let [n, v] of Object.entries(Auto.items(p, { silverShuffled: silverShuffled() }))) {
+  for (let [n, v] of Object.entries(Auto.items(p, { silverShuffled: silverShuffled(), childWallet: childWalletOn() }))) {
     // silver rupees: the save's flags are permanent, so its count stands as read (an older read may have
     // counted the room's own flags, which the rupees on the old spots set when they're shuffled)
     if (silverItems.has(n)) { S.auto.items[n] = Math.min(v, 5); continue; }
@@ -4088,6 +4592,7 @@ function startWatch(dir) {
   if (LIVE.on) liveStop();
   W.dir = dir; W.mode = "watch"; lastSig = "";
   stopEvery(W.timer); W.timer = every(2000, poll); poll();
+  if (S.lockCounts) render();
 }
 // Chrome won't let a page watch any folder inside AppData ("contains system files"), and that's where the games
 // keep their saves: Longshot and Hookshot in %APPDATA%\Longshot\save (\Hookshot\save), Lichii in %APPDATA%\lichii\nand\user\save. A folder link (junction) doesn't help: Chrome follows it back
@@ -4182,6 +4687,7 @@ async function disconnect() {
   W.dir = null; W.saved = null; W.mode = ""; W.err = ""; W.read = null; W.where = ""; W.name = ""; lastSig = "";
   try { const db = await idb(); db.transaction("h", "readwrite").objectStore("h").delete("dir"); } catch (e) {}
   paintAuto();
+  if (S.lockCounts) render();
 }
 async function reconnect() {
   try { if ((await W.saved.requestPermission({ mode: "read" })) === "granted") startWatch(W.saved); } catch (e) { W.err = e.message; paintAuto(); }
@@ -4207,12 +4713,17 @@ $("#saveFile").onchange = (e) => {
   if (!f) { W.err = "No save in that folder. Pick the save folder that holds slot_00, slot_01 …"; paintAuto(); return; }
   loadFile(f, slotOf(f));
 };
-document.addEventListener("dragover", (e) => { e.preventDefault(); document.body.classList.add("drag"); });
+// (an item tile dragged onto a check, DRAG, is no file: no drop-a-file outline, and a drop beside a check does nothing)
+document.addEventListener("dragover", (e) => { if (DRAG) return; e.preventDefault(); document.body.classList.add("drag"); });
 document.addEventListener("dragleave", (e) => { if (!e.relatedTarget) document.body.classList.remove("drag"); });
 document.addEventListener("drop", (e) => {
   e.preventDefault(); document.body.classList.remove("drag");
+  if (DRAG) { DRAG = null; return; }
   const files = [...e.dataTransfer.files];
   const seed = files.find((f) => /\.(ootrr|apootrr|json)$/i.test(f.name));
+  // the game as a .nup: its pictures and maps
+  const nup = files.find((f) => /\.(nup|nx)$/i.test(f.name));
+  if (nup) { useNup(nup); return; }
   // entries must be taken now: the drop's items are gone once anything is awaited
   const entries = [...e.dataTransfer.items].map((it) => it.webkitGetAsEntry && it.webkitGetAsEntry()).filter(Boolean);
   const folder = entries.some((x) => x.isDirectory);
@@ -4238,7 +4749,7 @@ function paintAuto() {
       h("button", { class: "btn", onclick: liveStop, title: "Stop live tracking. What was already tracked stays." }, "Disconnect"),
       h("label", { title: "Jump to the area Link is in when the save changes", style: "display:flex;align-items:center;gap:4px;cursor:pointer" },
         (() => { const c = h("input", { type: "checkbox" }); c.checked = S.follow; c.onchange = () => { S.follow = c.checked; save(); }; return c; })(), "Follow Link")];
-    $("#autoBox").replaceChildren(...kidsL);
+    $("#autoBox").replaceChildren(...kidsL.filter(Boolean));  // replaceChildren writes a null as the text "null"
     return;
   }
   const kids = [h("span", { class: `live ${W.err ? "err" : watching ? "on" : ""}` })];
@@ -4417,15 +4928,19 @@ async function checkModSeed(ms) {
     if (!r.ok) throw new Error("The helper couldn't open the file (it may be in use, or was just moved).");
     sd = await parseSeedBytes(await r.arrayBuffer());
   } catch (e) { modSeedProblem(ms, e.message); return; }
-  if (addModParts(sd)) { modHints(ms); return; }
-  if (S.seed && seedId(S.seed) === seedId(sd)) { modHints(ms); return; }
+  if (sd.race) {
+    if (!S.seed && S.race && S.runSeed === raceId(sd)) return;
+    if (!S.seed && !S.race) { useRace(sd); return; }
+  }
+  if (!sd.race && addModParts(sd)) { modHints(ms); return; }
+  if (!sd.race && S.seed && seedId(S.seed) === seedId(sd)) { modHints(ms); return; }
   if (!S.seed) { useSeed(sd); modHints(ms); return; }
   const show = () => { $("#dlgBody").replaceChildren(h("h3", {}, "New seed in your Longshot mod"),
     h("p", {}, `Your Longshot mod "${ms.mod}" has a different seed from the one loaded here.`),
     h("p", {}, "Load it? A different seed starts a new run in the tracker, so this run's ticks and items are cleared."),
     h("div", { class: "foot" }, h("span"),
       h("button", { class: "btn", onclick: () => { S.modSeedNo = ms.sig; save(); $("#dlg").close(); } }, "Keep the current seed"),
-      h("button", { class: "btn", style: "border-color:var(--gold)", onclick: () => { $("#dlg").close(); useSeed(sd); modHints(ms); } }, "Load the mod's seed")));
+      h("button", { class: "btn", style: "border-color:var(--gold)", onclick: () => { $("#dlg").close(); useSeed(sd); if (!sd.race) modHints(ms); } }, "Load the mod's seed")));
     $("#dlg").showModal(); };
   if ($("#dlg").open) $("#dlg").addEventListener("close", () => setTimeout(show, 50), { once: true }); else show();
 }
@@ -4757,11 +5272,13 @@ function liveStart() {
   stopEvery(W.timer); W.timer = 0; W.dir = null; W.mode = "live";
   LIVE.on = true; LIVE.saveSig = ""; S.live = true; save();
   stopEvery(LIVE.timer); LIVE.timer = every(1000, livePoll); livePoll();
+  if (S.lockCounts) render();  // the counters' − and + lock
 }
 function liveStop() {
   stopEvery(LIVE.timer); LIVE.timer = 0; LIVE.on = false; LIVE.state = null; LIVE.err = ""; LIVE.where = false; LIVE.whereKey = "";
   if (W.mode === "live") W.mode = "";
   S.live = false; save(); paintAuto();
+  if (S.lockCounts) render();
 }
 // the game's name as the helper reports it (its exe: "longshot" → "Longshot")
 const liveGame = (st) => { const g = (st && st.game) || "the game"; return g.charAt(0).toUpperCase() + g.slice(1); };

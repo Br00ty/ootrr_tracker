@@ -46,7 +46,7 @@ git -C "$O" diff --quiet refs/auto/old refs/auto/new -- randomizer/core/src/slic
 
 # OOTRR's export programs (the tracker's, from tools/ootrr-export) and its CLI
 mkdir -p "$O/randomizer/core/examples"
-cp "$T"/tools/ootrr-export/{tracker_export,settings_schema,vanilla_dump,tracker_check,plan_switches,entr_export}.rs "$O/randomizer/core/examples/"
+cp "$T"/tools/ootrr-export/{tracker_export,settings_schema,vanilla_dump,tracker_check,plan_switches,entr_export,hint_areas,settings_dump}.rs "$O/randomizer/core/examples/"
 ( cd "$O" && cargo build -q -p ootrr-core --examples && cargo build -q -p ootrr ) > "$W/build.log" 2>&1 || fail "OOTRR $new didn't build:" '```' "$(tail -30 "$W/build.log")" '```'
 # (CARGO_TARGET_DIR: the workflow keeps the build there between runs)
 TD="${CARGO_TARGET_DIR:-$O/target}"; E="$TD/debug/examples"; CLI="$TD/debug/ootrr"
@@ -54,7 +54,7 @@ TD="${CARGO_TARGET_DIR:-$O/target}"; E="$TD/debug/examples"; CLI="$TD/debug/ootr
 # rebuild the data
 cp "$T/data/data.json" "$W/data_old.json"
 mkdir -p "$T/tools/out"
-( cd "$O" && "$E/tracker_export" > "$T/tools/out/logic.json" && "$E/settings_schema" > "$T/tools/out/schema.json" && "$E/vanilla_dump" < /dev/null > "$T/tools/out/vanilla_gen.json" && "$E/entr_export" > "$T/tools/out/entr_roll.json" ) || fail "OOTRR $new's exports failed."
+( cd "$O" && "$E/tracker_export" > "$T/tools/out/logic.json" && "$E/settings_schema" > "$T/tools/out/schema.json" && python3 "$T/tools/loc_names.py" "$T/tools/out/logic.json" > "$W/names.txt" && "$E/vanilla_dump" < "$W/names.txt" > "$T/tools/out/vanilla_gen.json" && "$E/hint_areas" < "$W/names.txt" > "$T/tools/out/hint_areas.json" && "$E/entr_export" > "$T/tools/out/entr_roll.json" ) || fail "OOTRR $new's exports failed."
 ( cd "$T" && python3 tools/pool_matrix.py "$CLI" > "$W/pools.log" 2>&1 && python3 tools/build_data.py "$O/data" > "$W/build_data.log" 2>&1 ) || fail "Rebuilding the data failed:" '```' "$(tail -20 "$W"/build_data.log "$W"/pools.log 2>/dev/null)" '```'
 
 # logic only, and none of our fixes touched?

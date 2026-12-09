@@ -1,0 +1,1 @@
+{"id": "night18", "name": "nightly test 18", "tip": "test (1.0.0-nightly.53: child wallet shuffled, shops deals_4 at wallet prices)", "order": 99, "settings": {"shuffle_child_wallet": true, "shuffle_shops": "deals_4", "shopsanity_prices": "wallet"}}
