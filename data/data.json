@@ -1,5 +1,5 @@
 {
- "generator":"ootrr-core 1.0.0-nightly.20261208.56",
+ "generator":"ootrr-core 1.0.0-nightly.20261209.58",
  "regions":[
   {
    "n":"Root",
@@ -11459,7 +11459,7 @@
    "wire":"off",
    "deps":[],
    "label":"Boss Shuffle",
-   "group":"dungeon",
+   "group":"world",
    "tag":"common",
    "choices":["off","age_restricted","full"]
   },
@@ -19831,6 +19831,28 @@
    "heading":"Randomizer",
    "sections":[
     {
+     "label":"Start",
+     "ids":["starting_age","random_start_location"],
+     "hidden":[],
+     "items":[
+      {
+       "id":"starting_age",
+       "view":{
+        "label":"Starting Age",
+        "tip":"Child - Start as a child in Kokiri Forest.\n\nAdult - Start as an adult in the Temple of Time with the Master Sword. Rauru's reward is yours from the start.\n\nRandom - The seed picks child or adult.\n\nOn an adult start, Closed - Classic needs the three Spiritual Stones and the Song of Time when Dungeon Rewards are shuffled. Otherwise the closed choices need only the Song of Time. Play it at the altar, then use the Master Sword pedestal to become a child. You start with the Song of Time and an Ocarina when they are not shuffled. Adult cannot be used with Closed - Vanilla. Random can. On an adult start, Kokiri Forest is open. With Master Sword Shuffle on, an adult start has no sword until you find it. Untested in game.",
+        "opts":[
+         {"label":"Child","ours":"child","live":true,"needs":"","also":""},
+         {"label":"Adult","ours":"adult","live":true,"needs":"door_of_time_condition!=vanilla","also":""},
+         {"label":"Random","ours":"random","live":true,"needs":"","also":""}
+        ],
+        "note":"Adult cannot be used with Door of Time Closed - Vanilla.",
+        "kind":"pick"
+       }
+      },
+      {"id":"random_start_location"}
+     ]
+    },
+    {
      "label":"Triggers",
      "ids":["door_of_time_escape","nocturne_trigger","prelude_trigger","bombchu_bowling"],
      "hidden":[],
@@ -20138,6 +20160,7 @@
       {"id":"key_rings_dungeons"}
      ]
     },
+    {"label":"Boss Shuffle","ids":["boss_shuffle"],"hidden":[],"items":[{"id":"boss_shuffle"}]},
     {"label":"Silver Rupees","ids":["shuffle_silver_rupees"],"items":[{"id":"shuffle_silver_rupees"}]}
    ]
   },
@@ -20450,7 +20473,8 @@
        }
       }
      ]
-    }
+    },
+    {"label":"Treasure Chest Game","ids":["shuffle_treasure_reward"],"hidden":[],"items":[{"id":"shuffle_treasure_reward"}]}
    ]
   },
   {
@@ -20502,28 +20526,9 @@
    "sections":[
     {
      "label":"Start",
-     "ids":["starting_age","random_start_location","starting_hearts","heart_pool","start_reward"],
+     "ids":["starting_hearts","heart_pool","start_reward"],
      "hidden":[],
-     "items":[
-      {
-       "id":"starting_age",
-       "view":{
-        "label":"Starting Age",
-        "tip":"Child - Start as a child in Kokiri Forest.\n\nAdult - Start as an adult in the Temple of Time with the Master Sword. Rauru's reward is yours from the start.\n\nRandom - The seed picks child or adult.\n\nOn an adult start, Closed - Classic needs the three Spiritual Stones and the Song of Time when Dungeon Rewards are shuffled. Otherwise the closed choices need only the Song of Time. Play it at the altar, then use the Master Sword pedestal to become a child. You start with the Song of Time and an Ocarina when they are not shuffled. Adult cannot be used with Closed - Vanilla. Random can. On an adult start, Kokiri Forest is open. With Master Sword Shuffle on, an adult start has no sword until you find it. Untested in game.",
-        "opts":[
-         {"label":"Child","ours":"child","live":true,"needs":"","also":""},
-         {"label":"Adult","ours":"adult","live":true,"needs":"door_of_time_condition!=vanilla","also":""},
-         {"label":"Random","ours":"random","live":true,"needs":"","also":""}
-        ],
-        "note":"Adult cannot be used with Door of Time Closed - Vanilla.",
-        "kind":"pick"
-       }
-      },
-      {"id":"random_start_location"},
-      {"id":"starting_hearts"},
-      {"id":"heart_pool"},
-      {"id":"start_reward"}
-     ]
+     "items":[{"id":"starting_hearts"},{"id":"heart_pool"},{"id":"start_reward"}]
     },
     {"label":"Songs","ids":["starting_songs"],"hidden":[],"items":[{"id":"starting_songs"}]},
     {"label":"Items","ids":["starting_items"],"hidden":[],"items":[{"id":"starting_items"}]}
@@ -20665,14 +20670,7 @@
    "warning":"These settings have known unexpected behavior that could lead to many seeds being unbeatable and other minor bugs."
   },
   {"id":"cosmetics","label":"Cosmetics","heading":"Gameplay","sections":[{"label":"Looks","ids":["mega_like_likes"],"items":[{"id":"mega_like_likes"}]}]},
-  {
-   "id":"treasure_chest_game",
-   "label":"Treasure Chest Game",
-   "heading":"In Dev",
-   "sections":[{"label":"Treasure Chest Game","ids":["shuffle_treasure_reward"],"items":[{"id":"shuffle_treasure_reward"}]}]
-  },
   {"id":"seasonal","label":"Seasonal","heading":"Gameplay","sections":[{"label":"Winter","ids":["winter_hyrule"],"items":[{"id":"winter_hyrule"}]}]},
-  {"id":"boss_shuffle","label":"Boss Shuffle","heading":"In Dev","sections":[{"label":"Boss doors","ids":["boss_shuffle"],"items":[{"id":"boss_shuffle"}]}]},
   {
    "id":"debug",
    "label":"Debug",

@@ -1,0 +1,562 @@
+{
+  "format": "ootrr-seed",
+  "version": 1,
+  "generator": "ootrr-core 1.0.0-nightly.20261208.56",
+  "seed": "7",
+  "settings": "OOTRR1-EYAQCJYBAEZQCAJ2AEBU4AICL4AQE2IBACDQCAIA3UAQCAPTAEAQD6QBAEANERA",
+  "game": "oot-remake:4d51612e6228acca",
+  "placements": {
+    "Bottom of the Well Back Left Bombable Chest": "Bombs (5)",
+    "Bottom of the Well Center Skulltula Chest": "Map (Bottom of the Well)",
+    "Bottom of the Well Compass Chest": "Piece of Heart",
+    "Bottom of the Well Fire Keese Chest": "Rupees (5)",
+    "Bottom of the Well Front Center Bombable Chest": "Small Key (Bottom of the Well)",
+    "Bottom of the Well Front Left Fake Wall Chest": "Rupees (50)",
+    "Bottom of the Well Invisible Chest": "Bombs (5)",
+    "Bottom of the Well Lens of Truth Chest": "Compass (Bottom of the Well)",
+    "Bottom of the Well Map Chest": "Piece of Heart",
+    "Bottom of the Well Right Bottom Fake Wall Chest": "Stone of Agony",
+    "Colossus Freestanding PoH": "Bombs (5)",
+    "Colossus Great Fairy Reward": "Bottle",
+    "Colossus Grotto Beamos Chest": "Rupees (20)",
+    "DMC Great Fairy Reward": "Heart Container",
+    "DMC Hammer Grotto Chest": "Bombs (5)",
+    "DMC Upper Grotto Chest": "Progressive Scale",
+    "DMC Volcano Freestanding PoH": "Rupees (50)",
+    "DMC Wall Freestanding PoH": "Zeldas Letter",
+    "DMT Biggoron": "Progressive Wallet",
+    "DMT Chest": "Piece of Heart",
+    "DMT Freestanding PoH": "Rupees (5)",
+    "DMT Great Fairy Reward": "Rupees (5)",
+    "Deku Theater Mask of Truth": "Rupees (5)",
+    "Deku Theater Skull Mask": "Piece of Heart",
+    "Deku Tree Basement Chest": "Rupees (5)",
+    "Deku Tree Compass Chest": "Map (Deku Tree)",
+    "Deku Tree Compass Room Side Chest": "Bomb Bag",
+    "Deku Tree Map Chest": "Compass (Deku Tree)",
+    "Deku Tree Queen Gohma Heart": "Business Scrub Seed",
+    "Deku Tree Slingshot Chest": "Piece of Heart",
+    "Deku Tree Slingshot Room Side Chest": "Rupees (50)",
+    "Dodongos Cavern Bomb Bag Chest": "Bombs (5)",
+    "Dodongos Cavern Bomb Flower Platform Chest": "Compass (Dodongos Cavern)",
+    "Dodongos Cavern Compass Chest": "Heart Container",
+    "Dodongos Cavern End of Bridge Chest": "Deku Sticks (3)",
+    "Dodongos Cavern King Dodongo Heart": "Heart Container",
+    "Dodongos Cavern Lobby Bombable Chest": "Progressive Hookshot",
+    "Dodongos Cavern Lower Lizalfos Chest": "Rupees (20)",
+    "Dodongos Cavern Map Chest": "Map (Dodongos Cavern)",
+    "Dodongos Cavern Staircase Top Bombable Chest": "Deku Stick (1)",
+    "Dodongos Cavern Upper Lizalfos Chest": "Heart Container",
+    "Fire Temple Big Lava Room Blocked Door Chest": "Small Key (Fire Temple)",
+    "Fire Temple Big Lava Room Lower Open Door Chest": "Rupees (20)",
+    "Fire Temple Boss Key Chest": "Compass (Fire Temple)",
+    "Fire Temple Boulder Maze Lower Chest": "Small Key (Fire Temple)",
+    "Fire Temple Boulder Maze Shortcut Chest": "Small Key (Fire Temple)",
+    "Fire Temple Boulder Maze Side Room Chest": "Map (Fire Temple)",
+    "Fire Temple Boulder Maze Upper Chest": "Boss Key (Fire Temple)",
+    "Fire Temple Compass Chest": "Small Key (Fire Temple)",
+    "Fire Temple Flare Dancer Chest": "Small Key (Fire Temple)",
+    "Fire Temple Highest Goron Chest": "Bombchus (20)",
+    "Fire Temple Map Chest": "Bombchus (5)",
+    "Fire Temple Megaton Hammer Chest": "Bombchus (10)",
+    "Fire Temple Near Boss Chest": "Small Key (Fire Temple)",
+    "Fire Temple Scarecrow Chest": "Rupees (20)",
+    "Fire Temple Scarecrow Ledge Second Chest": "Small Key (Fire Temple)",
+    "Fire Temple Scarecrow Ledge Third Chest": "Rupees (5)",
+    "Fire Temple Volvagia Heart": "Rupees (20)",
+    "Forest Temple Basement Chest": "Map (Forest Temple)",
+    "Forest Temple Blue Poe Chest": "Small Key (Forest Temple)",
+    "Forest Temple Boss Key Chest": "Piece of Heart",
+    "Forest Temple Bow Chest": "Bombs (5)",
+    "Forest Temple Eye Switch Chest": "Small Key (Forest Temple)",
+    "Forest Temple Falling Ceiling Room Chest": "Hover Boots",
+    "Forest Temple First Room Chest": "Small Key (Forest Temple)",
+    "Forest Temple First Stalfos Chest": "Small Key (Forest Temple)",
+    "Forest Temple Floormaster Chest": "Business Scrub Seed",
+    "Forest Temple Map Chest": "Small Key (Forest Temple)",
+    "Forest Temple Phantom Ganon Heart": "Gerudo Membership Card",
+    "Forest Temple Red Poe Chest": "Compass (Forest Temple)",
+    "Forest Temple Well Chest": "Boss Key (Forest Temple)",
+    "GC Darunias Joy": "Rupees (50)",
+    "GC Maze Center Chest": "Rupees (20)",
+    "GC Maze Left Chest": "Business Scrub Seed",
+    "GC Maze Right Chest": "Heart Container",
+    "GC Maze Silver Chest": "Rupees (20)",
+    "GC Pot Freestanding PoH": "Magic Meter",
+    "GC Rolling Goron as Adult": "Business Scrub Seed",
+    "GC Rolling Goron as Child": "Bombchus (10)",
+    "GC Shop Right Side Top Left": "Rupees (20)",
+    "GC Shop Right Side Top Right": "Business Scrub Seed",
+    "GF Chest": "Rupees (5)",
+    "GF HBA 1000 Points": "Rupees (20)",
+    "GF HBA 1500 Points": "Piece of Heart",
+    "GF Hideout Hole Chest": "Business Scrub Seed",
+    "GV Chest": "Bow",
+    "GV Ledge Chest Near Octorok Grotto": "Progressive Strength Upgrade",
+    "GV Octorok Grotto Chest": "Weird Egg",
+    "GV Storms Grotto Chest": "Rupees (50)",
+    "GV Storms Grotto Lens Chest": "Rupees (20)",
+    "GV Waterfall Freestanding PoH": "Ice Arrows",
+    "Ganons Castle Forest Trial Chest": "Rupees (20)",
+    "Ganons Castle Light Trial First Left Chest": "Rupees (50)",
+    "Ganons Castle Light Trial Invisible Enemies Chest": "Piece of Heart",
+    "Ganons Castle Light Trial Lullaby Chest": "Rupees (20)",
+    "Ganons Castle Light Trial Lullaby Room Invisible Chest": "Magic Jar (Large)",
+    "Ganons Castle Light Trial Second Right Chest": "Bombs (10)",
+    "Ganons Castle Light Trial Third Left Chest": "Small Key (Ganons Castle)",
+    "Ganons Castle Shadow Trial Front Chest": "Piece of Heart",
+    "Ganons Castle Shadow Trial Golden Gauntlets Chest": "Piece of Heart",
+    "Ganons Castle Spirit Trial Crystal Switch Chest": "Business Scrub Seed",
+    "Ganons Castle Water Trial Right Chest": "Boss Key (Ganons Castle)",
+    "Ganons Tower Boss Key Chest": "Piece of Heart",
+    "Gerudo Training Ground Beamos Chest": "Small Key (Gerudo Training Ground)",
+    "Gerudo Training Ground Before Heavy Block Chest": "Double Defense",
+    "Gerudo Training Ground Eye Statue Chest": "Progressive Scale",
+    "Gerudo Training Ground Hammer Room Clear Chest": "Rupees (20)",
+    "Gerudo Training Ground Hammer Room Switch Chest": "Small Key (Gerudo Training Ground)",
+    "Gerudo Training Ground Heavy Block Fifth Chest": "Small Key (Gerudo Training Ground)",
+    "Gerudo Training Ground Heavy Block First Chest": "Progressive Wallet",
+    "Gerudo Training Ground Heavy Block Second Chest": "Small Key (Gerudo Training Ground)",
+    "Gerudo Training Ground Heavy Block Third Chest": "Small Key (Gerudo Training Ground)",
+    "Gerudo Training Ground Hidden Ceiling Chest": "Small Key (Gerudo Training Ground)",
+    "Gerudo Training Ground Lobby Left Chest": "Heart Container",
+    "Gerudo Training Ground Lobby Right Chest": "Magic Jar (Large)",
+    "Gerudo Training Ground Maze Path Final Chest": "Deku Shield",
+    "Gerudo Training Ground Maze Path First Chest": "Magic Meter",
+    "Gerudo Training Ground Maze Path Second Chest": "Rupees (5)",
+    "Gerudo Training Ground Maze Path Third Chest": "Rupees (5)",
+    "Gerudo Training Ground Maze Right Central Chest": "Rupees (5)",
+    "Gerudo Training Ground Maze Right Key Chest": "Small Key (Gerudo Training Ground)",
+    "Gerudo Training Ground Maze Right Side Chest": "Small Key (Gerudo Training Ground)",
+    "Gerudo Training Ground Near Scarecrow Chest": "Slingshot",
+    "Gerudo Training Ground Stalfos Chest": "Bomb Bag",
+    "Gerudo Training Ground Underwater Silver Rupee Chest": "Small Key (Gerudo Training Ground)",
+    "Graveyard Dampe Gravedigging Tour": "Business Scrub Seed",
+    "Graveyard Dampe Race Freestanding PoH": "Rupees (5)",
+    "Graveyard Dampe Race Hookshot Chest": "Piece of Heart",
+    "Graveyard Freestanding PoH": "Bottle",
+    "Graveyard Heart Piece Grave Chest": "Piece of Heart",
+    "Graveyard Shield Grave Chest": "Iron Boots",
+    "HC Great Fairy Reward": "Bomb Bag",
+    "HC Malon Egg": "Dins Fire",
+    "HC Zeldas Letter": "Piece of Heart",
+    "HF Deku Scrub Grotto": "Piece of Heart",
+    "HF East Poe Chest": "Piece of Heart",
+    "HF Rocks Near Cow Grotto Chest": "Slingshot",
+    "HF South Poe Chest": "Deku Nut Capacity",
+    "HF Storms Grotto Near Kakariko Redead Chest": "Deku Shield",
+    "Hideout Gerudo Membership Card": "Rupees (5)",
+    "Ice Cavern Compass Chest": "Piece of Heart",
+    "Ice Cavern Iron Boots Chest": "Map (Ice Cavern)",
+    "Ice Cavern Map Chest": "Compass (Ice Cavern)",
+    "Ice Cavern Push Block Room Chest": "Piece of Heart",
+    "Jabu Jabus Belly Barinade Heart": "Progressive Strength Upgrade",
+    "Jabu Jabus Belly Basement 2 Octoroks Chest": "Bombs (5)",
+    "Jabu Jabus Belly Boomerang Chest": "Compass (Jabu Jabus Belly)",
+    "Jabu Jabus Belly Compass Chest": "Rupees (20)",
+    "Jabu Jabus Belly Map Chest": "Map (Jabu Jabus Belly)",
+    "KF Kokiri Rock Lifting Reward": "Piece of Heart",
+    "KF Kokiri Weeding Reward": "Boomerang",
+    "KF Midos Bottom Left Chest": "Goron Tunic",
+    "KF Midos Bottom Right Chest": "Rupees (5)",
+    "KF Midos Top Left Chest": "Deku Shield",
+    "KF Midos Top Right Chest": "Arrows (10)",
+    "KF Shop Right Side Top Left": "Nayrus Love",
+    "KF Shop Right Side Top Right": "Business Scrub Seed",
+    "KF Storms Grotto Chest": "Deku Nuts (5)",
+    "KF West Ledge Chest": "Heart Container",
+    "Kak 10 Gold Skulltula Reward": "Fire Arrows",
+    "Kak 20 Gold Skulltula Reward": "Rupees (50)",
+    "Kak 30 Gold Skulltula Reward": "Bombchus (5)",
+    "Kak 40 Gold Skulltula Reward": "Rupees (20)",
+    "Kak 50 Gold Skulltula Reward": "Rupees (20)",
+    "Kak Anju as Child": "Rupees (20)",
+    "Kak Bazaar Right Side Top Left": "Deku Seeds (30)",
+    "Kak Bazaar Right Side Top Right": "Bombs (5)",
+    "Kak Impas House Freestanding PoH": "Piece of Heart",
+    "Kak Man on Roof": "Deku Nuts (5)",
+    "Kak Open Grotto Chest": "Piece of Heart",
+    "Kak Potion Shop Right Side Top Left": "Piece of Heart",
+    "Kak Potion Shop Right Side Top Right": "Progressive Wallet",
+    "Kak Shooting Gallery Reward": "Piece of Heart",
+    "Kak Windmill Freestanding PoH": "Arrows (10)",
+    "Kak Windmill Roof Chest": "Bombchus (20)",
+    "LH Adult Fishing": "Piece of Heart",
+    "LH Child Fishing": "Slingshot",
+    "LH Freestanding PoH": "Bombs (20)",
+    "LH Gravestone Grotto Torches Chest": "Mirror Shield",
+    "LH Lab Dive": "Rupees (20)",
+    "LH Poe Chest": "Arrows (5)",
+    "LH Sun": "Rupees (5)",
+    "LH Underwater Item": "Hylian Shield",
+    "LLR Freestanding PoH": "Bow",
+    "LLR Talons Chickens": "Rupees (20)",
+    "LLR Tower Ledge Chest": "Rupees (5)",
+    "LW Ocarina Memory Game": "Rupees (50)",
+    "LW Skull Kid": "Rupees (20)",
+    "LW Target in Woods": "Rupees (20)",
+    "Market 5 Big Poes": "Rupees (20)",
+    "Market Bazaar Right Side Top Left": "Progressive Strength Upgrade",
+    "Market Bazaar Right Side Top Right": "Rupees (5)",
+    "Market Bombchu Bowling Bombchus": "Deku Nuts (5)",
+    "Market Bombchu Bowling First Prize": "Rupees (5)",
+    "Market Bombchu Bowling Second Prize": "Arrows (30)",
+    "Market Bombchu Shop Right Side Top Left": "Deku Shield",
+    "Market Bombchu Shop Right Side Top Right": "Bombchus (5)",
+    "Market Lost Dog": "Piece of Heart",
+    "Market Potion Shop Right Side Top Left": "Rupees (50)",
+    "Market Potion Shop Right Side Top Right": "Bottle with Milk",
+    "Market Shooting Gallery Reward": "Rupees (5)",
+    "OGC Great Fairy Reward": "Rupees (20)",
+    "SFM Time Block Grotto Chest": "Arrows (5)",
+    "SFM Wolfos Grotto Chest": "Piece of Heart",
+    "Shadow Temple After Wind Enemy Chest": "Small Key (Shadow Temple)",
+    "Shadow Temple After Wind Hidden Chest": "Map (Shadow Temple)",
+    "Shadow Temple Bongo Bongo Heart": "Zora Tunic",
+    "Shadow Temple Boss Key Chest": "Rupees (20)",
+    "Shadow Temple Compass Chest": "Small Key (Shadow Temple)",
+    "Shadow Temple Early Silver Rupee Chest": "Piece of Heart",
+    "Shadow Temple Falling Spikes Lower Chest": "Piece of Heart",
+    "Shadow Temple Falling Spikes Switch Chest": "Small Key (Shadow Temple)",
+    "Shadow Temple Hover Boots Chest": "Compass (Shadow Temple)",
+    "Shadow Temple Invisible Blades Invisible Chest": "Bombs (5)",
+    "Shadow Temple Invisible Blades Visible Chest": "Rupees (20)",
+    "Shadow Temple Invisible Floormaster Chest": "Bombs (5)",
+    "Shadow Temple Map Chest": "Boss Key (Shadow Temple)",
+    "Shadow Temple Spike Walls Left Chest": "Rupees (50)",
+    "Shadow Temple Wind Hint Chest": "Small Key (Shadow Temple)",
+    "Spirit Temple Boss Key Chest": "Piece of Heart",
+    "Spirit Temple Child Bridge Chest": "Deku Stick Capacity",
+    "Spirit Temple Child Climb North Chest": "Piece of Heart",
+    "Spirit Temple Child Early Torches Chest": "Small Key (Spirit Temple)",
+    "Spirit Temple Compass Chest": "Biggoron Sword",
+    "Spirit Temple Early Adult Right Chest": "Small Key (Spirit Temple)",
+    "Spirit Temple First Mirror Right Chest": "Arrows (5)",
+    "Spirit Temple Hallway Left Invisible Chest": "Small Key (Spirit Temple)",
+    "Spirit Temple Hallway Right Invisible Chest": "Rupees (20)",
+    "Spirit Temple Map Chest": "Small Key (Spirit Temple)",
+    "Spirit Temple Mirror Shield Chest": "Rupees (5)",
+    "Spirit Temple Near Four Armos Chest": "Rupees (20)",
+    "Spirit Temple Silver Gauntlets Chest": "Compass (Spirit Temple)",
+    "Spirit Temple Statue Room Hand Chest": "Small Key (Spirit Temple)",
+    "Spirit Temple Sun Block Room Chest": "Map (Spirit Temple)",
+    "Spirit Temple Topmost Chest": "Boss Key (Spirit Temple)",
+    "Spirit Temple Twinrova Heart": "Deku Nuts (5)",
+    "ToT Light Arrows Cutscene": "Business Scrub Seed",
+    "Wasteland Chest": "Piece of Heart",
+    "Water Temple Boss Key Chest": "Piece of Heart",
+    "Water Temple Central Bow Target Chest": "Boss Key (Water Temple)",
+    "Water Temple Central Pillar Chest": "Farores Wind",
+    "Water Temple Compass Chest": "Small Key (Water Temple)",
+    "Water Temple Compass Room Chest": "Small Key (Water Temple)",
+    "Water Temple Dragon Chest": "Small Key (Water Temple)",
+    "Water Temple Longshot Chest": "Map (Water Temple)",
+    "Water Temple Map Chest": "Compass (Water Temple)",
+    "Water Temple Morpha Heart": "Business Scrub Seed",
+    "Water Temple Torches Chest": "Rupees (50)",
+    "ZD Chest": "Bow",
+    "ZD Diving Minigame": "Progressive Hookshot",
+    "ZD King Zora Thawed": "Rupees (5)",
+    "ZD Shop Right Side Top Left": "Piece of Heart",
+    "ZD Shop Right Side Top Right": "Business Scrub Seed",
+    "ZF Bottom Freestanding PoH": "Rupees (50)",
+    "ZF Great Fairy Reward": "Megaton Hammer",
+    "ZF Iceberg Freestanding PoH": "Lens of Truth",
+    "ZF Scarecrow Ledge Chest": "Light Arrows",
+    "ZR Frogs Ocarina Game": "Rupees (5)",
+    "ZR Near Domain Freestanding PoH": "Rupee (1)",
+    "ZR Near Open Grotto Freestanding PoH": "Heart Container",
+    "ZR Open Grotto Chest": "Rutos Letter"
+  },
+  "shops": {
+    "GC Shop Left Side Bottom Left": {
+      "item": "Buy Deku Seeds (10)",
+      "price": 15
+    },
+    "GC Shop Left Side Bottom Right": {
+      "item": "Buy Zora Tunic",
+      "price": 600
+    },
+    "GC Shop Left Side Top Left": {
+      "item": "Buy Heart",
+      "price": 5
+    },
+    "GC Shop Left Side Top Right": {
+      "item": "Buy Green Potion",
+      "price": 30
+    },
+    "GC Shop Right Side Bottom Left": {
+      "item": "Buy Bombchu (20)",
+      "price": 240
+    },
+    "GC Shop Right Side Bottom Right": {
+      "item": "Buy Fish",
+      "price": 30
+    },
+    "GC Shop Right Side Top Left": {
+      "item": "Rupees (20)",
+      "price": 330,
+      "deal": true,
+      "pool": "Bombs (5)"
+    },
+    "GC Shop Right Side Top Right": {
+      "item": "Business Scrub Seed",
+      "price": 210,
+      "deal": true,
+      "pool": "Bombs (10)"
+    },
+    "KF Shop Left Side Bottom Left": {
+      "item": "Buy Deku Nut (5)",
+      "price": 20
+    },
+    "KF Shop Left Side Bottom Right": {
+      "item": "Buy Bombchu (8)",
+      "price": 120
+    },
+    "KF Shop Left Side Top Left": {
+      "item": "Buy Heart",
+      "price": 5
+    },
+    "KF Shop Left Side Top Right": {
+      "item": "Buy Magic Jar",
+      "price": 10
+    },
+    "KF Shop Right Side Bottom Left": {
+      "item": "Buy Deku Shield",
+      "price": 40
+    },
+    "KF Shop Right Side Bottom Right": {
+      "item": "Buy Deku Stick (1)",
+      "price": 10
+    },
+    "KF Shop Right Side Top Left": {
+      "item": "Nayrus Love",
+      "price": 135,
+      "deal": true,
+      "pool": "Deku Seeds (30)"
+    },
+    "KF Shop Right Side Top Right": {
+      "item": "Business Scrub Seed",
+      "price": 200,
+      "deal": true,
+      "pool": "Deku Stick (1)"
+    },
+    "Kak Bazaar Left Side Bottom Left": {
+      "item": "Buy Half Milk",
+      "price": 20
+    },
+    "Kak Bazaar Left Side Bottom Right": {
+      "item": "Buy Arrows (10)",
+      "price": 20
+    },
+    "Kak Bazaar Left Side Top Left": {
+      "item": "Buy Heart",
+      "price": 5
+    },
+    "Kak Bazaar Left Side Top Right": {
+      "item": "Buy Green Potion",
+      "price": 30
+    },
+    "Kak Bazaar Right Side Bottom Left": {
+      "item": "Buy Hylian Shield",
+      "price": 80
+    },
+    "Kak Bazaar Right Side Bottom Right": {
+      "item": "Buy Arrows (50)",
+      "price": 70
+    },
+    "Kak Bazaar Right Side Top Left": {
+      "item": "Deku Seeds (30)",
+      "price": 360,
+      "deal": true,
+      "pool": "Bombs (5)"
+    },
+    "Kak Bazaar Right Side Top Right": {
+      "item": "Bombs (5)",
+      "price": 245,
+      "deal": true,
+      "pool": "Deku Nuts (5)"
+    },
+    "Kak Potion Shop Left Side Bottom Left": {
+      "item": "Buy Bottle Bug",
+      "price": 30
+    },
+    "Kak Potion Shop Left Side Bottom Right": {
+      "item": "Buy Arrows (10)",
+      "price": 20
+    },
+    "Kak Potion Shop Left Side Top Left": {
+      "item": "Buy Red Potion for 30 Rupees",
+      "price": 30
+    },
+    "Kak Potion Shop Left Side Top Right": {
+      "item": "Buy Magic Jar",
+      "price": 10
+    },
+    "Kak Potion Shop Right Side Bottom Left": {
+      "item": "Buy Bombs (20)",
+      "price": 80
+    },
+    "Kak Potion Shop Right Side Bottom Right": {
+      "item": "Buy Deku Stick (1)",
+      "price": 10
+    },
+    "Kak Potion Shop Right Side Top Left": {
+      "item": "Piece of Heart",
+      "price": 215,
+      "deal": true,
+      "pool": "Bombs (5)"
+    },
+    "Kak Potion Shop Right Side Top Right": {
+      "item": "Progressive Wallet",
+      "price": 425,
+      "deal": true,
+      "pool": "Bombs (5)"
+    },
+    "Market Bazaar Left Side Bottom Left": {
+      "item": "Buy Half Milk",
+      "price": 20
+    },
+    "Market Bazaar Left Side Bottom Right": {
+      "item": "Buy Deku Nut (10)",
+      "price": 30
+    },
+    "Market Bazaar Left Side Top Left": {
+      "item": "Buy Red Potion for 30 Rupees",
+      "price": 30
+    },
+    "Market Bazaar Left Side Top Right": {
+      "item": "Buy Green Potion",
+      "price": 30
+    },
+    "Market Bazaar Right Side Bottom Left": {
+      "item": "Buy Fish",
+      "price": 50
+    },
+    "Market Bazaar Right Side Bottom Right": {
+      "item": "Buy Fish",
+      "price": 50
+    },
+    "Market Bazaar Right Side Top Left": {
+      "item": "Progressive Strength Upgrade",
+      "price": 210,
+      "deal": true,
+      "pool": "Bombs (5)"
+    },
+    "Market Bazaar Right Side Top Right": {
+      "item": "Rupees (5)",
+      "price": 165,
+      "deal": true,
+      "pool": "Deku Nuts (5)"
+    },
+    "Market Bombchu Shop Left Side Bottom Left": {
+      "item": "Buy Deku Seeds (10)",
+      "price": 15
+    },
+    "Market Bombchu Shop Left Side Bottom Right": {
+      "item": "Buy Fairy's Spirit",
+      "price": 50
+    },
+    "Market Bombchu Shop Left Side Top Left": {
+      "item": "Buy Bombchu (1)",
+      "price": 15
+    },
+    "Market Bombchu Shop Left Side Top Right": {
+      "item": "Buy Deku Seeds (10)",
+      "price": 15
+    },
+    "Market Bombchu Shop Right Side Bottom Left": {
+      "item": "Buy Bombchu (30)",
+      "price": 300
+    },
+    "Market Bombchu Shop Right Side Bottom Right": {
+      "item": "Buy Bottle Bug",
+      "price": 30
+    },
+    "Market Bombchu Shop Right Side Top Left": {
+      "item": "Deku Shield",
+      "price": 240,
+      "deal": true,
+      "pool": "Bombchus (10)"
+    },
+    "Market Bombchu Shop Right Side Top Right": {
+      "item": "Bombchus (5)",
+      "price": 360,
+      "deal": true,
+      "pool": "Bombchus (20)"
+    },
+    "Market Potion Shop Left Side Bottom Left": {
+      "item": "Buy Bottle Bug",
+      "price": 30
+    },
+    "Market Potion Shop Left Side Bottom Right": {
+      "item": "Buy Fairy's Spirit",
+      "price": 50
+    },
+    "Market Potion Shop Left Side Top Left": {
+      "item": "Buy Red Potion for 30 Rupees",
+      "price": 30
+    },
+    "Market Potion Shop Left Side Top Right": {
+      "item": "Buy Red Potion for 30 Rupees",
+      "price": 30
+    },
+    "Market Potion Shop Right Side Bottom Left": {
+      "item": "Buy Deku Stick (1)",
+      "price": 10
+    },
+    "Market Potion Shop Right Side Bottom Right": {
+      "item": "Buy Hylian Shield",
+      "price": 80
+    },
+    "Market Potion Shop Right Side Top Left": {
+      "item": "Rupees (50)",
+      "price": 200,
+      "deal": true,
+      "pool": "Bombs (5)"
+    },
+    "Market Potion Shop Right Side Top Right": {
+      "item": "Bottle with Milk",
+      "price": 135,
+      "deal": true,
+      "pool": "Bombs (5)"
+    },
+    "ZD Shop Left Side Bottom Left": {
+      "item": "Buy Bombchu (5)",
+      "price": 75
+    },
+    "ZD Shop Left Side Bottom Right": {
+      "item": "Buy Goron Tunic",
+      "price": 600
+    },
+    "ZD Shop Left Side Top Left": {
+      "item": "Buy Heart",
+      "price": 5
+    },
+    "ZD Shop Left Side Top Right": {
+      "item": "Buy Bombchu (3)",
+      "price": 45
+    },
+    "ZD Shop Right Side Bottom Left": {
+      "item": "Buy Bottle Bug",
+      "price": 30
+    },
+    "ZD Shop Right Side Bottom Right": {
+      "item": "Buy Blue Fire",
+      "price": 200
+    },
+    "ZD Shop Right Side Top Left": {
+      "item": "Piece of Heart",
+      "price": 190,
+      "deal": true,
+      "pool": "Arrows (10)"
+    },
+    "ZD Shop Right Side Top Right": {
+      "item": "Business Scrub Seed",
+      "price": 400,
+      "deal": true,
+      "pool": "Arrows (30)"
+    }
+  },
+  "checksum": "6c2d38670bebeeb30ca6309ba1336d345ee1114ea33de12b355c8d5ac84f145d"
+}
