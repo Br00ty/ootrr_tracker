@@ -946,7 +946,11 @@ function compute() {
     // which the logic collects as it reaches them, so the reward needs Lens of Truth like in OOTRR.
     // (Archipelago: the items the room sent count too. They were left out here, so a player whose save didn't hold
     // them yet saw almost nothing in logic though the tiles were lit; a friend's seed, 2026-12-06)
-    const names = new Set([...Object.keys(S.items), ...Object.keys(S.auto.items), ...Object.keys(startTable()), ...Object.keys((S.seed && S.seed.ap && S.apItems) || {}), ...SHIELDS, ...(triforceHunt() ? [TRIFORCE[0]] : [])]);
+    // items the seed put in checks marked done count too (itemsFound / keysFound: the tile lights up from them). They
+    // were left out here, so a player tracking by hand who ticked Mido's chests (the Kokiri Sword inside) saw the sword
+    // lit but nothing in logic (a user's report, 2026-12-09); clicking the tile itself worked
+    itemsFound(""); keysFound("Small Key (");  // (builds ITEMS_FOUND and KEYS_FOUND)
+    const names = new Set([...Object.keys(S.items), ...Object.keys(S.auto.items), ...Object.keys(startTable()), ...Object.keys((S.seed && S.seed.ap && S.apItems) || {}), ...SHIELDS, ...(triforceHunt() ? [TRIFORCE[0]] : []), ...Object.keys(ITEMS_FOUND || {}), ...Object.keys(KEYS_FOUND || {})]);
     for (const n of names) { const i = w.items.find(n), c = have(n); if (i !== undefined && c > 0) counts.push([i, n === "Pocket Egg" ? 1 : c]); }
     // 1.0.0-nightly.40's logic finds Bombchus with the Bombchu Bag item (found_bombchus): the Bombchus tile gives it
     if (have("Bombchus") > 0) { const i = w.items.find("Bombchu Bag"); if (i !== undefined && !counts.some(([j]) => j === i)) counts.push([i, 1]); }
