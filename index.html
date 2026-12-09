@@ -261,7 +261,8 @@ body.popout .mapareas,body.popout .mapside{display:none!important}
 .mapside .desc{padding-left:24px}
 /* the largest 3:2 box that fits the space both ways, so the map is never stretched out of shape */
 .mapfit{position:relative;aspect-ratio:3/2;width:min(100cqw,150cqh);max-width:none;max-height:none;flex:none}
-.mapfit img{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none}
+/* only the map picture and Link's arrow fill their box: item pictures in pin popups and marks keep their own size and place */
+.mapfit>img,.mapfit>.linkmark>img{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none}
 /* a map cropped to its content (mapCrop): the box has the crop's shape and fills the panel; the full map (.mapfit,
    with its pins in the full map's coordinates) sits inside it, shifted and scaled so only the crop shows */
 .mapcrop{position:relative;flex:none;max-width:none;max-height:none;width:min(100cqw,calc(var(--ar) * 100cqh));aspect-ratio:var(--ar)}
@@ -6185,11 +6186,11 @@ $("#aboutBtn").onclick = () => {
 // Popout Map Tracker (the user, 2026-11-30, in place of "Hide all but Map"): the map in a window of its own,
 // to put on a second screen while the main window keeps everything else
 let PW = null;
-// The popout's address carries this page's build (3b1a5bea59, from tools/assemble.py), so a browser never shows it
+// The popout's address carries this page's build (3a2a409cb0, from tools/assemble.py), so a browser never shows it
 // from a copy it kept of an older page (2026-12-02: the popout kept its side columns after an update), and the
 // button always (re)loads it: an open popout from an older page is brought up to date too.
 function openPopout() {
-  const u = new URL(location.href); u.search = "?popout&v=3b1a5bea59"; u.hash = "";
+  const u = new URL(location.href); u.search = "?popout&v=3a2a409cb0"; u.hash = "";
   PW = window.open(u.href, "ootrr-popout-map", "popup=yes,width=1000,height=800");
   if (PW) try { PW.focus(); } catch (e) {}
   if (!PW) { $("#dlgBody").replaceChildren(h("h3", {}, "Popout Map Tracker"), h("p", {}, "The browser blocked the new window. Allow pop-ups for this page (the icon at the right end of the address bar), then click Popout Map Tracker again."), h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); }
@@ -6797,7 +6798,7 @@ function b64(u8) { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += 
 function saveDiag() {
   const { seed, ...state } = S;
   const rep = {
-    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "0.9.1", build: "3b1a5bea59",
+    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "0.9.1", build: "3a2a409cb0",
     app: window.OOTRR_APP ? { version: window.OOTRR_APP.version || null, linux: !!window.OOTRR_APP.linux } : null,
     browser: navigator.userAgent, url: location.href.split("?")[0],
     seed: seed || null, state,

@@ -261,7 +261,8 @@ body.popout .mapareas,body.popout .mapside{display:none!important}
 .mapside .desc{padding-left:24px}
 /* the largest 3:2 box that fits the space both ways, so the map is never stretched out of shape */
 .mapfit{position:relative;aspect-ratio:3/2;width:min(100cqw,150cqh);max-width:none;max-height:none;flex:none}
-.mapfit img{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none}
+/* only the map picture and Link's arrow fill their box: item pictures in pin popups and marks keep their own size and place */
+.mapfit>img,.mapfit>.linkmark>img{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none}
 /* a map cropped to its content (mapCrop): the box has the crop's shape and fills the panel; the full map (.mapfit,
    with its pins in the full map's coordinates) sits inside it, shifted and scaled so only the crop shows */
 .mapcrop{position:relative;flex:none;max-width:none;max-height:none;width:min(100cqw,calc(var(--ar) * 100cqh));aspect-ratio:var(--ar)}
