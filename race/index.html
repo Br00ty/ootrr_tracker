@@ -4602,6 +4602,7 @@ function compute() {
   const res = worlds.map((w) => {
     // Locations the seed does not shuffle keep their vanilla item, which the logic collects once reachable.
     const place = new Array(w.locs.length).fill(null);
+    const silverShuffled = !!((S.seed ? S.seed.vals : manualVals()) || {}).shuffle_silver_rupees;
     w.locs.forEach((l, k) => {
       if (l.event !== null || tracked.has(l.name) || excluded.has(l.name)) return;
       const v = DATA.vanilla[l.name];
@@ -4620,7 +4621,12 @@ function compute() {
       // reachable: Song of Time from the Ocarina of Time spot put the SFM Time Block Grotto, the Ice Cavern Push Block
       // Room and other Song of Time spots in logic without the song (players' reports). Refills, drops, shop goods,
       // bugs, fish and the Treasure Chest Game's own keys still come from their places.
-      if (v !== undefined && heldItem(v)) return;
+      // ...except silver rupees the seed leaves in their rooms (Shuffle Silver Rupees off): they lie in the very room
+      // that needs them, so they count once it's reachable. A player tracking by hand had the Ice Cavern's last two
+      // checks out of logic until the counter said 5/5 (a user's report, 2026-12-10). Shuffled ones still count only
+      // from the counters
+      const silverHome = v !== undefined && v.startsWith("Silver Rupee (") && !silverShuffled;
+      if (v !== undefined && heldItem(v) && !silverHome) return;
       // SHOP_UNBOUGHT (the user's call, 2026-11-27): a shop shelf's item counts only once it's bought (the check is
       // done, or the save holds the item). OOTRR counts every reachable shelf as bought, so a Kokiri Shop Deku Shield
       // put the Deku Tree Slingshot Room (can_hit_deku_scrub) in logic with only the Kokiri Sword
@@ -7424,11 +7430,11 @@ $("#aboutBtn").onclick = () => {
 // Popout Map Tracker (the user, 2026-11-30, in place of "Hide all but Map"): the map in a window of its own,
 // to put on a second screen while the main window keeps everything else
 let PW = null;
-// The popout's address carries this page's build (625727854f, from tools/assemble.py), so a browser never shows it
+// The popout's address carries this page's build (89b9ad0429, from tools/assemble.py), so a browser never shows it
 // from a copy it kept of an older page (2026-12-02: the popout kept its side columns after an update), and the
 // button always (re)loads it: an open popout from an older page is brought up to date too.
 function openPopout() {
-  const u = new URL(location.href); u.search = "?popout&v=625727854f"; u.hash = "";
+  const u = new URL(location.href); u.search = "?popout&v=89b9ad0429"; u.hash = "";
   PW = window.open(u.href, "ootrr-popout-map", "popup=yes,width=1000,height=800");
   if (PW) try { PW.focus(); } catch (e) {}
   if (!PW) { $("#dlgBody").replaceChildren(h("h3", {}, "Popout Map Tracker"), h("p", {}, "The browser blocked the new window. Allow pop-ups for this page (the icon at the right end of the address bar), then click Popout Map Tracker again."), h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); }
@@ -8168,7 +8174,7 @@ function b64(u8) { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += 
 function saveDiag() {
   const { seed, ...state } = S;
   const rep = {
-    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261210.60", build: "625727854f",
+    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261210.60", build: "89b9ad0429",
     app: window.OOTRR_APP ? { version: window.OOTRR_APP.version || null, linux: !!window.OOTRR_APP.linux } : null,
     browser: navigator.userAgent, url: location.href.split("?")[0],
     seed: seed || null, state,
