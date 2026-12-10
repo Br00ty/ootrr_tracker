@@ -4143,6 +4143,7 @@ const DEFAULT = {
   seed: null,
   reveal: {},  // dungeons whose door the player has uncovered (dungeon entrance shuffle)
   bossSeen: {},  // dungeons whose boss door the player has uncovered (Boss Shuffle): { "Fire Temple": 1 }
+  grottoSeen: {},  // grotto holes the player has looked down (Grotto Shuffle): { "SFM Wolfos Grotto": 1 }
   heard: {},   // gossip stones the player has talked to: { GOSSIP_label: 1 }
   showLogic: false,
   focus: false,  // "Hide all but Map/Locations": only the map, or only the location lists  // every check shows its logic under it (the "Show logic" button)
@@ -4409,7 +4410,56 @@ function withMixHints(sd) {
   try { return { ...sd, hints: Seed.hintMix(Engine, DATA, sd), mixHints: "worked out", mixHintsData: DATA.generator }; }
   catch (e) { console.warn("Couldn't work out the hints:", e); return { ...sd, mixHints: `failed: ${e.message}`, mixHintsData: DATA.generator }; }
 }
-let BOSS_TO = null;
+let BOSS_TO = null, GROTTO_TO = null;
+// ---------- Grotto Shuffle (OOTRR 1.0.0-nightly.60, "In Dev") ----------
+// Each grotto hole can lead into another grotto (GROTTO_TO[hole] = grotto, from the seed). Like the dungeon doors and
+// the boss doors that's a spoiler, so each hole is a "?" until the player clicks it or has done a check in the grotto
+// it leads to. The list keeps a grotto's checks under their own area, with a chip per hole in the area's header; the
+// Map Tracker pins the checks of the grotto behind each hole at the hole (a "?" pin until it's known).
+const GROTTO_AREAS = [["KF ", "Kokiri Forest"], ["LW ", "Lost Woods"], ["Deku Theater", "Lost Woods"], ["SFM ", "Sacred Forest Meadow"], ["HF ", "Hyrule Field"],
+  ["LH ", "Lake Hylia"], ["Kak ", "Kakariko Village"], ["DMT ", "Death Mountain Trail"], ["GC ", "Goron City"], ["DMC ", "Death Mountain Crater"],
+  ["ZR ", "Zora's River"], ["ZD ", "Zora's Domain"], ["Colossus ", "Desert Colossus"], ["GV ", "Gerudo Valley"], ["HC ", "Hyrule Castle"]];
+const grottoArea = (name) => (GROTTO_AREAS.find(([p]) => name.startsWith(p)) || [, ""])[1];
+const grottoShuffled = () => !!GROTTO_TO && GROTTO_TO.some((t, i) => t !== i);
+// Grotto Shuffle on, but nothing says which grotto is where (a race file, or settings set by hand)
+const grottoUnknown = () => { if (GROTTO_TO) return false; const v = S.seed ? S.seed.vals : manualVals(); return !!v && v.grotto_shuffle === true; };
+// the grotto (index into Seed.GROTTOS) a check is in, or -1 (from the logic: the location's region)
+let GROTTO_OF = null, GROTTO_W = null;
+function grottoOfCheck(n) {
+  const w = worlds && worlds[0];
+  if (!w || !Seed.GROTTOS) return -1;
+  if (GROTTO_W !== w) {
+    GROTTO_W = w; GROTTO_OF = new Map();
+    const rooms = new Map(Seed.GROTTOS.map((g, i) => [w.rix.get(g[0]), i]));
+    for (const [ln, l] of w.lix) { const i = rooms.get(w.locs[l].region); if (i !== undefined) GROTTO_OF.set(ln, i); }
+  }
+  const i = GROTTO_OF.get(n);
+  return i === undefined ? -1 : i;
+}
+const grottoChecks = (g) => [...R.values()].filter((c) => grottoOfCheck(c.n) === g);
+// is hole i's grotto known? clicked, or a check done in the grotto it leads to
+const grottoKnown = (i) => !!S.grottoSeen[Seed.GROTTOS[i][0]] || (!!GROTTO_TO && grottoChecks(GROTTO_TO[i]).some((c) => isDone(c.n)));
+// the holes in an area (index into Seed.GROTTOS)
+const holesIn = (area) => (Seed.GROTTOS || []).map((g, i) => (grottoArea(g[0]) === area ? i : -1)).filter((i) => i >= 0);
+const holeName = (i) => Seed.GROTTOS[i][0];
+function grottoChip(i) {
+  const n = holeName(i);
+  if (grottoUnknown()) return h("span", { class: "door hid", title: `${n}: Grotto Shuffle is on, but the tracker can't know where this hole leads (a race file or settings set by hand don't say). The logic assumes its own grotto.` }, `${n}: ?`);
+  const known = grottoKnown(i), t = GROTTO_TO[i];
+  return h("span", {
+    class: `door ${known ? "" : "hid"}`, style: "cursor:pointer",
+    title: known ? (t === i ? `${n} leads into its own grotto.` : `${n} leads into ${holeName(t)}. That grotto's checks are listed under ${grottoArea(holeName(t)) || "its own area"}.`) + (S.grottoSeen[n] ? " Click to hide again." : "")
+      : "Grotto Shuffle: click to show which grotto this hole leads into. It also shows by itself once you've done a check in that grotto.",
+    onclick: (e) => { e.stopPropagation(); if (S.grottoSeen[n]) delete S.grottoSeen[n]; else S.grottoSeen[n] = 1; save(); render(); },
+  }, known ? `${n} → ${t === i ? "itself" : holeName(t)}` : `${n}: ?`);
+}
+// the header line of an area's check list: one chip per grotto hole there
+function grottoLine(area) {
+  if (!grottoShuffled() && !grottoUnknown()) return null;
+  const hs = holesIn(area);
+  if (!hs.length) return null;
+  return h("div", { class: "chips", style: "align-items:center" }, h("span", { style: "color:var(--dim);font-size:12px" }, "Grotto holes:"), hs.map(grottoChip));
+}
 // ---------- Boss Shuffle (after OOTRR nightly .56) ----------
 // Each boss door can lead to another dungeon's boss (BOSS_TO, from the seed). Which one is a spoiler, so each dungeon's
 // row says "boss: ?" until the player clicks it or has done a check in the boss room behind its door. The boss's own
@@ -4480,9 +4530,9 @@ function ensureWorlds() {
   LAYOUT = {}; ENTR_ERR = "";
   // Boss Shuffle (after nightly .56): the seed's boss doors share its entrances map; BOSS_TO[door] = boss behind it
   BOSS_TO = null;
-  try { for (const w of worlds) { LAYOUT = Seed.applyEntrances(w, DATA.entrances, Seed.dungeonDoors(ent), DATA.entr_roll); BOSS_TO = Seed.bossPairing(ent); Seed.applyBosses(Engine, w, BOSS_TO, DATA.entr_roll, LAYOUT); Seed.applyGrottos(w, Seed.grottoPairing(ent)); Seed.applySpawns(w, DATA.spawn_spots, S.seed && S.seed.spawns); } }
+  try { for (const w of worlds) { LAYOUT = Seed.applyEntrances(w, DATA.entrances, Seed.dungeonDoors(ent), DATA.entr_roll); BOSS_TO = Seed.bossPairing(ent); Seed.applyBosses(Engine, w, BOSS_TO, DATA.entr_roll, LAYOUT); GROTTO_TO = Seed.grottoPairing(ent); Seed.applyGrottos(w, GROTTO_TO); Seed.applySpawns(w, DATA.spawn_spots, S.seed && S.seed.spawns); } }
   catch (e) {
-    ENTR_ERR = e.message; LAYOUT = {}; BOSS_TO = null;
+    ENTR_ERR = e.message; LAYOUT = {}; BOSS_TO = null; GROTTO_TO = null;
     worlds = [Engine.buildWorld(D, settingsFor(false), p), Engine.buildWorld(D, settingsFor(true), p)];
   }
   worldKey = k;
@@ -6320,6 +6370,7 @@ function renderMap() {
   // on a child or adult map, only the checks that age can get (dungeon maps have no age)
   const shown = (age ? [...list, ...copies, ...songs].filter((c) => { const a = ageOf(c.n); return !a || a === age[1].toLowerCase(); }) : [...list, ...copies, ...songs])
     .filter((c) => { const i = bossMoved(area); return i < 0 || S.pinEdit || bossOfCheck(c.n) !== i; })
+    .filter((c) => !grottoShuffled() || S.pinEdit || grottoOfCheck(c.n) < 0)
     .concat((() => { const i = bossMoved(area); if (i < 0 || S.pinEdit || !(S.bossSeen[area] || bossRoomDone(area))) return [];
       return [...R.values()].filter((c) => bossOfCheck(c.n) === BOSS_TO[i]).map(forAge); })());
   // Edit pins: the doors on this map are pins to move or place like any check
@@ -6586,6 +6637,27 @@ function mapPins(area, key, list) {
             cs.length ? cs.map((c) => ckRow(c, renderMap)) : h("div", { class: "hint", style: "padding:4px 10px 10px" }, all.length ? "Nothing to show with these filters." : "No tracked checks in there.")]));
     }
   }
+  // Grotto Shuffle: each hole on this map (where its own grotto's checks are pinned) is one pin with the checks of the
+  // grotto it leads into, or "?"
+  if (grottoShuffled() && !S.pinEdit) for (const i of holesIn(area)) {
+    const p = grottoChecks(i).map((c) => pinOf(pinKey(c), key)).find(Boolean);
+    if (!p) continue;
+    const id = `grotto:${i}`, open = pinOpen === id, hid = !grottoKnown(i), t = GROTTO_TO[i];
+    const ag = /_(Child|Adult)$/.exec(key), all = hid ? [] : grottoChecks(t).map((c) => (ag ? { ...c, st: ageSt(c, ag[1] === "Child" ? 0 : 1) } : c)), cs = all.filter((c) => S.show[c.st]).sort((a, b2) => ORDER[a.st] - ORDER[b2.st]);
+    const st = cs.length ? cs[0].st : all.length && all.every((c) => c.st === "done") ? "done" : "r", pie = pieOf(cs);
+    fit.append(h("div", {
+      class: `pin door ${hid ? "unknown" : st} ${pie ? "pie" : ""} ${open ? "sel" : ""}`, style: `left:${p[1] * 100}%;top:${p[2] * 100}%${pie ? `;background:${pie}` : ""}`,
+      title: hid ? `${holeName(i)}: grottos are shuffled. Go down to see which grotto this hole leads into` : `${holeName(i)} → ${t === i ? "its own grotto" : holeName(t)}: ${all.filter((c) => c.st === "g").length} of ${all.length} checks in logic`,
+      onclick: (e) => { e.stopPropagation(); pinOpen = open ? null : id; openCheck = null; renderMap(); },
+    }, hid ? "?" : String(left(all) || "")));
+    if (open) {
+      const lf = p[1] > 0.6, tp = p[2] > 0.6;
+      fit.append(h("div", { class: "pinpop", style: `${lf ? "right" : "left"}:${(lf ? 1 - p[1] : p[1]) * 100 + 1.5}%;${tp ? "bottom" : "top"}:${(tp ? 1 - p[2] : p[2]) * 100 + 1.5}%`, onclick: (e) => e.stopPropagation() },
+        h("div", { class: "ckhead", style: "padding:8px 10px 4px" }, h("b", { style: "flex:1;color:var(--gold)" }, holeName(i)), grottoChip(i)),
+        hid ? h("div", { style: "padding:4px 12px 10px;line-height:1.5" }, "Grottos are shuffled. Go down this hole (or click its \"?\") to see which grotto it leads into, and its checks show up here.")
+          : cs.length ? cs.map((c) => ckRow(c, renderMap)) : h("div", { class: "hint", style: "padding:4px 10px 10px" }, all.length ? "Nothing to show with these filters." : "No tracked checks in there.")));
+    }
+  }
   // Boss Shuffle: this dungeon's boss room, with the checks of the boss behind its door (or "?")
   { const i = bossMoved(area);
     const own = i >= 0 ? [...R.values()].filter((c) => bossOfCheck(c.n) === i) : [];
@@ -6634,10 +6706,17 @@ function mapSide(area, key, list) {
     onclick: () => { if (S.bossSeen[area]) delete S.bossSeen[area]; else S.bossSeen[area] = 1; save(); render(); } },
     h("span", { class: "door" + (bossKnown ? "" : " hid") }, bossKnown ? `boss: ${Seed.BOSSES[BOSS_TO[bi]][1]}` : "boss: ?"),
     h("span", { class: "nm", style: "color:var(--dim)" }, bossKnown ? (BOSS_TO[bi] === bi ? "This dungeon kept its own boss" : `${areaName(Seed.BOSSES[BOSS_TO[bi]][0])}'s boss is in this dungeon's boss room; its checks are listed here`) : "Bosses are shuffled: go through the boss door to see which boss is in here"));
+  // Grotto Shuffle: the holes here that have no pin (their own grotto has no tracked check with a pin on this map)
+  const lone = grottoShuffled() ? holesIn(area).filter((i) => !grottoChecks(i).some((c) => pinOf(pinKey(c), key))) : [];
+  const holeNote = lone.length ? [h("h2", {}, "Grotto holes"), lone.map((i) => {
+    const known = grottoKnown(i), cs = known ? grottoChecks(GROTTO_TO[i]) : [];
+    return [h("div", { class: "ck" }, grottoChip(i)), cs.map((c) => ckRow(c, renderMap))];
+  })] : null;
   // only when something here has no pin on this map (the filter chips sit in the map bar)
-  if (!off.length && !elsewhere.length && !bossNote) return null;
+  if (!off.length && !elsewhere.length && !bossNote && !holeNote) return null;
   return h("div", { class: "mapside" },
     bossNote ? [h("h2", {}, "Boss room"), bossNote] : null,
+    holeNote,
     off.length ? [h("h2", {}, `Not on the map (${off.length})`), off.map((c) => ckRow(c, renderMap))] : null,
     other,
     h("div", { class: "hint" }, "Click a pin to list its checks; double-click a single pin, or a check in a list, to mark it done."));
@@ -7135,6 +7214,7 @@ function checksPanel(area, again) {
       S.view === "map" ? null : focusButton("margin-left:auto"),
       h("span", { class: "spacer" }), list.some((c) => c.st === "g") ? h("button", { class: "btn", onclick: () => { list.filter((c) => c.st === "g").forEach((c) => (S.done[c.n] = 1)); render(); } }, "Mark all in-logic done") : null),
     h("div", { class: "chips" }, chip("g", `In logic (${t.g})`), chip("y", `Out of logic (${t.y})`), chip("r", `Inaccessible (${t.r})`), chip("done", `Done (${t.done})`)),
+    grottoLine(area),
     vis.length ? vis.map((c) => ckRow(c, again)) : h("div", { class: "empty" }, list.length ? "Nothing to show with these filters." : "No tracked checks here."),
     h("div", { class: "legend" },
       h("span", {}, h("span", { class: "dot g" }), "in logic"), h("span", {}, h("span", { class: "dot y" }), "out of logic (only with tricks, or only as the other age)"),
@@ -7344,11 +7424,11 @@ $("#aboutBtn").onclick = () => {
 // Popout Map Tracker (the user, 2026-11-30, in place of "Hide all but Map"): the map in a window of its own,
 // to put on a second screen while the main window keeps everything else
 let PW = null;
-// The popout's address carries this page's build (260c1b7117, from tools/assemble.py), so a browser never shows it
+// The popout's address carries this page's build (625727854f, from tools/assemble.py), so a browser never shows it
 // from a copy it kept of an older page (2026-12-02: the popout kept its side columns after an update), and the
 // button always (re)loads it: an open popout from an older page is brought up to date too.
 function openPopout() {
-  const u = new URL(location.href); u.search = "?popout&v=260c1b7117"; u.hash = "";
+  const u = new URL(location.href); u.search = "?popout&v=625727854f"; u.hash = "";
   PW = window.open(u.href, "ootrr-popout-map", "popup=yes,width=1000,height=800");
   if (PW) try { PW.focus(); } catch (e) {}
   if (!PW) { $("#dlgBody").replaceChildren(h("h3", {}, "Popout Map Tracker"), h("p", {}, "The browser blocked the new window. Allow pop-ups for this page (the icon at the right end of the address bar), then click Popout Map Tracker again."), h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); }
@@ -7457,7 +7537,7 @@ function useRace(r) {
   S.settings = Object.fromEntries(DATA.schema.filter((x) => x.id in r.vals).map((x) => [x.id, r.vals[x.id]]));
   S.race = { seed: r.seed, hash: r.hash, icons: r.hashIcons || null, generator: r.generator, settingsString: r.settingsString, warn: r.warn || [] };
   S.runSeed = raceId(r);
-  if (fresh) { newRun("new race seed: " + raceId(r)); S.reveal = {}; S.bossSeen = {}; if (!prev) S.resetAt = 0; }
+  if (fresh) { newRun("new race seed: " + raceId(r)); S.reveal = {}; S.bossSeen = {}; S.grottoSeen = {}; if (!prev) S.resetAt = 0; }
   save(); W.err = ""; render();
 }
 function useSeed(sd) {
@@ -7472,7 +7552,7 @@ function useSeed(sd) {
   S.seed = sd;
   S.runSeed = seedId(sd);
   // the very first seed has no last run to leave behind, so its saves are read as before
-  if (fresh) { newRun("new seed: " + seedId(sd)); S.reveal = {}; S.bossSeen = {}; if (!prev) S.resetAt = 0; }
+  if (fresh) { newRun("new seed: " + seedId(sd)); S.reveal = {}; S.bossSeen = {}; S.grottoSeen = {}; if (!prev) S.resetAt = 0; }
   save();
   W.err = "";
   render();
@@ -8088,7 +8168,7 @@ function b64(u8) { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += 
 function saveDiag() {
   const { seed, ...state } = S;
   const rep = {
-    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261210.60", build: "260c1b7117",
+    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261210.60", build: "625727854f",
     app: window.OOTRR_APP ? { version: window.OOTRR_APP.version || null, linux: !!window.OOTRR_APP.linux } : null,
     browser: navigator.userAgent, url: location.href.split("?")[0],
     seed: seed || null, state,
