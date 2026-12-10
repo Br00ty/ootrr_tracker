@@ -1256,6 +1256,9 @@ const Seed = (() => {
     // Central Local Remake Rupee 1) but kept True; its partner (old Rupee 4, now DMC Fire Temple Entrance Green Rupee 2)
     // got OOTRR's own Hookshot rule, which the tracker follows
     "DMC Fire Temple Entrance Green Rupee 1": "can_use(Longshot)",
+    // the user, 2026-12-10: the Red Rupee beside it needs the Longshot too (OOTRR: is_adult on the nightly after .56,
+    // is_child on 0.9.1)
+    "DMC Fire Temple Entrance Red Rupee": "can_use(Longshot)",
     // (HF Grotto Near Zora River Green Rupee 1-3, our HF East Rupee Grotto: 0.9.0-nightly.20261125.9 put them in a
     // grotto region of their own that needs can_open_bomb_grotto, so OOTRR's logic covers the explosive)
     // confirmed in game 2026-11-21: won with the game's rental Bombchus and no Bomb Bag or Bombchus of your own
