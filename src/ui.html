@@ -1005,6 +1005,7 @@ function compute() {
   const res = worlds.map((w) => {
     // Locations the seed does not shuffle keep their vanilla item, which the logic collects once reachable.
     const place = new Array(w.locs.length).fill(null);
+    const silverShuffled = !!((S.seed ? S.seed.vals : manualVals()) || {}).shuffle_silver_rupees;
     w.locs.forEach((l, k) => {
       if (l.event !== null || tracked.has(l.name) || excluded.has(l.name)) return;
       const v = DATA.vanilla[l.name];
@@ -1023,7 +1024,12 @@ function compute() {
       // reachable: Song of Time from the Ocarina of Time spot put the SFM Time Block Grotto, the Ice Cavern Push Block
       // Room and other Song of Time spots in logic without the song (players' reports). Refills, drops, shop goods,
       // bugs, fish and the Treasure Chest Game's own keys still come from their places.
-      if (v !== undefined && heldItem(v)) return;
+      // ...except silver rupees the seed leaves in their rooms (Shuffle Silver Rupees off): they lie in the very room
+      // that needs them, so they count once it's reachable. A player tracking by hand had the Ice Cavern's last two
+      // checks out of logic until the counter said 5/5 (a user's report, 2026-12-10). Shuffled ones still count only
+      // from the counters
+      const silverHome = v !== undefined && v.startsWith("Silver Rupee (") && !silverShuffled;
+      if (v !== undefined && heldItem(v) && !silverHome) return;
       // SHOP_UNBOUGHT (the user's call, 2026-11-27): a shop shelf's item counts only once it's bought (the check is
       // done, or the save holds the item). OOTRR counts every reachable shelf as bought, so a Kokiri Shop Deku Shield
       // put the Deku Tree Slingshot Room (can_hit_deku_scrub) in logic with only the Kokiri Sword
