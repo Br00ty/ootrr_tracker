@@ -698,8 +698,36 @@ const Engine = (() => {
           if ("t" in d) r.t = d.t;
         }
       }
+      // Grotto Shuffle (1.0.0-nightly.60, grotto_shuffle.rs prepare MOVES/MORE_MOVES): spots inside a grotto move into
+      // its region. OOTRR moves them after the other spot switches have added theirs (slice/logic.rs), so the grotto
+      // patch alone can't carry the remake spots: they're moved here, once every patch is in (take(): every copy of the
+      // spot goes, its rules joined with "or")
+      if (switches.includes("grotto_shuffle_logic=true")) {
+        for (const [loc, to] of GROTTO_MOVES) {
+          const rules = [];
+          for (const r of by.values()) if (r.l && loc in r.l) { rules.push(r.l[loc]); delete r.l[loc]; }
+          if (!rules.length) continue;
+          const t = by.get(to);
+          if (!t) throw new Error(`grotto shuffle: the logic has no region ${to}`);
+          t.l[loc] = rules.length === 1 ? rules[0] : rules.map((x) => `(${x})`).join(" or ");
+        }
+      }
       return [...by.values()];
       };
+  const GROTTO_MOVES = [
+    ["HF Storms Grotto Near Kakariko Redead Chest", "HF Storms Grotto Near Kakariko"], ["SFM Wolfos Grotto Chest", "SFM Wolfos Grotto"],
+    ["SFM Time Block Grotto Chest", "SFM Storms Grotto"],
+    ...[1, 2, 3, 4, 5, 6, 7].map((i) => [`Kak Hole Beehive ${i}`, "Kak Redead Grotto"]),
+    ["LH GS Small Island", "HF South Gossip Stone Grotto"],
+    ["HF Child Zora River Waterfall Blue Rupee", "HF Grotto Near Zora River"],
+    ...[1, 2, 3, 4, 5, 6, 7, 8].map((i) => [`HF Child Zora River Waterfall Green Rupee ${i}`, "HF Grotto Near Zora River"]),
+    ["LLR Talons House Pot 1", "HF Cow Grotto"], ["HF Cow Grotto Adult Remake Crate 1", "HF Grotto South of LLR Tower"],
+    ["LLR Front Pot 4", "HF Grotto South of LLR Wall"], ["LLR Rain Shed Pot 1", "HF Grotto South of LLR Wall"],
+    ["LLR Rain Shed Pot 2", "HF Grotto South of LLR Wall"], ["LLR Rain Shed Pot 3", "HF Grotto South of LLR Wall"],
+    ["SFM Adult Grass 1", "SFM Fairy Grotto"], ["SFM Adult Grass 6", "SFM Fairy Grotto"], ["SFM Child Grass 1", "SFM Fairy Grotto"], ["SFM Child Grass 6", "SFM Fairy Grotto"],
+    ...[1, 2, 3, 4].map((i) => [`Zora River Adult Remake Pot ${i}`, "ZR Storms Grotto"]),
+    ...[1, 2, 3, 4].map((i) => [`Zora River Child Remake Pot ${i}`, "ZR Storms Grotto"]),
+  ];
 
   // ---------- search (search.rs) ----------
   class Search {
