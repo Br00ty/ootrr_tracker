@@ -835,7 +835,10 @@ function compute() {
       // SHOP_UNBOUGHT (the user's call, 2026-11-27): a shop shelf's item counts only once it's bought (the check is
       // done, or the save holds the item). OOTRR counts every reachable shelf as bought, so a Kokiri Shop Deku Shield
       // put the Deku Tree Slingshot Room (can_hit_deku_scrub) in logic with only the Kokiri Sword
-      if (v !== undefined && DATA.checks[l.name] && DATA.checks[l.name][1] === "shop" && !isDone(l.name)) return;
+      // Only gear: refills (bombchus, arrows, bombs, Blue Fire, potions...) still come from the shelves, as everywhere
+      // else. Every unshuffled shelf counted as unbought, so Bombchu refills never counted and has_bombchus never held:
+      // the Spirit Trial, and so Ganon's Tower, stayed out of logic with every item (a user's report, 2026-12-10)
+      if (v !== undefined && /^Buy (Deku Shield|Hylian Shield|Goron Tunic|Zora Tunic)$/.test(v) && DATA.checks[l.name] && DATA.checks[l.name][1] === "shop" && !isDone(l.name)) return;
       if (v !== undefined) { const i = w.items.find(v); if (i !== undefined) place[k] = i; }
     });
     const counts = [];
