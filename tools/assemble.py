@@ -23,7 +23,7 @@ marks = {
     "{{CHANNEL}}": ch["channel"],
     "{{OOTRR}}": ch["ootrr"],
     "{{TITLE}}": "OOTRR Tracker (Nightly)" if nightly else "OOTRR Tracker",
-    "{{BADGE}}": f' <span style="color:var(--gold)" title="Follows OOTRR {ch['ootrr']}">NIGHTLY</span>' if nightly else "",
+    "{{BADGE}}": f' <span style="color:var(--gold)" title="Follows OOTRR {ch["ootrr"]}">NIGHTLY</span>' if nightly else "",
 }
 for k, v in marks.items():
     page = page.replace(k, v)
