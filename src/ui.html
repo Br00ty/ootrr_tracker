@@ -553,6 +553,7 @@ const DEFAULT = {
   focus: false,  // "Hide all but Map/Locations": only the map, or only the location lists  // every check shows its logic under it (the "Show logic" button)
   seenAt: {},  // items the player saw at checks they can't take yet (dragged from a tile onto the check): { check: item }
   shopSeen: {},  // shops whose shelves the player has looked at: { "Market Bazaar": 1 } (the item and price show then)
+  castNdi: false,  // the desktop app sends the Broadcast view over NDI, with a see-through background (app/Broadcast.cs)
   castLayout: "classic",  // Broadcast view layout: "classic" (every tile) or "card" (the Compact layout)
   lastFound: null,  // the newest item found at a check, for the Compact layout: { item, area }
   cats: { chest: true, npc: true, song: true, boss: false, gs: false, other: false },
@@ -1728,6 +1729,12 @@ body{background:#0c0b08;color:#ece4cf;font:12px/1.2 system-ui,-apple-system,"Seg
 /* see-through: everything but the pictures, numbers, border and dividers is green, for OBS's Chroma Key filter */
 body.key,body.key .panel,body.key .t{background:var(--key)}
 body.key{padding:8px}
+/* NDI (the desktop app): nothing behind the panel, and the app sends the see-through parts as see-through */
+body.ndi{background:transparent}
+body.ndi.key .panel,body.ndi.key .card{border-color:transparent}
+.ndihelp{position:fixed;left:10px;right:10px;top:50%;transform:translateY(-50%);background:#1f2c40;border:1px solid #d9b45a;border-radius:10px;padding:12px 14px;font-size:12.5px;line-height:1.45;box-shadow:0 6px 20px #000c;z-index:7}
+.ndihelp b{color:#d9b45a}.ndihelp ol{margin:6px 0 10px;padding-left:18px}.ndihelp li{margin:3px 0}
+.ndihelp button{font:inherit;font-weight:700;color:#0c0b08;background:#d9b45a;border:0;border-radius:6px;padding:5px 14px;cursor:pointer;display:block;margin:0 auto}
 body.key .panel{box-shadow:none}
 body.key .t{border-color:transparent}
 /* a black outline round each picture, so its soft edges blend into black instead of the key colour (users found the
@@ -1802,8 +1809,25 @@ function openBroadcast() {
   // a tip about the hover options for the first 10 seconds every time the window opens (in case they forget);
   // hovering hides it at once
   castTipUntil = Date.now() + 10000; setTimeout(() => renderBroadcast(), 10100);
+  ndiSent = null;
   renderBroadcast();
 }
+// NDI, in the desktop app only (it sets OOTRR_APP.ndi): the app captures the broadcast window and sends it as an NDI
+// source; the page tells it when the view's NDI button turns on or off, and the app answers "ndi:off" when NDI can't
+// start (no NDI runtime on the PC)
+let ndiSent = null, ndiHelp = false;
+// the short setup steps, shown the first time NDI is turned on (and from the "?" beside it)
+function ndiHelpBox(d) {
+  return h("div", { class: "ndihelp" }, h("b", {}, "NDI setup"),
+    h("ol", {},
+      h("li", {}, "On this PC: install NDI Tools (free, ndi.video/tools)."),
+      h("li", {}, "On the OBS PC (this one or another on your network): install the NDI runtime and the DistroAV plugin for OBS, then restart OBS."),
+      h("li", {}, "In OBS: Sources, +, NDI Source, and pick \"YOUR-PC (OOTRR Tracker)\"."),
+      h("li", {}, "Keep this window open and not minimised (behind other windows is fine). See-through leaves only the tiles.")),
+    h("button", { onclick: () => { ndiHelp = false; render(); } }, "Got it"));
+}
+const NDI_OK = !!(window.OOTRR_APP && window.OOTRR_APP.ndi);
+if (NDI_OK) try { window.chrome.webview.addEventListener("message", (e) => { if (e.data === "ndi:off") { S.castNdi = false; ndiSent = false; render(); } }); } catch (e) {}
 let castTipUntil = 0;
 function castTile(name, label, max, opts = {}) {
   const v = have(name), pic = opts.pic !== undefined ? opts.pic : picOf(name, Math.max(1, v));
@@ -1886,17 +1910,28 @@ function renderBroadcast() {
   // See-through keys out one colour. Magenta is the safe default: of the game's pictures only a few small spots
   // come near it, where green would eat into the Forest Medallion, Minuet of Forest, Farore's Wind and the Kokiri
   // Emerald. Green is there for setups that already use it (OBS's Chroma Key filter starts on green).
-  const key = S.castKey === true ? "green" : S.castKey || "";
-  const KEYS = { magenta: "#ff00ff", green: "#00ff00" };
+  // With NDI on, the background choices are the panel's own or see-through (real transparency, no key colour)
+  const ndi = NDI_OK && !!S.castNdi;
+  let key = S.castKey === true ? "green" : S.castKey || "";
+  if (ndi) key = key ? "clear" : ""; else if (key === "clear") key = "";
+  const KEYS = { magenta: "#ff00ff", green: "#00ff00", clear: "transparent" };
   const btn = (v, label, tip) => h("button", { class: key === v ? "on" : "", title: tip || "", onclick: () => { S.castKey = v || false; render(); } }, label);
   const lay = (v, label) => h("button", { class: (S.castLayout || "classic") === v ? "on" : "", onclick: () => { S.castLayout = v; render(); } }, label);
-  const opts = h("div", { class: "opts" }, lay("classic", "Classic"), lay("card", "Compact"), h("span", { style: "width:10px" }), btn("", "Dark background"),
+  const ndiBtn = NDI_OK ? [h("span", { style: "width:10px" }), h("button", { class: ndi ? "on" : "", onclick: () => { S.castNdi = !S.castNdi; if (S.castNdi && !S.ndiHelpSeen) { S.ndiHelpSeen = true; ndiHelp = true; } render(); },
+    title: "Send this view over NDI, with a see-through background. In OBS, on this PC or another one on your network, add an NDI Source (the DistroAV plugin) and pick OOTRR Tracker. Needs NDI Tools on this PC. Keep this window open (not minimised)." }, "NDI"),
+    h("button", { title: "How to set up NDI", onclick: () => { ndiHelp = !ndiHelp; render(); } }, "?")] : [];
+  const opts = ndi
+    ? h("div", { class: "opts" }, lay("classic", "Classic"), lay("card", "Compact"), h("span", { style: "width:10px" }), btn("", "Panel"),
+      btn("clear", "See-through", "Only the pictures, numbers, border and dividers: everything else is see-through in OBS."), ...ndiBtn)
+    : h("div", { class: "opts" }, lay("classic", "Classic"), lay("card", "Compact"), h("span", { style: "width:10px" }), btn("", "Dark background"),
     btn("magenta", "Magenta", "A magenta background behind everything but the pictures, numbers, border and dividers. In OBS, add a Chroma Key filter to the window capture, set Key Color Type to Magenta, and the video shows through."),
-    btn("green", "Green", "The same with green, OBS's default key colour. Green also takes some green out of the Forest Medallion, Minuet of Forest, Farore's Wind and the Kokiri Emerald."));
+    btn("green", "Green", "The same with green, OBS's default key colour. Green also takes some green out of the Forest Medallion, Minuet of Forest, Farore's Wind and the Kokiri Emerald."), ...ndiBtn);
   d.body.classList.toggle("key", !!key);
+  d.body.classList.toggle("ndi", ndi);
+  if (NDI_OK && ndiSent !== ndi) { ndiSent = ndi; try { window.chrome.webview.postMessage(ndi ? "ndi:on" : "ndi:off"); } catch (e) {} }
   d.body.style.setProperty("--key", KEYS[key] || "transparent");
   const tip = Date.now() < castTipUntil ? h("div", { class: "tip" }, "Hover over this window for layouts and see-through backgrounds") : null;
-  d.body.replaceChildren(d.adoptNode(panel), d.adoptNode(opts), ...(tip ? [d.adoptNode(tip)] : []));
+  d.body.replaceChildren(d.adoptNode(panel), d.adoptNode(opts), ...(tip && !ndiHelp ? [d.adoptNode(tip)] : []), ...(ndiHelp ? [d.adoptNode(ndiHelpBox(d))] : []));
   // fit the window: the tiles follow its width; when that makes the panel taller than the window, shrink it
   // fit the window: the tiles are square, so a panel taller than the window is made narrower (and centred)
   const fit = () => {
