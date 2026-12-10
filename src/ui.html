@@ -782,6 +782,23 @@ function withRolledDoors(sd) {
     return { ...sd, doorRoll: `failed: ${e.message}` };
   }
 }
+// Boss Shuffle on an Archipelago game: its .apootrr doesn't say which boss is behind which door either, so the tracker
+// picks them as OOTRR does when it builds the mod (Seed.rollBosses: the same pick as 15 generated seeds' own lists),
+// after the doors. Once per seed; kept with it as "Boss Door ..." entries beside the doors.
+const bossesMissing = (sd) => !!sd && !!sd.vals && sd.vals.boss_shuffle && sd.vals.boss_shuffle !== "off" && !Object.keys(sd.entrances || {}).some((k) => k.startsWith("Boss Door "));
+function withRolledBosses(sd) {
+  if (!bossesMissing(sd) || sd.bossRoll || !DATA.entr_roll || !Seed.rollBosses) return sd;
+  try {
+    const w = Engine.buildWorld(DATA, Seed.applySwitches(DATA.settings, sd.switches), Seed.patchesOf(sd.switches));
+    const lay = Seed.applyEntrances(w, DATA.entrances, Seed.dungeonDoors(sd.entrances || {}), DATA.entr_roll);
+    const b = Seed.rollBosses(Engine, DATA, w, sd.seed, Object.keys(sd.placements), sd.start, Seed.soulItems(sd.switches), lay, sd.vals.boss_shuffle);
+    if (!b) return { ...sd, bossRoll: "failed: no pairing kept the seed beatable" };
+    return { ...sd, entrances: { ...(sd.entrances || {}), ...b }, bossRoll: "rolled" };
+  } catch (e) {
+    console.warn("Couldn't pick the boss doors:", e);
+    return { ...sd, bossRoll: `failed: ${e.message}` };
+  }
+}
 // OOTRR 1.0's gossip stone hints (from 1.0.0-nightly.40): worked out like OOTRR does (Seed.hintMix, checked stone by
 // stone against OOTRR on 42 seeds and both of the user's AP games). Once per seed, kept with it. An Archipelago seed
 // loaded before 2026-12-04 lacks the patch's lists the hints need (ap.hint): it still reads them from the mod.
@@ -817,7 +834,11 @@ function bossRoomDone(area) {
   for (const [n, l] of w.lix) if (w.locs[l].region === room && w.locs[l].event === null && isDone(n)) return true;
   return false;
 }
+// Boss Shuffle on, but nothing says which boss is where (a race file, or settings set by hand): a "?" that can't open
+const bossUnknown = () => { if (BOSS_TO) return false; const v = S.seed ? S.seed.vals : manualVals(); return !!v && !!v.boss_shuffle && v.boss_shuffle !== "off"; };
 function bossChip(area) {
+  if (bossUnknown() && Seed.BOSSES.some((x) => areaName(x[0]) === area))
+    return h("span", { class: "door hid", title: "Boss Shuffle is on, but the tracker can't know which boss is behind this door (a race file or settings set by hand don't say). The logic assumes the dungeon's own boss." }, "boss: ?");
   const b = bossBehind(area);
   if (!b) return null;
   const shown = !!S.bossSeen[area] || bossRoomDone(area), own = b[1] === area;
@@ -849,6 +870,7 @@ const bossIndexOf = (area) => Seed.BOSSES.findIndex((b) => areaName(b[0]) === ar
 function bossMoved(area) { const i = bossIndexOf(area); return bossShuffled() && i >= 0 ? i : -1; }
 function ensureWorlds() {
   if (S.seed && doorsMissing(S.seed) && !S.seed.doorRoll) { S.seed = withRolledDoors(S.seed); save(); }
+  if (S.seed && bossesMissing(S.seed) && !S.seed.bossRoll && !doorsMissing(S.seed)) { S.seed = withRolledBosses(S.seed); save(); }
   if (S.seed && !mixFresh(S.seed) && mixable(S.seed) && Seed.hintsFromModOnly(S.seed.generator, S.seed.vals)) { S.seed = withMixHints(S.seed); save(); }
   const sw = switches();
   const ent = (S.seed && S.seed.entrances) || {};
@@ -3844,7 +3866,7 @@ function useSeed(sd) {
   if (sd && sd.race) return useRace(sd);
   S.race = null;
   if (addModParts(sd)) return;
-  sd = withMixHints(withRolledDoors(sd));
+  sd = withMixHints(withRolledBosses(withRolledDoors(sd)));
   // a different seed from the run being tracked is a new run (unloading and loading the same seed again isn't)
   const prev = S.runSeed || (S.seed && seedId(S.seed)) || "", fresh = prev !== seedId(sd);
   // the same seed loaded again keeps the stones read from the mod

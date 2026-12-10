@@ -960,6 +960,61 @@ const Seed = (() => {
     return out;
   }
 
+  // boss_shuffle.rs choose(): which boss each boss door leads to, as OOTRR picks it when it builds the mod (the same
+  // pick for a seed file, which lists it, and an Archipelago patch, which doesn't). Run on the world as rollDoors left
+  // it (doors wired, lay: the dungeon behind each door). The same checks as the doors (entr/logic.rs): the goal still
+  // reached, nothing reachable before lost, every key's dungeon still open. mode: "full" or "age_restricted".
+  // Returns the seed file's map ("Boss Door <dungeon>": "<dungeon>"), or null when every try failed.
+  function rollBosses(E, data, world, seedText, free, start, extra, lay, mode) {
+    const w = world, id = (name) => w.items.find(name);
+    const fixed = new Array(w.locs.length).fill(null), freeIds = [], prog = [];
+    w.locs.forEach((l, k) => { if (l.event !== null) return; const v = data.vanilla[l.name]; if (v !== undefined) { const i = id(v); if (i !== undefined) fixed[k] = i; } });
+    for (const name of free) {
+      const k = w.lix.get(name);
+      if (k === undefined || w.locs[k].event !== null) continue;
+      freeIds.push(k);
+      if (fixed[k] !== null && w.items.adv[fixed[k]]) prog.push(fixed[k]);
+      fixed[k] = null;
+    }
+    for (const name of extra || []) { const i = id(name); if (i !== undefined) prog.push(i); }
+    const keys = [];
+    for (const i of prog) {
+      const m = /^(?:Boss|Small) Key \((.+)\)$/.exec(w.items.names[i]);
+      if (m && !keys.some((k) => k[0] === i)) keys.push([i, m[1]]);
+    }
+    const startCounts = Object.entries(start || {}).map(([nm, c]) => [id(nm), c]).filter((q) => q[0] !== undefined);
+    const tri = id("Triforce"), real = [];
+    w.locs.forEach((l, k) => { if (l.event === null) real.push(k); });
+    const search = (items) => new E.Search(w, [...startCounts, ...items.map((i) => [i, 1])]).run(fixed);
+    const reach = () => { const sr = search(prog); return [tri !== undefined && sr.cnt[tri] > 0, real.map((k) => sr.locAccess(k))]; };
+    const keysFit = () => keys.every(([k, home]) => {
+      const q = prog.slice(), at = q.indexOf(k);
+      if (at >= 0) { q[at] = q[q.length - 1]; q.pop(); }
+      const sr = search(q);
+      return freeIds.some((l) => w.regions[w.locs[l].region].dungeon === home && sr.locAccess(l));
+    });
+    // wire() puts every boss door back before it moves them: the tracker's applyBosses starts from the world as it is,
+    // so each try starts from a copy of the exits
+    const snap = w.exits.map((e) => [e.to, e.rule]);
+    const reset = () => w.exits.forEach((e, k) => { e.to = snap[k][0]; e.rule = snap[k][1]; });
+    const [won, base] = reach();
+    if (!won) throw new Error("the logic can't reach the goal even before the boss doors move");
+    const groups = mode === "age_restricted" ? [BOSSES.map((b, i) => (b[4] ? i : -1)).filter((i) => i >= 0), BOSSES.map((b, i) => (b[4] ? -1 : i)).filter((i) => i >= 0)] : [BOSSES.map((_, i) => i)];
+    const r = hintRng(`${seedText}/bosses`);
+    for (let t = 0; t < 300; t++) {
+      const to = BOSSES.map((_, i) => i);
+      for (const g of groups) { const left = g.slice(); for (const i of g) { const k = r.below(left.length); to[i] = left[k]; left[k] = left[left.length - 1]; left.pop(); } }
+      if (to.every((v, i) => v === i)) continue;
+      applyBosses(E, w, to, data.entr_roll, lay);
+      const [ok, got] = reach();
+      const good = ok && base.every((b, q) => !b || got[q]) && keysFit();
+      if (good) return Object.fromEntries(to.map((v, i) => [BOSS_DOOR + BOSSES[i][0], BOSSES[v][0]]));
+      reset();
+    }
+    reset();
+    return null;
+  }
+
   // ---------- OOTRR 1.0's gossip stone hints (hints/mix.rs, from 1.0.0-nightly.40) ----------
   // 40 stones share: Way of the Hero areas (an area holding something the playthrough needs, two stones each),
   // foolish areas (shuffled spots holding nothing the logic values, two each), important items (the first three on
@@ -1624,6 +1679,6 @@ const Seed = (() => {
     }
     return out.length ? out : null;
   }
-  return { BOSSES, bossPairing, dungeonDoors, applyBosses, hintMix, startReward, rollDoors, soulItems, doorWires, wireDoors, hintsFromModOnly, RENAMES40, NIGHTLY40, followsStable, stableVersion, tooNew, tooNewText, enabled, poolOf, hintsFromGame, tradeShuffle, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, parseRace, applyEntrances, applySpawns, withFixes, shopFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9, RENAMES33, RENAMES57 };
+  return { rollBosses, BOSSES, bossPairing, dungeonDoors, applyBosses, hintMix, startReward, rollDoors, soulItems, doorWires, wireDoors, hintsFromModOnly, RENAMES40, NIGHTLY40, followsStable, stableVersion, tooNew, tooNewText, enabled, poolOf, hintsFromGame, tradeShuffle, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, parseRace, applyEntrances, applySpawns, withFixes, shopFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9, RENAMES33, RENAMES57 };
 })();
 if (typeof module !== "undefined") module.exports = Seed;
