@@ -1,0 +1,12 @@
+{
+ "id": "grottos_er",
+ "name": "grottos_er",
+ "tip": "test",
+ "order": 99,
+ "settings": {
+  "grotto_shuffle": true,
+  "shuffle_entrances": "dungeons",
+  "boss_shuffle": "full",
+  "shuffle_skulltulas": "all"
+ }
+}

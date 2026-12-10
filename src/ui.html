@@ -884,7 +884,7 @@ function ensureWorlds() {
   LAYOUT = {}; ENTR_ERR = "";
   // Boss Shuffle (after nightly .56): the seed's boss doors share its entrances map; BOSS_TO[door] = boss behind it
   BOSS_TO = null;
-  try { for (const w of worlds) { LAYOUT = Seed.applyEntrances(w, DATA.entrances, Seed.dungeonDoors(ent), DATA.entr_roll); BOSS_TO = Seed.bossPairing(ent); Seed.applyBosses(Engine, w, BOSS_TO, DATA.entr_roll, LAYOUT); Seed.applySpawns(w, DATA.spawn_spots, S.seed && S.seed.spawns); } }
+  try { for (const w of worlds) { LAYOUT = Seed.applyEntrances(w, DATA.entrances, Seed.dungeonDoors(ent), DATA.entr_roll); BOSS_TO = Seed.bossPairing(ent); Seed.applyBosses(Engine, w, BOSS_TO, DATA.entr_roll, LAYOUT); Seed.applyGrottos(w, Seed.grottoPairing(ent)); Seed.applySpawns(w, DATA.spawn_spots, S.seed && S.seed.spawns); } }
   catch (e) {
     ENTR_ERR = e.message; LAYOUT = {}; BOSS_TO = null;
     worlds = [Engine.buildWorld(D, settingsFor(false), p), Engine.buildWorld(D, settingsFor(true), p)];

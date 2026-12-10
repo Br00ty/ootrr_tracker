@@ -299,6 +299,8 @@ const Seed = (() => {
     if (ringsOn(v) && v.shuffle_smallkeys !== "vanilla") out.push(["ootrr_key_rings", "on"]);
     // after .56 slice/tcg_keys.rs: Treasure Chest Game = Keys and chests shuffles its six keys (support.rs Plan::logic)
     if (v.shuffle_treasure_reward === "keys") out.push(["shuffle_tcgkeys", "any"]);
+    // 1.0.0-nightly.60 (support.rs grottos): Grotto Shuffle's logic patch (two grottos as regions, spots moved in)
+    if (v.grotto_shuffle === true) out.push(["grotto_shuffle_logic", "true"]);
     // child_wallet.rs: the Child's Wallet is an item (the wallet rules count one more, see childWallet)
     if (v.shuffle_child_wallet === true) out.push(["ootrr_child_wallet", "true"]);
     // No Logic (slice/no_logic.rs) turns every rule True in OOTRR's own world (its LOGIC_KEY). The tracker keeps the
@@ -379,7 +381,7 @@ const Seed = (() => {
     for (const [k, v] of sw) s[k] = /^-?\d+$/.test(v) ? parseInt(v, 10) : v;
     return s;
   }
-  const PATCHED = ["rock_spots=on", "remake_pot_spots=on", "free_remake_spots=on", "skull_rules=strict", "potion_shop_checks=on", "menu_scrub_checks=on"];
+  const PATCHED = ["rock_spots=on", "remake_pot_spots=on", "free_remake_spots=on", "skull_rules=strict", "potion_shop_checks=on", "menu_scrub_checks=on", "grotto_shuffle_logic=true"];
   const patchesOf = (sw) => sw.map(([k, v]) => `${k}=${v}`).filter((x) => PATCHED.includes(x));
   // A seed that places items in checks only a logic patch adds needs that patch, whatever its settings
   // say: seeds from an older OOTRR can carry a setting this version retired (0.6.0's shuffle_remake_pots).
@@ -853,7 +855,7 @@ const Seed = (() => {
     return to;
   }
   // the dungeon doors alone (the boss doors share the map)
-  const dungeonDoors = (map) => Object.fromEntries(Object.entries(map || {}).filter(([k]) => !k.startsWith(BOSS_DOOR)));
+  const dungeonDoors = (map) => Object.fromEntries(Object.entries(map || {}).filter(([k]) => !k.startsWith(BOSS_DOOR) && !k.startsWith("Grotto ")));
   // boss_shuffle.rs wire(): door i leads into boss to[i]'s room (rule: door i's own rule unless its key sits inside,
   // and the inside door's rule of the boss it leads to when that boss keeps its key rule inside); the boss room's way
   // back leads to the dungeon Link came from (open for the child bosses, shut for the adult ones), and the boss's blue
@@ -887,6 +889,64 @@ const Seed = (() => {
       if (src === b || src < 0) return;
       if (back[b] !== undefined) E.rewire(w, back[b], before[src], [{ t: "const", v: BOSSES[b][5] }]);
       if (warp) warp(b, src);
+    });
+    // 1.0.0-nightly.60: a dungeon is cleared by the blue warp of the boss behind its door ("<dungeon> Cleared", an
+    // event in each "<boss> Blue Warp" region, moves with the boss: wire() move_loc). Older logic has no such events
+    to.forEach((t, i) => {
+      if (t === i) return;
+      const l = w.locs.findIndex((x) => x.event !== null && x.name === `${BOSSES[i][0]} Cleared from ${BOSSES[i][1]} Blue Warp`);
+      const r = w.rix.get(`${BOSSES[t][1]} Blue Warp`);
+      if (l < 0 || r === undefined) return;
+      moveLoc(w, l, r);
+    });
+  }
+  // move a location (or event) to another region, as OOTRR's move_loc
+  function moveLoc(w, l, to) {
+    const from = w.locs[l].region;
+    if (from === to) return;
+    w.regions[from].locations = w.regions[from].locations.filter((x) => x !== l);
+    w.regions[to].locations.push(l);
+    w.locs[l].region = to;
+  }
+
+  // ---------- Grotto Shuffle (1.0.0-nightly.60, grotto_shuffle.rs, "In Dev") ----------
+  // Each grotto hole leads into another grotto of the same ages; leaving takes Link back up the hole he came in by.
+  // The seed's entrances map lists it as "Grotto <hole>": "<grotto>" (Pairing::to_map). GROTTOS: [name, child only]
+  const GROTTO_KEY = "Grotto ";
+  const GROTTOS = [["KF Storms Grotto"], ["LW Near Shortcuts Grotto"], ["Deku Theater"], ["LW Scrubs Grotto"], ["SFM Wolfos Grotto"], ["SFM Fairy Grotto"],
+    ["SFM Storms Grotto"], ["HF Inside Fence Grotto"], ["HF Storms Grotto Near Moat"], ["HF Open Grotto"], ["HF Storms Grotto Near Kakariko"], ["HF Cow Grotto"],
+    ["HF Grotto South of LLR Tower"], ["HF South Gossip Stone Grotto"], ["HF Grotto Near Zora River"], ["LH Grotto"], ["Kak Redead Grotto"], ["Kak Open Grotto"],
+    ["DMT Storms Grotto"], ["DMT Cow Grotto"], ["GC Grotto"], ["DMC Upper Grotto"], ["DMC Hammer Grotto"], ["ZR Open Grotto"], ["ZR Storms Grotto"], ["ZR Fairy Grotto"],
+    ["ZD Storms Grotto"], ["Colossus Grotto"], ["GV Octorok Grotto"], ["GV Storms Grotto"], ["HC Storms Grotto", true], ["HF Grotto South of LLR Wall", true]];
+  const grottoIndex = (n) => GROTTOS.findIndex((g) => g[0].toLowerCase() === String(n).toLowerCase());
+  function grottoPairing(map) {
+    const to = GROTTOS.map((_, i) => i);
+    let any = false;
+    for (const [k, v] of Object.entries(map || {})) {
+      if (!k.startsWith(GROTTO_KEY)) continue;
+      any = true;
+      const i = grottoIndex(k.slice(GROTTO_KEY.length)), t = grottoIndex(v);
+      if (i < 0 || t < 0) throw new Error(`the seed has a grotto the tracker doesn't know: ${k} → ${v}`);
+      to[i] = t;
+    }
+    if (!any) return null;
+    if (new Set(to).size !== GROTTOS.length || to.some((t, i) => !!GROTTOS[i][1] !== !!GROTTOS[t][1])) throw new Error("the seed's grottos don't use every grotto once within its age");
+    return to;
+  }
+  // grotto_shuffle.rs wire(): every way into grotto i (from outside the grottos) leads into grotto to[i] instead, and
+  // grotto to[i]'s ways out lead to where grotto i's first way out went. Starts from the world as built (no grottos moved)
+  function applyGrottos(w, to) {
+    if (!to) return;
+    const rooms = GROTTOS.map((g) => { const r = w.rix.get(g[0]); if (r === undefined) throw new Error(`grotto shuffle: the logic has no region ${g[0]}`); return r; });
+    const set = new Set(rooms);
+    const into = rooms.map((r) => w.exits.map((e, k) => (e.to === r && !set.has(e.from) ? k : -1)).filter((k) => k >= 0));
+    const back = rooms.map((r) => w.regions[r].exits.filter((e) => !set.has(w.exits[e].to)));
+    into.forEach((x, i) => { if (!x.length) throw new Error(`grotto shuffle: nothing in the logic leads into ${GROTTOS[i][0]}`); if (!back[i].length) throw new Error(`grotto shuffle: ${GROTTOS[i][0]} has no way out`); });
+    const home = back.map((b) => w.exits[b[0]].to);
+    to.forEach((t, i) => {
+      if (t === i) return;
+      for (const e of into[i]) w.exits[e].to = rooms[t];
+      for (const e of back[t]) w.exits[e].to = home[i];
     });
   }
 
@@ -1028,8 +1088,8 @@ const Seed = (() => {
     });
     // wire() puts every boss door back before it moves them: the tracker's applyBosses starts from the world as it is,
     // so each try starts from a copy of the exits
-    const snap = w.exits.map((e) => [e.to, e.rule]);
-    const reset = () => w.exits.forEach((e, k) => { e.to = snap[k][0]; e.rule = snap[k][1]; });
+    const snap = w.exits.map((e) => [e.to, e.rule]), lsnap = w.locs.map((l) => l.region), rsnap = w.regions.map((r) => r.locations.slice());
+    const reset = () => { w.exits.forEach((e, k) => { e.to = snap[k][0]; e.rule = snap[k][1]; }); w.locs.forEach((l, k) => { l.region = lsnap[k]; }); w.regions.forEach((r, k) => { r.locations = rsnap[k].slice(); }); };
     const [won, base] = reach();
     if (!won) throw new Error("the logic can't reach the goal even before the boss doors move");
     const groups = mode === "age_restricted" ? [BOSSES.map((b, i) => (b[4] ? i : -1)).filter((i) => i >= 0), BOSSES.map((b, i) => (b[4] ? -1 : i)).filter((i) => i >= 0)] : [BOSSES.map((_, i) => i)];
@@ -1210,7 +1270,7 @@ const Seed = (() => {
         const S = data.hints.mix.shop || { bottle: [], bombs: [] }, extra = new Map();
         for (const [loc, e] of shops) {
           vanilla[loc] = e.deal ? e.pool : e.item;
-          const more = [priceRule(e.price), !e.deal && S.bottle.includes(e.item) ? "has_bottle" : null, !e.deal && S.bombs.includes(e.item) ? "'Defeat King Dodongo'" : null].filter(Boolean);
+          const more = [priceRule(e.price), !e.deal && S.bottle.includes(e.item) ? "has_bottle" : null, !e.deal && S.bombs.includes(e.item) ? "'Dodongos Cavern Cleared'" : null].filter(Boolean);
           if (more.length) extra.set(loc, more);
         }
         const regions = E.buildWorld.patched(data, patchesOf(sd.switches)).map((r) => {
@@ -1226,7 +1286,7 @@ const Seed = (() => {
         const loc_fixes = olderThan(sd.generator, NIGHTLY47) ? {} : { ...((sd.vals && sd.vals.shuffle_child_wallet === true && data.shop_rules_cw) || data.shop_rules || {}) };
         w = E.buildWorld({ ...data, loc_fixes }, applySwitches(data.settings, sd.switches), patchesOf(sd.switches));
       }
-      { const lay = applyEntrances(w, data.entrances, dungeonDoors(sd.entrances), data.entr_roll); applyBosses(E, w, bossPairing(sd.entrances), data.entr_roll, lay); }
+      { const lay = applyEntrances(w, data.entrances, dungeonDoors(sd.entrances), data.entr_roll); applyBosses(E, w, bossPairing(sd.entrances), data.entr_roll, lay); applyGrottos(w, grottoPairing(sd.entrances)); }
       applySpawns(w, data.spawn_spots, sd.spawns);
     } catch (e) { return none; }
     const id = (n) => w.items.find(n), tri = id("Triforce");
@@ -1514,7 +1574,7 @@ const Seed = (() => {
       const deal = !!sh.deal || !!(placed && loc in placed), more = [];
       const w = priceRule(+sh.price || 0, child); if (w) more.push(w);
       if (!deal && bottle.has(sh.item)) more.push("has_bottle");
-      if (!deal && bombs.has(sh.item)) more.push("'Defeat King Dodongo'");
+      if (!deal && bombs.has(sh.item)) more.push("'Dodongos Cavern Cleared'");  // shops/logic.rs BOMBS (1.0.0-nightly.60; was 'Defeat King Dodongo')
       if (more.length) out[loc] = more.join(" and ");
     }
     return out;
@@ -1712,6 +1772,6 @@ const Seed = (() => {
     }
     return out.length ? out : null;
   }
-  return { rollBosses, hashIcons, BOSSES, bossPairing, dungeonDoors, applyBosses, hintMix, startReward, rollDoors, soulItems, doorWires, wireDoors, hintsFromModOnly, RENAMES40, NIGHTLY40, followsStable, stableVersion, tooNew, tooNewText, enabled, poolOf, hintsFromGame, tradeShuffle, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, parseRace, applyEntrances, applySpawns, withFixes, shopFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9, RENAMES33, RENAMES57 };
+  return { GROTTOS, grottoPairing, applyGrottos, rollBosses, hashIcons, BOSSES, bossPairing, dungeonDoors, applyBosses, hintMix, startReward, rollDoors, soulItems, doorWires, wireDoors, hintsFromModOnly, RENAMES40, NIGHTLY40, followsStable, stableVersion, tooNew, tooNewText, enabled, poolOf, hintsFromGame, tradeShuffle, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, parseRace, applyEntrances, applySpawns, withFixes, shopFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9, RENAMES33, RENAMES57 };
 })();
 if (typeof module !== "undefined") module.exports = Seed;

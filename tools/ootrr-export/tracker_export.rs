@@ -56,7 +56,8 @@ fn main() {
     let _ = write!(out, ",\"root\":"); esc(&base.root, &mut out);
     // regions with each logic switch on, for the switches that change the world files
     // menu_scrub_checks: 1.0.0-nightly.47's menu scrubs as checks (scrubs_b/logic.rs)
-    let switches: [(&str, &str); 6] = [("rock_spots", "on"), ("remake_pot_spots", "on"), ("free_remake_spots", "on"), ("skull_rules", "strict"), ("potion_shop_checks", "on"), ("menu_scrub_checks", "on")];
+    // grotto_shuffle_logic: 1.0.0-nightly.60's Grotto Shuffle (grotto_shuffle.rs prepare: two grottos as regions, 38 spots moved into theirs)
+    let switches: [(&str, &str); 7] = [("rock_spots", "on"), ("remake_pot_spots", "on"), ("free_remake_spots", "on"), ("skull_rules", "strict"), ("potion_shop_checks", "on"), ("menu_scrub_checks", "on"), ("grotto_shuffle_logic", "true")];
     out.push_str(",\"switch_regions\":{");
     for (i, (k, v)) in switches.iter().enumerate() {
         let s: Spec = spec(&d, &[(k, v)]).expect("switch spec");

@@ -1,5 +1,5 @@
 {
- "generator":"ootrr-core 1.0.0-nightly.20261209.58",
+ "generator":"ootrr-core 1.0.0-nightly.20261210.60",
  "regions":[
   {
    "n":"Root",
@@ -696,7 +696,7 @@
   {
    "n":"Beyond Door of Time",
    "l":{
-    "Sheik at Temple":"is_adult and (((medallion_gates or prelude_medallion) and Forest_Medallion) or (not medallion_gates and not prelude_medallion and 'Defeat Phantom Ganon'))",
+    "Sheik at Temple":"is_adult and (((medallion_gates or prelude_medallion) and Forest_Medallion) or (not medallion_gates and not prelude_medallion and 'Forest Temple Cleared'))",
     "Master Sword Pedestal":"True",
     "ToT Master Sword":"is_child"
    },
@@ -1838,7 +1838,7 @@
    "e":{"Defeat Queen Gohma":"(Nuts or can_use(Slingshot)) and can_finish_boss"},
    "x":{"Deku Tree Before Boss":"True","Queen Gohma Blue Warp":"'Defeat Queen Gohma'"}
   },
-  {"n":"Queen Gohma Blue Warp","x":{"KF Outside Deku Tree":"at_day"},"t":1},
+  {"n":"Queen Gohma Blue Warp","e":{"Deku Tree Cleared":"True"},"x":{"KF Outside Deku Tree":"at_day"},"t":1},
   {
    "n":"King Dodongo Boss Room",
    "l":{"Dodongos Cavern Boss Room Chest":"True","Dodongos Cavern King Dodongo Heart":"'Defeat King Dodongo'","King Dodongo":"'Defeat King Dodongo'"},
@@ -1847,7 +1847,7 @@
    },
    "x":{"Dodongos Cavern Mouth":"True","King Dodongo Blue Warp":"'Defeat King Dodongo'"}
   },
-  {"n":"King Dodongo Blue Warp","x":{"Death Mountain":"at_day"},"t":1},
+  {"n":"King Dodongo Blue Warp","e":{"Dodongos Cavern Cleared":"True"},"x":{"Death Mountain":"at_day"},"t":1},
   {
    "n":"Barinade Boss Room",
    "l":{
@@ -1863,7 +1863,7 @@
    "e":{"Defeat Barinade":"can_use(Boomerang) and can_finish_boss"},
    "x":{"Jabu Jabus Belly Before Boss":"False","Barinade Blue Warp":"'Defeat Barinade'"}
   },
-  {"n":"Barinade Blue Warp","x":{"Zoras Fountain":"at_day"},"t":1},
+  {"n":"Barinade Blue Warp","e":{"Jabu Jabus Belly Cleared":"True"},"x":{"Zoras Fountain":"at_day"},"t":1},
   {
    "n":"Phantom Ganon Boss Room",
    "l":{"Forest Temple Phantom Ganon Heart":"'Defeat Phantom Ganon'","Phantom Ganon":"'Defeat Phantom Ganon'"},
@@ -1872,14 +1872,14 @@
    },
    "x":{"Forest Temple Before Boss":"False","Phantom Ganon Blue Warp":"'Defeat Phantom Ganon'"}
   },
-  {"n":"Phantom Ganon Blue Warp","x":{"Sacred Forest Meadow":"at_day"},"t":1},
+  {"n":"Phantom Ganon Blue Warp","e":{"Forest Temple Cleared":"True"},"x":{"Sacred Forest Meadow":"at_day"},"t":1},
   {
    "n":"Volvagia Boss Room",
    "l":{"Fire Temple Volvagia Heart":"'Defeat Volvagia'","Volvagia":"'Defeat Volvagia'"},
    "e":{"Defeat Volvagia":"can_use(Goron_Tunic) and can_use(Megaton_Hammer)"},
    "x":{"Fire Temple Before Boss":"False","Volvagia Blue Warp":"'Defeat Volvagia'"}
   },
-  {"n":"Volvagia Blue Warp","x":{"DMC Central Local":"at_day"},"t":1},
+  {"n":"Volvagia Blue Warp","e":{"Fire Temple Cleared":"True"},"x":{"DMC Central Local":"at_day"},"t":1},
   {
    "n":"Morpha Boss Room",
    "l":{"Morpha":"'Defeat Morpha'","Water Temple Morpha Heart":"'Defeat Morpha'"},
@@ -1889,7 +1889,7 @@
    },
    "x":{"Water Temple Before Boss":"False","Morpha Blue Warp":"'Defeat Morpha'"}
   },
-  {"n":"Morpha Blue Warp","x":{"Lake Hylia":"at_day"},"t":1},
+  {"n":"Morpha Blue Warp","e":{"Water Temple Cleared":"True"},"x":{"Lake Hylia":"at_day"},"t":1},
   {
    "n":"Bongo Bongo Boss Room",
    "l":{"Shadow Temple Bongo Bongo Heart":"'Defeat Bongo Bongo'","Bongo Bongo":"'Defeat Bongo Bongo'"},
@@ -1898,14 +1898,14 @@
    },
    "x":{"Shadow Temple Before Boss":"False","Bongo Bongo Blue Warp":"'Defeat Bongo Bongo'"}
   },
-  {"n":"Bongo Bongo Blue Warp","x":{"Graveyard Warp Pad Region":"at_day"},"t":1},
+  {"n":"Bongo Bongo Blue Warp","e":{"Shadow Temple Cleared":"True"},"x":{"Graveyard Warp Pad Region":"at_day"},"t":1},
   {
    "n":"Twinrova Boss Room",
    "l":{"Spirit Temple Twinrova Heart":"'Defeat Twinrova'","Twinrova":"'Defeat Twinrova'"},
    "e":{"Defeat Twinrova":"(can_use(Mirror_Shield)) and armed_sword"},
    "x":{"Spirit Temple Before Boss":"False","Twinrova Blue Warp":"'Defeat Twinrova'"}
   },
-  {"n":"Twinrova Blue Warp","x":{"Desert Colossus":"at_day"},"t":1},
+  {"n":"Twinrova Blue Warp","e":{"Spirit Temple Cleared":"True"},"x":{"Desert Colossus":"at_day"},"t":1},
   {
    "n":"Ganons Castle Tower",
    "l":{"Ganons Tower Boss Key Chest":"adult_melee or child_only(Kokiri_Sword)"},
@@ -2995,10 +2995,10 @@
    "n":"Gerudo Training Ground Lobby",
    "l":{
     "Gerudo Training Ground Lobby Left Chest":"logic_lens_gtg or can_use(Lens_of_Truth)",
-    "Gerudo Training Ground Lobby Right Chest":"                 can_use(Bow) or can_use(Slingshot) or can_use(Hookshot)",
+    "Gerudo Training Ground Lobby Right Chest":"                  can_use(Bow) or can_use(Slingshot) or can_use(Hookshot)",
     "Gerudo Training Ground Stalfos Chest":"adult_melee or child_only(Kokiri_Sword)",
     "Gerudo Training Ground Beamos Chest":"can_blast_or_smash and (adult_melee or child_only(Kokiri_Sword))",
-    "Gerudo Training Ground Hidden Ceiling Chest":"                 (Small_Key_Gerudo_Training_Ground, 3) and (logic_lens_gtg or can_use(Lens_of_Truth))",
+    "Gerudo Training Ground Hidden Ceiling Chest":"                  (Small_Key_Gerudo_Training_Ground, 3) and (logic_lens_gtg or can_use(Lens_of_Truth))",
     "Gerudo Training Ground Maze Path First Chest":"(Small_Key_Gerudo_Training_Ground, 4)",
     "Gerudo Training Ground Maze Path Second Chest":"(Small_Key_Gerudo_Training_Ground, 6)",
     "Gerudo Training Ground Maze Path Third Chest":"(Small_Key_Gerudo_Training_Ground, 7)",
@@ -3008,7 +3008,7 @@
    },
    "x":{
     "Gerudo Fortress":"True",
-    "Gerudo Training Ground Lava Room Front":"                 here(can_blast_or_smash and (adult_melee or child_only(Kokiri_Sword)))",
+    "Gerudo Training Ground Lava Room Front":"                  here(can_blast_or_smash and (adult_melee or child_only(Kokiri_Sword) and can_use(Hookshot)))",
     "Gerudo Training Ground Central Maze Right":"(Small_Key_Gerudo_Training_Ground, 9)",
     "Gerudo Training Ground Boulder Room":"adult_melee or child_only(Kokiri_Sword)",
     "Farores Wind Warp":"can_use(Farores_Wind)"
@@ -3020,11 +3020,11 @@
    "l":{
     "Gerudo Training Ground Lava Room Silver Rupee Front Left":"True",
     "Gerudo Training Ground Lava Room Silver Rupee Front Right":"True",
-    "Gerudo Training Ground Lava Room Silver Rupee Flame Circle":"                 is_child or can_play(Song_of_Time) or Hover_Boots"
+    "Gerudo Training Ground Lava Room Silver Rupee Flame Circle":"                  is_child or can_play(Song_of_Time) or Hover_Boots"
    },
    "x":{
     "Gerudo Training Ground Central Maze Right":"is_child or can_play(Song_of_Time)",
-    "Gerudo Training Ground Lava Room Back":"can_use(Hover_Boots)",
+    "Gerudo Training Ground Lava Room Back":"can_use(Hookshot)",
     "Gerudo Training Ground Hammer Room":"can_use(Longshot)",
     "Gerudo Training Ground Water Room":"(Silver_Rupee_Gerudo_Training_Ground_Lava, 5)"
    },
@@ -3043,11 +3043,11 @@
   {
    "n":"Gerudo Training Ground Water Room",
    "l":{
-    "Gerudo Training Ground Underwater Silver Rupee Chest":"                 (Silver_Rupee_Gerudo_Training_Ground_Water, 5)",
-    "Gerudo Training Ground Underwater Silver Rupee Top":"                 can_play(Song_of_Time) and                 (can_use(Iron_Boots) or (logic_gtg_underwater_highest and (Progressive_Scale, 2))) and                 (logic_fewer_tunic_requirements or can_use(Zora_Tunic) or can_use(Nayrus_Love))"
+    "Gerudo Training Ground Underwater Silver Rupee Chest":"                  (Silver_Rupee_Gerudo_Training_Ground_Water, 5)",
+    "Gerudo Training Ground Underwater Silver Rupee Top":"                  can_play(Song_of_Time) and                  (can_use(Iron_Boots) or (logic_gtg_underwater_highest and (Progressive_Scale, 2))) and                  (logic_fewer_tunic_requirements or can_use(Zora_Tunic) or can_use(Nayrus_Love))"
    },
    "x":{
-    "Gerudo Training Ground Underwater":"                 can_play(Song_of_Time) and can_use(Iron_Boots) and                 (logic_fewer_tunic_requirements or can_use(Zora_Tunic) or can_use(Nayrus_Love))"
+    "Gerudo Training Ground Underwater":"                  can_play(Song_of_Time) and can_use(Iron_Boots) and                  (logic_fewer_tunic_requirements or can_use(Zora_Tunic) or can_use(Nayrus_Love))"
    },
    "d":"Gerudo Training Ground"
   },
@@ -3068,7 +3068,7 @@
     "Gerudo Training Ground Maze Right Side Chest":"True",
     "Gerudo Training Ground Maze Right Key Chest":"True"
    },
-   "x":{"Gerudo Training Ground Lava Room Front":"True","Gerudo Training Ground Lava Room Back":"True"},
+   "x":{"Gerudo Training Ground Lava Room Front":"can_use(Hookshot)","Gerudo Training Ground Lava Room Back":"can_use(Hookshot)"},
    "d":"Gerudo Training Ground"
   },
   {
@@ -3078,10 +3078,10 @@
     "Gerudo Training Ground Boulder Room Silver Rupee Bottom Left":"True",
     "Gerudo Training Ground Boulder Room Silver Rupee Ledge":"True",
     "Gerudo Training Ground Boulder Room Silver Rupee Top Left":"True",
-    "Gerudo Training Ground Boulder Room Silver Rupee Ceiling":"                 can_use(Hookshot) or logic_gtg_without_hookshot"
+    "Gerudo Training Ground Boulder Room Silver Rupee Ceiling":"                  can_use(Hookshot) or logic_gtg_without_hookshot"
    },
    "x":{
-    "Gerudo Training Ground Heavy Block Room":"                 (Silver_Rupee_Gerudo_Training_Ground_Slopes, 5) and                 (can_use(Hookshot) or logic_gtg_flame_wall)"
+    "Gerudo Training Ground Heavy Block Room":"                  (Silver_Rupee_Gerudo_Training_Ground_Slopes, 5) and                  (can_use(Hookshot) or logic_gtg_flame_wall)"
    },
    "d":"Gerudo Training Ground"
   },
@@ -3089,8 +3089,8 @@
    "n":"Gerudo Training Ground Heavy Block Room",
    "l":{"Gerudo Training Ground Before Heavy Block Chest":"armed_any"},
    "x":{
-    "Gerudo Training Ground Eye Statue Upper":"                 (logic_lens_gtg or can_use(Lens_of_Truth)) and                 (can_use(Hookshot) or (logic_gtg_fake_wall and can_use(Hover_Boots)))",
-    "Gerudo Training Ground Like Like Room":"                 is_adult and Silver_Gauntlets and (logic_lens_gtg or can_use(Lens_of_Truth)) and                 (can_use(Bow) or can_use(Hookshot))"
+    "Gerudo Training Ground Eye Statue Upper":"                  (logic_lens_gtg or can_use(Lens_of_Truth)) and                  (can_use(Hookshot) or (logic_gtg_fake_wall and can_use(Hover_Boots)))",
+    "Gerudo Training Ground Like Like Room":"                  is_adult and Silver_Gauntlets and (logic_lens_gtg or can_use(Lens_of_Truth)) and                  (can_use(Bow) or can_use(Hookshot))"
    },
    "d":"Gerudo Training Ground"
   },
@@ -3106,7 +3106,7 @@
   {
    "n":"Gerudo Training Ground Like Like Room",
    "l":{
-    "Gerudo Training Ground Heavy Block First Chest":"                 can_use(Bow) or can_use(Slingshot) or can_use(Hookshot)",
+    "Gerudo Training Ground Heavy Block First Chest":"                  can_use(Bow) or can_use(Slingshot) or can_use(Hookshot)",
     "Gerudo Training Ground Heavy Block Second Chest":"armed_any",
     "Gerudo Training Ground Heavy Block Third Chest":"logic_lens_gtg or can_use(Lens_of_Truth)",
     "Gerudo Training Ground Heavy Block Fourth Chest":"armed_any",
@@ -3130,7 +3130,7 @@
    },
    "x":{
     "Gerudo Training Ground Lava Room Back":"True",
-    "Gerudo Training Ground Eye Statue Lower":"                 Megaton_Hammer and (can_use(Bow) or can_use(Hookshot))"
+    "Gerudo Training Ground Eye Statue Lower":"                  Megaton_Hammer and (can_use(Bow) or can_use(Hookshot))"
    },
    "d":"Gerudo Training Ground"
   },
@@ -3965,6 +3965,47 @@
    "Dodongos Cavern Torch Room":{"l":{"Dodongos Cavern Business Scrub":"can_blast_or_smash or Progressive_Strength_Upgrade"}},
    "Shadow Temple Huge Pit":{"l":{"Shadow Temple Business Scrub":"logic_lens_shadow_platform or can_use(Lens_of_Truth)"}},
    "Bottom of the Well Left Side":{"l":{"Bottom of the Well Business Scrub":"can_stun_deku"}}
+  },
+  "grotto_shuffle_logic=true":{
+   "SFM Entryway":{"l-":["SFM Wolfos Grotto Chest"]},
+   "Sacred Forest Meadow":{"l-":["SFM Time Block Grotto Chest"]},
+   "Hyrule Field":{
+    "l-":["HF Storms Grotto Near Kakariko Redead Chest"],
+    "x":{"HF Storms Grotto Near Kakariko":"can_open_storm_grotto","HF Grotto South of LLR Wall":"is_child and can_open_bomb_grotto"}
+   },
+   "HF Storms Grotto Near Kakariko":{
+    "new":{
+     "n":"HF Storms Grotto Near Kakariko",
+     "l":{"HF Storms Grotto Near Kakariko Redead Chest":"can_open_storm_grotto and can_kill_redead"},
+     "x":{"Hyrule Field":"True"}
+    }
+   },
+   "HF Grotto South of LLR Wall":{
+    "new":{
+     "n":"HF Grotto South of LLR Wall",
+     "l":{"LLR Front Pot 4":"is_child","LLR Rain Shed Pot 1":"is_child","LLR Rain Shed Pot 2":"is_child","LLR Rain Shed Pot 3":"is_child"},
+     "x":{"Hyrule Field":"True"}
+    }
+   },
+   "Lake Hylia":{"l-":["LH GS Small Island"]},
+   "Kakariko Village":{"l-":["Kak Hole Beehive 1","Kak Hole Beehive 2","Kak Hole Beehive 3","Kak Hole Beehive 4","Kak Hole Beehive 5","Kak Hole Beehive 6","Kak Hole Beehive 7"]},
+   "Lon Lon Ranch":{"l-":["LLR Front Pot 4","LLR Rain Shed Pot 1","LLR Rain Shed Pot 2","LLR Rain Shed Pot 3"]},
+   "LLR Talons House":{"l-":["LLR Talons House Pot 1"]},
+   "SFM Storms Grotto":{"l":{"SFM Time Block Grotto Chest":"can_open_bomb_grotto and can_play(Song_of_Time)"}},
+   "SFM Wolfos Grotto":{"l":{"SFM Wolfos Grotto Chest":"can_open_storm_grotto and can_kill_wolfos"}},
+   "HF Cow Grotto":{"l":{"LLR Talons House Pot 1":"True"}},
+   "HF South Gossip Stone Grotto":{"l":{"LH GS Small Island":"is_child and can_child_attack"}},
+   "Kak Redead Grotto":{
+    "l":{
+     "Kak Hole Beehive 1":"can_open_bomb_grotto and can_break_hole_beehive",
+     "Kak Hole Beehive 2":"can_open_bomb_grotto and can_break_hole_beehive",
+     "Kak Hole Beehive 3":"can_open_bomb_grotto and can_break_hole_beehive",
+     "Kak Hole Beehive 4":"can_open_bomb_grotto and can_break_hole_beehive",
+     "Kak Hole Beehive 5":"can_open_bomb_grotto and can_break_hole_beehive",
+     "Kak Hole Beehive 6":"can_open_bomb_grotto and can_break_hole_beehive",
+     "Kak Hole Beehive 7":"can_open_bomb_grotto and can_break_hole_beehive"
+    }
+   }
   }
  },
  "helpers":{
@@ -4010,7 +4051,7 @@
   "has_bombchus":"found_bombchus and (free_bombchu_drops or can_refill_bombchus)",
   "found_bombchus":"Bombchu_Bag or (bombchu_bag == 'off' and Bomb_Bag)",
   "has_both_explosives":"Bombs and has_bombchus",
-  "bombchu_bowling_open":"(bombchu_bowling == 'vanilla' and 'Defeat King Dodongo') or (bombchu_bowling == 'bomb_bag' and Bomb_Bag) or (bombchu_bowling == 'bombchu_bag' and Bombchu_Bag)",
+  "bombchu_bowling_open":"(bombchu_bowling == 'vanilla' and 'Dodongos Cavern Cleared') or (bombchu_bowling == 'bomb_bag' and Bomb_Bag) or (bombchu_bowling == 'bombchu_bag' and Bombchu_Bag)",
   "is_child":"age == 'child'",
   "is_adult":"age == 'adult'",
   "is_starting_age":"age == starting_age",
@@ -4020,7 +4061,7 @@
   "can_child_damage":"is_child and (Slingshot or Boomerang or Sticks or Kokiri_Sword or Bombs or can_use(Dins_Fire) or can_use(Megaton_Hammer))",
   "can_cut_shrubs":"adult_sword or child_only(Sticks) or child_only(Kokiri_Sword) or child_only(Boomerang) or Bombs or can_use(Megaton_Hammer)",
   "can_dive":"Progressive_Scale",
-  "can_leave_forest":"open_forest != 'closed' or is_adult or 'Defeat Queen Gohma'         or glitch_itemless_forest_escape         or (glitch_pokey_escape and Deku_Shield and (Kokiri_Sword or Sticks))         or (glitch_wess_escape and (Kokiri_Sword or Sticks))",
+  "can_leave_forest":"open_forest != 'closed' or is_adult or 'Deku Tree Cleared'         or glitch_itemless_forest_escape         or (glitch_pokey_escape and Deku_Shield and (Kokiri_Sword or Sticks))         or (glitch_wess_escape and (Kokiri_Sword or Sticks))",
   "can_plant_bugs":"is_child and Bugs",
   "can_ride_epona":"is_adult and ((Epona and (can_play_ocarina(Eponas_Song) or (can_hover and not shuffle_overworld_entrances))) or (skip_epona_race and can_play_ocarina(Eponas_Song)))",
   "can_stun_deku":"adult_attack or (child_only(Slingshot) or child_only(Boomerang) or child_only(Sticks) or child_only(Kokiri_Sword) or Bombs or can_use(Dins_Fire) or Nuts or child_only(Deku_Shield) or can_use(Megaton_Hammer))",
@@ -4111,12 +4152,12 @@
   "can_kill_torch_slug":"has_soul(Torch_Slug) and (adult_sword or child_only(Sticks) or child_only(Kokiri_Sword) or Bombs or can_use(Megaton_Hammer))",
   "can_kill_freezard":"has_soul(Freezard) and (adult_sword or child_only(Sticks) or Bombs or can_use(Dins_Fire) or can_use(Megaton_Hammer))",
   "has_all_stones":"Kokiri_Emerald and Goron_Ruby and Zora_Sapphire",
-  "door_of_time_requirement":"(         (door_of_time_condition == 'vanilla' and 'Defeat King Dodongo' and 'Defeat Barinade') or         (door_of_time_condition == 'stones' and has_all_stones))",
+  "door_of_time_requirement":"(         (door_of_time_condition == 'vanilla' and 'Dodongos Cavern Cleared' and 'Jabu Jabus Belly Cleared') or         (door_of_time_condition == 'stones' and has_all_stones))",
   "story_stones":"door_of_time_requirement",
   "has_all_medallions":"Forest_Medallion and Fire_Medallion and Water_Medallion and Shadow_Medallion and Spirit_Medallion and Light_Medallion",
   "can_open_door_of_time":"(         (open_door_of_time == 'open') or         (open_door_of_time == 'sot' and can_play(Song_of_Time)) or         (open_door_of_time == 'oot_sot' and (Ocarina, 2) and can_play(Song_of_Time)) or         (open_door_of_time == 'stones' and story_stones) or         (open_door_of_time == 'req' and door_of_time_requirement) or         (open_door_of_time == 'stones_sot' and story_stones and can_play(Song_of_Time)) or         (open_door_of_time == 'stones_oot_sot' and story_stones and (Ocarina, 2) and can_play(Song_of_Time)))",
   "can_build_rainbow_bridge":"(         (bridge == 'open') or         (bridge == 'vanilla' and 'Light Arrows Scene Done') or         (bridge == 'stones' and has_stones(bridge_stones)) or         (bridge == 'medallions' and has_medallions(bridge_medallions)) or         (bridge == 'dungeons' and has_dungeon_rewards(bridge_rewards)) or         (bridge == 'tokens' and (Gold_Skulltula_Token, bridge_tokens)) or         (bridge == 'hearts' and has_hearts(bridge_hearts)) or         (bridge == 'triforce' and (Triforce_Piece, bridge_triforce)))",
-  "can_trigger_lacs":"(         (lacs_condition == 'vanilla' and medallion_gates and Shadow_Medallion and Spirit_Medallion) or         (lacs_condition == 'vanilla' and not medallion_gates and 'Defeat Bongo Bongo' and 'Defeat Twinrova') or         (lacs_condition == 'stones' and has_stones(lacs_stones)) or         (lacs_condition == 'medallions' and has_medallions(lacs_medallions)) or         (lacs_condition == 'dungeons' and has_dungeon_rewards(lacs_rewards)) or         (lacs_condition == 'tokens' and (Gold_Skulltula_Token, lacs_tokens)) or         (lacs_condition == 'hearts' and has_hearts(lacs_hearts)) or         (lacs_condition == 'triforce' and (Triforce_Piece, lacs_triforce)))",
+  "can_trigger_lacs":"(         (lacs_condition == 'vanilla' and medallion_gates and Shadow_Medallion and Spirit_Medallion) or         (lacs_condition == 'vanilla' and not medallion_gates and 'Shadow Temple Cleared' and 'Spirit Temple Cleared') or         (lacs_condition == 'stones' and has_stones(lacs_stones)) or         (lacs_condition == 'medallions' and has_medallions(lacs_medallions)) or         (lacs_condition == 'dungeons' and has_dungeon_rewards(lacs_rewards)) or         (lacs_condition == 'tokens' and (Gold_Skulltula_Token, lacs_tokens)) or         (lacs_condition == 'hearts' and has_hearts(lacs_hearts)) or         (lacs_condition == 'triforce' and (Triforce_Piece, lacs_triforce)))",
   "can_receive_ganon_bosskey":"(         (shuffle_ganon_bosskey == 'stones' and has_stones(ganon_bosskey_stones)) or         (shuffle_ganon_bosskey == 'medallions' and has_medallions(ganon_bosskey_medallions)) or         (shuffle_ganon_bosskey == 'dungeons' and has_dungeon_rewards(ganon_bosskey_rewards)) or         (shuffle_ganon_bosskey == 'tokens' and (Gold_Skulltula_Token, ganon_bosskey_tokens)) or         (shuffle_ganon_bosskey == 'hearts' and has_hearts(ganon_bosskey_hearts))) or         (shuffle_ganon_bosskey == 'triforce' and (Triforce_Piece, triforce_goal_per_world)) or         (shuffle_ganon_bosskey != 'stones' and shuffle_ganon_bosskey != 'medallions' and         shuffle_ganon_bosskey != 'dungeons' and shuffle_ganon_bosskey != 'tokens' and         shuffle_ganon_bosskey != 'hearts' and shuffle_ganon_bosskey != 'triforce')",
   "deku_tree_shortcuts":"'Deku Tree' in dungeon_shortcuts",
   "dodongos_cavern_shortcuts":"'Dodongos Cavern' in dungeon_shortcuts",
@@ -6335,7 +6376,7 @@
    "Temple of Time",
    "song",
    "Beyond Door of Time",
-   "is_adult and (((medallion_gates or prelude_medallion) and Forest_Medallion) or (not medallion_gates and not prelude_medallion and 'Defeat Phantom Ganon'))"
+   "is_adult and (((medallion_gates or prelude_medallion) and Forest_Medallion) or (not medallion_gates and not prelude_medallion and 'Forest Temple Cleared'))"
   ],
   "Master Sword Pedestal":["Temple of Time","npc","Beyond Door of Time","True"],
   "ToT Master Sword":["Temple of Time","npc","Beyond Door of Time","is_child"],
@@ -11498,6 +11539,7 @@
    "tag":"common",
    "choices":["vanilla","bomb_bag"]
   },
+  {"num":222,"id":"grotto_shuffle","kind":"toggle","default":false,"wire":false,"deps":[],"label":"Grotto Shuffle","group":"world","tag":"common"},
   {
    "num":230,
    "id":"no_logic_lockout_guard",
@@ -12335,14 +12377,14 @@
   "Kak Potion Shop Right Side Top Right":"has_bottle",
   "Kak Potion Shop Right Side Bottom Left":"has_bottle",
   "Kak Potion Shop Right Side Bottom Right":"has_bottle",
-  "Market Bombchu Shop Left Side Top Left":"'Defeat King Dodongo'",
-  "Market Bombchu Shop Left Side Top Right":"'Defeat King Dodongo'",
-  "Market Bombchu Shop Left Side Bottom Left":"'Defeat King Dodongo'",
-  "Market Bombchu Shop Left Side Bottom Right":"'Defeat King Dodongo'",
-  "Market Bombchu Shop Right Side Top Left":"'Defeat King Dodongo'",
-  "Market Bombchu Shop Right Side Top Right":"Progressive_Wallet and 'Defeat King Dodongo'",
-  "Market Bombchu Shop Right Side Bottom Left":"Progressive_Wallet and 'Defeat King Dodongo'",
-  "Market Bombchu Shop Right Side Bottom Right":"Progressive_Wallet and 'Defeat King Dodongo'",
+  "Market Bombchu Shop Left Side Top Left":"'Dodongos Cavern Cleared'",
+  "Market Bombchu Shop Left Side Top Right":"'Dodongos Cavern Cleared'",
+  "Market Bombchu Shop Left Side Bottom Left":"'Dodongos Cavern Cleared'",
+  "Market Bombchu Shop Left Side Bottom Right":"'Dodongos Cavern Cleared'",
+  "Market Bombchu Shop Right Side Top Left":"'Dodongos Cavern Cleared'",
+  "Market Bombchu Shop Right Side Top Right":"Progressive_Wallet and 'Dodongos Cavern Cleared'",
+  "Market Bombchu Shop Right Side Bottom Left":"Progressive_Wallet and 'Dodongos Cavern Cleared'",
+  "Market Bombchu Shop Right Side Bottom Right":"Progressive_Wallet and 'Dodongos Cavern Cleared'",
   "GC Shop Left Side Top Right":"has_bottle",
   "GC Shop Left Side Bottom Left":"has_bottle",
   "GC Shop Left Side Bottom Right":"(Progressive_Wallet, 2)",
@@ -12393,14 +12435,14 @@
   "Kak Potion Shop Right Side Top Right":"Progressive_Wallet and has_bottle",
   "Kak Potion Shop Right Side Bottom Left":"Progressive_Wallet and has_bottle",
   "Kak Potion Shop Right Side Bottom Right":"Progressive_Wallet and has_bottle",
-  "Market Bombchu Shop Left Side Top Left":"Progressive_Wallet and 'Defeat King Dodongo'",
-  "Market Bombchu Shop Left Side Top Right":"Progressive_Wallet and 'Defeat King Dodongo'",
-  "Market Bombchu Shop Left Side Bottom Left":"Progressive_Wallet and 'Defeat King Dodongo'",
-  "Market Bombchu Shop Left Side Bottom Right":"Progressive_Wallet and 'Defeat King Dodongo'",
-  "Market Bombchu Shop Right Side Top Left":"Progressive_Wallet and 'Defeat King Dodongo'",
-  "Market Bombchu Shop Right Side Top Right":"(Progressive_Wallet, 2) and 'Defeat King Dodongo'",
-  "Market Bombchu Shop Right Side Bottom Left":"(Progressive_Wallet, 2) and 'Defeat King Dodongo'",
-  "Market Bombchu Shop Right Side Bottom Right":"(Progressive_Wallet, 2) and 'Defeat King Dodongo'",
+  "Market Bombchu Shop Left Side Top Left":"Progressive_Wallet and 'Dodongos Cavern Cleared'",
+  "Market Bombchu Shop Left Side Top Right":"Progressive_Wallet and 'Dodongos Cavern Cleared'",
+  "Market Bombchu Shop Left Side Bottom Left":"Progressive_Wallet and 'Dodongos Cavern Cleared'",
+  "Market Bombchu Shop Left Side Bottom Right":"Progressive_Wallet and 'Dodongos Cavern Cleared'",
+  "Market Bombchu Shop Right Side Top Left":"Progressive_Wallet and 'Dodongos Cavern Cleared'",
+  "Market Bombchu Shop Right Side Top Right":"(Progressive_Wallet, 2) and 'Dodongos Cavern Cleared'",
+  "Market Bombchu Shop Right Side Bottom Left":"(Progressive_Wallet, 2) and 'Dodongos Cavern Cleared'",
+  "Market Bombchu Shop Right Side Bottom Right":"(Progressive_Wallet, 2) and 'Dodongos Cavern Cleared'",
   "GC Shop Left Side Top Left":"Progressive_Wallet",
   "GC Shop Left Side Top Right":"Progressive_Wallet and has_bottle",
   "GC Shop Left Side Bottom Left":"Progressive_Wallet and has_bottle",
@@ -12854,6 +12896,7 @@
   "trials_random":{"_":"Random Ganon's Trials count"},
   "shuffle_skulltulas":{"off":"Off","all":"Everywhere","dungeons":"Only Dungeons","_":"Gold Skulltulas"},
   "bombchu_bowling":{"vanilla":"Vanilla","bomb_bag":"Bomb Bag","_":"Bombchu Bowling"},
+  "grotto_shuffle":{"_":"Grotto Shuffle"},
   "no_logic_lockout_guard":{"_":"Ensure no locked-out items"},
   "remove_dungeon_blockages":{"_":"Remove Blockages from Dungeons"},
   "random_start_location":{"_":"Randomize Start Location"},
@@ -13292,7 +13335,9 @@
   "lose_heart_on_death":{"_":"Each game over costs a heart container, down to three."},
   "no_bottles_in_combat":{"_":"No bottles during battles or boss fights. A bottled fairy still revives you."},
   "enemy_regen":{"_":"Enemies heal if you stop hitting them."},
-  "more_enemies":{"_":"More enemies in each area, up to 10x, with new kinds from 5x. Towns and boss rooms are left alone."},
+  "more_enemies":{
+   "_":"More enemies in each area, up to 10x, with new kinds from 5x. Towns and boss rooms get no extra enemies. Above 1x, about 1 in 4 broken pots and grass tufts anywhere holds one."
+  },
   "boss_minibosses":{"_":"A Stalfos or Dinolfos joins some boss fights. Only tested with Gohma and Phantom Ganon."},
   "boss_minions":{"_":"Bosses bring Keese, Biri or Baby Dodongos. Only tested with Gohma and Phantom Ganon."},
   "no_dupe_items":{"_":"Two bottles can't hold the same thing."},
@@ -13301,7 +13346,7 @@
   "fairy_helps_enemies":{"_":"Using a fairy heals every awake enemy and boss too."},
   "enemy_backup":{"_":"An enemy you fight too long calls in one weaker helper."},
   "enemy_gates":{"_":"Barriers block ten narrow paths until you beat their guards. Off with shuffled entrances."},
-  "cucco_revenge":{"_":"Hit a Cucco once and the whole flock attacks."},
+  "cucco_revenge":{"_":"Hit any Cucco once and the whole flock attacks."},
   "enemy_spawn_combo":{"_":"Hold both sticks in and press D-pad Down to spawn a random enemy, or Up for the same kind again."},
   "door_of_time_escape":{
    "vanilla":"Clear Dodongo's Cavern and Jabu-Jabu's Belly.",
@@ -13320,13 +13365,18 @@
   "prelude_trigger":{"vanilla":"Clear the Forest Temple.","classic":"Hold the Forest Medallion.","_":"What makes Sheik teach the Prelude of Light."},
   "unbreakable_bowling_grass":{"_":"Bombchu Bowling grass can't be broken."},
   "fireball_storms":{"_":"Fireballs rain down in parts of Hyrule Field, the desert, Death Mountain Trail and the castle garden."},
-  "faster_blocks":{"_":"Blocks slide twice as fast."},
+  "faster_blocks":{"_":"Blocks and Goron statues slide twice as fast."},
   "debug_location_names":{"_":"After each item get, show the name of the location it came from. For checking location data."},
   "volvagia_roams":{"_":"As an adult, Volvagia flies around Hyrule Field and breathes fire at you. Work in progress."},
-  "mega_like_likes":{"_":"Three giant Like Likes in Kokiri Forest eat your shield."},
+  "mega_like_likes":{"_":"Three giant Like Likes in Kokiri Forest eat your shield. A swallow deals no damage."},
   "enemy_sizes":{"off":"Usual size.","mild":"0.75x to 1.5x.","wild":"0.5x to 2.5x.","_":"Enemies get random sizes. Not working yet."},
   "enemy_sizes_health":{"_":"Bigger enemies get more health. Not working yet."},
-  "shorter_timers":{"off":"Usual time.","three_quarters":"Three quarters of the time.","half":"Half the time.","_":"Timed switches and torches give you less time."},
+  "shorter_timers":{
+   "off":"Usual time.",
+   "three_quarters":"Three quarters of the time, or the puzzle's minimum if more.",
+   "half":"Half for torches; switches get the puzzle's minimum.",
+   "_":"Timed switches and torches give you less time, but enough to finish each puzzle. The Gerudo Proving Ground eye switch is left alone."
+  },
   "damage_taken":{
    "normal":"Usual damage.",
    "double":"Twice the damage.",
@@ -13396,6 +13446,9 @@
    "vanilla":"Opens once Dodongo's Cavern is cleared, as in the original game.",
    "bomb_bag":"Opens once you have your first Bomb Bag, or the Bombchu Bag when the seed has one.",
    "_":"When the Bombchu Bowling Alley in Castle Town opens. The Bombchu Shop is open from the start either way."
+  },
+  "grotto_shuffle":{
+   "_":"Each grotto hole leads into a different grotto. Leaving a grotto takes you back up the hole you came in by. Child-only and adult-only grottos only swap with others of the same age. Untested in game."
   },
   "no_logic_lockout_guard":{
    "_":"With No Logic, a fill that puts an item behind itself is rolled again: the Song of Storms in a Song of Storms grotto, the last Strength upgrade behind a silver boulder, Epona's Song at a cow that needs it, and every other item whose own spot needs it under the normal logic."
@@ -16619,7 +16672,6 @@
    "bridge":["stones","tokens","hearts","random","triforce"],
    "time_always_passes":[false],
    "shuffle_entrances":["overworld","everything"],
-   "boss_shuffle":["full"],
    "key_rings":["random","count","selection"]
   },
   "junk_locs":[
@@ -20671,6 +20723,12 @@
   },
   {"id":"cosmetics","label":"Cosmetics","heading":"Gameplay","sections":[{"label":"Looks","ids":["mega_like_likes"],"items":[{"id":"mega_like_likes"}]}]},
   {"id":"seasonal","label":"Seasonal","heading":"Gameplay","sections":[{"label":"Winter","ids":["winter_hyrule"],"items":[{"id":"winter_hyrule"}]}]},
+  {
+   "id":"grottos",
+   "label":"Grotto Shuffle",
+   "heading":"In Dev",
+   "sections":[{"label":"Grotto Shuffle","ids":["grotto_shuffle"],"items":[{"id":"grotto_shuffle"}]}]
+  },
   {
    "id":"debug",
    "label":"Debug",
