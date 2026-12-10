@@ -1294,6 +1294,9 @@ const Seed = (() => {
     // confirmed in game 2026-11-21: won with the game's rental Bombchus and no Bomb Bag or Bombchus of your own
     // (OOTRR: found_bombchus; in 0.8 the alley is open from the start, the First and Second Prize are already True)
     "Market Bombchu Bowling Bombchus": "True",
+    // the user, 2026-12-10: the Boomerang gets the Watchtower skulltula too (OOTRR: Slingshot or has_bombchus or the
+    // trick with Sticks or the Kokiri Sword)
+    "Kak GS Watchtower": "is_child and can_get_night_gs and (Slingshot or Boomerang or has_bombchus or (logic_kakariko_tower_gs and (Sticks or Kokiri_Sword)))",
     // the user, 2026-12-06 (watched live): playing Song of Storms to the frogs on its own gives this check's item
     // (OOTRR: all six frog songs, the original's ocarina game)
     "ZR Frogs Ocarina Game": "is_child and can_play(Song_of_Storms)",
