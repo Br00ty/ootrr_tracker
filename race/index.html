@@ -2381,6 +2381,61 @@ const Seed = (() => {
     return out;
   }
 
+  // boss_shuffle.rs choose(): which boss each boss door leads to, as OOTRR picks it when it builds the mod (the same
+  // pick for a seed file, which lists it, and an Archipelago patch, which doesn't). Run on the world as rollDoors left
+  // it (doors wired, lay: the dungeon behind each door). The same checks as the doors (entr/logic.rs): the goal still
+  // reached, nothing reachable before lost, every key's dungeon still open. mode: "full" or "age_restricted".
+  // Returns the seed file's map ("Boss Door <dungeon>": "<dungeon>"), or null when every try failed.
+  function rollBosses(E, data, world, seedText, free, start, extra, lay, mode) {
+    const w = world, id = (name) => w.items.find(name);
+    const fixed = new Array(w.locs.length).fill(null), freeIds = [], prog = [];
+    w.locs.forEach((l, k) => { if (l.event !== null) return; const v = data.vanilla[l.name]; if (v !== undefined) { const i = id(v); if (i !== undefined) fixed[k] = i; } });
+    for (const name of free) {
+      const k = w.lix.get(name);
+      if (k === undefined || w.locs[k].event !== null) continue;
+      freeIds.push(k);
+      if (fixed[k] !== null && w.items.adv[fixed[k]]) prog.push(fixed[k]);
+      fixed[k] = null;
+    }
+    for (const name of extra || []) { const i = id(name); if (i !== undefined) prog.push(i); }
+    const keys = [];
+    for (const i of prog) {
+      const m = /^(?:Boss|Small) Key \((.+)\)$/.exec(w.items.names[i]);
+      if (m && !keys.some((k) => k[0] === i)) keys.push([i, m[1]]);
+    }
+    const startCounts = Object.entries(start || {}).map(([nm, c]) => [id(nm), c]).filter((q) => q[0] !== undefined);
+    const tri = id("Triforce"), real = [];
+    w.locs.forEach((l, k) => { if (l.event === null) real.push(k); });
+    const search = (items) => new E.Search(w, [...startCounts, ...items.map((i) => [i, 1])]).run(fixed);
+    const reach = () => { const sr = search(prog); return [tri !== undefined && sr.cnt[tri] > 0, real.map((k) => sr.locAccess(k))]; };
+    const keysFit = () => keys.every(([k, home]) => {
+      const q = prog.slice(), at = q.indexOf(k);
+      if (at >= 0) { q[at] = q[q.length - 1]; q.pop(); }
+      const sr = search(q);
+      return freeIds.some((l) => w.regions[w.locs[l].region].dungeon === home && sr.locAccess(l));
+    });
+    // wire() puts every boss door back before it moves them: the tracker's applyBosses starts from the world as it is,
+    // so each try starts from a copy of the exits
+    const snap = w.exits.map((e) => [e.to, e.rule]);
+    const reset = () => w.exits.forEach((e, k) => { e.to = snap[k][0]; e.rule = snap[k][1]; });
+    const [won, base] = reach();
+    if (!won) throw new Error("the logic can't reach the goal even before the boss doors move");
+    const groups = mode === "age_restricted" ? [BOSSES.map((b, i) => (b[4] ? i : -1)).filter((i) => i >= 0), BOSSES.map((b, i) => (b[4] ? -1 : i)).filter((i) => i >= 0)] : [BOSSES.map((_, i) => i)];
+    const r = hintRng(`${seedText}/bosses`);
+    for (let t = 0; t < 300; t++) {
+      const to = BOSSES.map((_, i) => i);
+      for (const g of groups) { const left = g.slice(); for (const i of g) { const k = r.below(left.length); to[i] = left[k]; left[k] = left[left.length - 1]; left.pop(); } }
+      if (to.every((v, i) => v === i)) continue;
+      applyBosses(E, w, to, data.entr_roll, lay);
+      const [ok, got] = reach();
+      const good = ok && base.every((b, q) => !b || got[q]) && keysFit();
+      if (good) return Object.fromEntries(to.map((v, i) => [BOSS_DOOR + BOSSES[i][0], BOSSES[v][0]]));
+      reset();
+    }
+    reset();
+    return null;
+  }
+
   // ---------- OOTRR 1.0's gossip stone hints (hints/mix.rs, from 1.0.0-nightly.40) ----------
   // 40 stones share: Way of the Hero areas (an area holding something the playthrough needs, two stones each),
   // foolish areas (shuffled spots holding nothing the logic values, two each), important items (the first three on
@@ -3045,7 +3100,7 @@ const Seed = (() => {
     }
     return out.length ? out : null;
   }
-  return { hashIcons, BOSSES, bossPairing, dungeonDoors, applyBosses, hintMix, startReward, rollDoors, soulItems, doorWires, wireDoors, hintsFromModOnly, RENAMES40, NIGHTLY40, followsStable, stableVersion, tooNew, tooNewText, enabled, poolOf, hintsFromGame, tradeShuffle, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, parseRace, applyEntrances, applySpawns, withFixes, shopFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9, RENAMES33, RENAMES57 };
+  return { rollBosses, hashIcons, BOSSES, bossPairing, dungeonDoors, applyBosses, hintMix, startReward, rollDoors, soulItems, doorWires, wireDoors, hintsFromModOnly, RENAMES40, NIGHTLY40, followsStable, stableVersion, tooNew, tooNewText, enabled, poolOf, hintsFromGame, tradeShuffle, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, parseRace, applyEntrances, applySpawns, withFixes, shopFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9, RENAMES33, RENAMES57 };
 })();
 if (typeof module !== "undefined") module.exports = Seed;
 </script>
@@ -4236,6 +4291,23 @@ function withRolledDoors(sd) {
     return { ...sd, doorRoll: `failed: ${e.message}` };
   }
 }
+// Boss Shuffle on an Archipelago game: its .apootrr doesn't say which boss is behind which door either, so the tracker
+// picks them as OOTRR does when it builds the mod (Seed.rollBosses: the same pick as 15 generated seeds' own lists),
+// after the doors. Once per seed; kept with it as "Boss Door ..." entries beside the doors.
+const bossesMissing = (sd) => !!sd && !!sd.vals && sd.vals.boss_shuffle && sd.vals.boss_shuffle !== "off" && !Object.keys(sd.entrances || {}).some((k) => k.startsWith("Boss Door "));
+function withRolledBosses(sd) {
+  if (!bossesMissing(sd) || sd.bossRoll || !DATA.entr_roll || !Seed.rollBosses) return sd;
+  try {
+    const w = Engine.buildWorld(DATA, Seed.applySwitches(DATA.settings, sd.switches), Seed.patchesOf(sd.switches));
+    const lay = Seed.applyEntrances(w, DATA.entrances, Seed.dungeonDoors(sd.entrances || {}), DATA.entr_roll);
+    const b = Seed.rollBosses(Engine, DATA, w, sd.seed, Object.keys(sd.placements), sd.start, Seed.soulItems(sd.switches), lay, sd.vals.boss_shuffle);
+    if (!b) return { ...sd, bossRoll: "failed: no pairing kept the seed beatable" };
+    return { ...sd, entrances: { ...(sd.entrances || {}), ...b }, bossRoll: "rolled" };
+  } catch (e) {
+    console.warn("Couldn't pick the boss doors:", e);
+    return { ...sd, bossRoll: `failed: ${e.message}` };
+  }
+}
 // OOTRR 1.0's gossip stone hints (from 1.0.0-nightly.40): worked out like OOTRR does (Seed.hintMix, checked stone by
 // stone against OOTRR on 42 seeds and both of the user's AP games). Once per seed, kept with it. An Archipelago seed
 // loaded before 2026-12-04 lacks the patch's lists the hints need (ap.hint): it still reads them from the mod.
@@ -4271,7 +4343,11 @@ function bossRoomDone(area) {
   for (const [n, l] of w.lix) if (w.locs[l].region === room && w.locs[l].event === null && isDone(n)) return true;
   return false;
 }
+// Boss Shuffle on, but nothing says which boss is where (a race file, or settings set by hand): a "?" that can't open
+const bossUnknown = () => { if (BOSS_TO) return false; const v = S.seed ? S.seed.vals : manualVals(); return !!v && !!v.boss_shuffle && v.boss_shuffle !== "off"; };
 function bossChip(area) {
+  if (bossUnknown() && Seed.BOSSES.some((x) => areaName(x[0]) === area))
+    return h("span", { class: "door hid", title: "Boss Shuffle is on, but the tracker can't know which boss is behind this door (a race file or settings set by hand don't say). The logic assumes the dungeon's own boss." }, "boss: ?");
   const b = bossBehind(area);
   if (!b) return null;
   const shown = !!S.bossSeen[area] || bossRoomDone(area), own = b[1] === area;
@@ -4303,6 +4379,7 @@ const bossIndexOf = (area) => Seed.BOSSES.findIndex((b) => areaName(b[0]) === ar
 function bossMoved(area) { const i = bossIndexOf(area); return bossShuffled() && i >= 0 ? i : -1; }
 function ensureWorlds() {
   if (S.seed && doorsMissing(S.seed) && !S.seed.doorRoll) { S.seed = withRolledDoors(S.seed); save(); }
+  if (S.seed && bossesMissing(S.seed) && !S.seed.bossRoll && !doorsMissing(S.seed)) { S.seed = withRolledBosses(S.seed); save(); }
   if (S.seed && !mixFresh(S.seed) && mixable(S.seed) && Seed.hintsFromModOnly(S.seed.generator, S.seed.vals)) { S.seed = withMixHints(S.seed); save(); }
   const sw = switches();
   const ent = (S.seed && S.seed.entrances) || {};
@@ -7179,11 +7256,11 @@ $("#aboutBtn").onclick = () => {
 // Popout Map Tracker (the user, 2026-11-30, in place of "Hide all but Map"): the map in a window of its own,
 // to put on a second screen while the main window keeps everything else
 let PW = null;
-// The popout's address carries this page's build (7791bd079c, from tools/assemble.py), so a browser never shows it
+// The popout's address carries this page's build (6d5c9e75f0, from tools/assemble.py), so a browser never shows it
 // from a copy it kept of an older page (2026-12-02: the popout kept its side columns after an update), and the
 // button always (re)loads it: an open popout from an older page is brought up to date too.
 function openPopout() {
-  const u = new URL(location.href); u.search = "?popout&v=7791bd079c"; u.hash = "";
+  const u = new URL(location.href); u.search = "?popout&v=6d5c9e75f0"; u.hash = "";
   PW = window.open(u.href, "ootrr-popout-map", "popup=yes,width=1000,height=800");
   if (PW) try { PW.focus(); } catch (e) {}
   if (!PW) { $("#dlgBody").replaceChildren(h("h3", {}, "Popout Map Tracker"), h("p", {}, "The browser blocked the new window. Allow pop-ups for this page (the icon at the right end of the address bar), then click Popout Map Tracker again."), h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); }
@@ -7299,7 +7376,7 @@ function useSeed(sd) {
   if (sd && sd.race) return useRace(sd);
   S.race = null;
   if (addModParts(sd)) return;
-  sd = withMixHints(withRolledDoors(sd));
+  sd = withMixHints(withRolledBosses(withRolledDoors(sd)));
   // a different seed from the run being tracked is a new run (unloading and loading the same seed again isn't)
   const prev = S.runSeed || (S.seed && seedId(S.seed)) || "", fresh = prev !== seedId(sd);
   // the same seed loaded again keeps the stones read from the mod
@@ -7923,7 +8000,7 @@ function b64(u8) { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += 
 function saveDiag() {
   const { seed, ...state } = S;
   const rep = {
-    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261209.58", build: "7791bd079c",
+    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261209.58", build: "6d5c9e75f0",
     app: window.OOTRR_APP ? { version: window.OOTRR_APP.version || null, linux: !!window.OOTRR_APP.linux } : null,
     browser: navigator.userAgent, url: location.href.split("?")[0],
     seed: seed || null, state,
