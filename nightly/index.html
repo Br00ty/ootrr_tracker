@@ -4115,6 +4115,7 @@ const DEFAULT = {
   focus: false,  // "Hide all but Map/Locations": only the map, or only the location lists  // every check shows its logic under it (the "Show logic" button)
   seenAt: {},  // items the player saw at checks they can't take yet (dragged from a tile onto the check): { check: item }
   shopSeen: {},  // shops whose shelves the player has looked at: { "Market Bazaar": 1 } (the item and price show then)
+  castNdi: false,  // the desktop app sends the Broadcast view over NDI, with a see-through background (app/Broadcast.cs)
   castLayout: "classic",  // Broadcast view layout: "classic" (every tile) or "card" (the Compact layout)
   lastFound: null,  // the newest item found at a check, for the Compact layout: { item, area }
   cats: { chest: true, npc: true, song: true, boss: false, gs: false, other: false },
@@ -5289,6 +5290,8 @@ body{background:#0c0b08;color:#ece4cf;font:12px/1.2 system-ui,-apple-system,"Seg
 /* see-through: everything but the pictures, numbers, border and dividers is green, for OBS's Chroma Key filter */
 body.key,body.key .panel,body.key .t{background:var(--key)}
 body.key{padding:8px}
+/* NDI (the desktop app): nothing behind the panel, and the app sends the see-through parts as see-through */
+body.ndi{background:transparent}
 body.key .panel{box-shadow:none}
 body.key .t{border-color:transparent}
 /* a black outline round each picture, so its soft edges blend into black instead of the key colour (users found the
@@ -5363,8 +5366,15 @@ function openBroadcast() {
   // a tip about the hover options for the first 10 seconds every time the window opens (in case they forget);
   // hovering hides it at once
   castTipUntil = Date.now() + 10000; setTimeout(() => renderBroadcast(), 10100);
+  ndiSent = null;
   renderBroadcast();
 }
+// NDI, in the desktop app only (it sets OOTRR_APP.ndi): the app captures the broadcast window and sends it as an NDI
+// source; the page tells it when the view's NDI button turns on or off, and the app answers "ndi:off" when NDI can't
+// start (no NDI runtime on the PC)
+let ndiSent = null;
+const NDI_OK = !!(window.OOTRR_APP && window.OOTRR_APP.ndi);
+if (NDI_OK) try { window.chrome.webview.addEventListener("message", (e) => { if (e.data === "ndi:off") { S.castNdi = false; ndiSent = false; render(); } }); } catch (e) {}
 let castTipUntil = 0;
 function castTile(name, label, max, opts = {}) {
   const v = have(name), pic = opts.pic !== undefined ? opts.pic : picOf(name, Math.max(1, v));
@@ -5447,14 +5457,24 @@ function renderBroadcast() {
   // See-through keys out one colour. Magenta is the safe default: of the game's pictures only a few small spots
   // come near it, where green would eat into the Forest Medallion, Minuet of Forest, Farore's Wind and the Kokiri
   // Emerald. Green is there for setups that already use it (OBS's Chroma Key filter starts on green).
-  const key = S.castKey === true ? "green" : S.castKey || "";
-  const KEYS = { magenta: "#ff00ff", green: "#00ff00" };
+  // With NDI on, the background choices are the panel's own or see-through (real transparency, no key colour)
+  const ndi = NDI_OK && !!S.castNdi;
+  let key = S.castKey === true ? "green" : S.castKey || "";
+  if (ndi) key = key ? "clear" : ""; else if (key === "clear") key = "";
+  const KEYS = { magenta: "#ff00ff", green: "#00ff00", clear: "transparent" };
   const btn = (v, label, tip) => h("button", { class: key === v ? "on" : "", title: tip || "", onclick: () => { S.castKey = v || false; render(); } }, label);
   const lay = (v, label) => h("button", { class: (S.castLayout || "classic") === v ? "on" : "", onclick: () => { S.castLayout = v; render(); } }, label);
-  const opts = h("div", { class: "opts" }, lay("classic", "Classic"), lay("card", "Compact"), h("span", { style: "width:10px" }), btn("", "Dark background"),
+  const ndiBtn = NDI_OK ? [h("span", { style: "width:10px" }), h("button", { class: ndi ? "on" : "", onclick: () => { S.castNdi = !S.castNdi; render(); },
+    title: "Send this view over NDI, with a see-through background. In OBS, on this PC or another one on your network, add an NDI Source (the DistroAV plugin) and pick OOTRR Tracker. Needs NDI Tools on this PC. Keep this window open (not minimised)." }, "NDI")] : [];
+  const opts = ndi
+    ? h("div", { class: "opts" }, lay("classic", "Classic"), lay("card", "Compact"), h("span", { style: "width:10px" }), btn("", "Panel"),
+      btn("clear", "See-through", "Only the pictures, numbers, border and dividers: everything else is see-through in OBS."), ...ndiBtn)
+    : h("div", { class: "opts" }, lay("classic", "Classic"), lay("card", "Compact"), h("span", { style: "width:10px" }), btn("", "Dark background"),
     btn("magenta", "Magenta", "A magenta background behind everything but the pictures, numbers, border and dividers. In OBS, add a Chroma Key filter to the window capture, set Key Color Type to Magenta, and the video shows through."),
-    btn("green", "Green", "The same with green, OBS's default key colour. Green also takes some green out of the Forest Medallion, Minuet of Forest, Farore's Wind and the Kokiri Emerald."));
+    btn("green", "Green", "The same with green, OBS's default key colour. Green also takes some green out of the Forest Medallion, Minuet of Forest, Farore's Wind and the Kokiri Emerald."), ...ndiBtn);
   d.body.classList.toggle("key", !!key);
+  d.body.classList.toggle("ndi", ndi);
+  if (NDI_OK && ndiSent !== ndi) { ndiSent = ndi; try { window.chrome.webview.postMessage(ndi ? "ndi:on" : "ndi:off"); } catch (e) {} }
   d.body.style.setProperty("--key", KEYS[key] || "transparent");
   const tip = Date.now() < castTipUntil ? h("div", { class: "tip" }, "Hover over this window for layouts and see-through backgrounds") : null;
   d.body.replaceChildren(d.adoptNode(panel), d.adoptNode(opts), ...(tip ? [d.adoptNode(tip)] : []));
@@ -7398,11 +7418,11 @@ $("#aboutBtn").onclick = () => {
 // Popout Map Tracker (the user, 2026-11-30, in place of "Hide all but Map"): the map in a window of its own,
 // to put on a second screen while the main window keeps everything else
 let PW = null;
-// The popout's address carries this page's build (976a43435a, from tools/assemble.py), so a browser never shows it
+// The popout's address carries this page's build (6b786b7f1a, from tools/assemble.py), so a browser never shows it
 // from a copy it kept of an older page (2026-12-02: the popout kept its side columns after an update), and the
 // button always (re)loads it: an open popout from an older page is brought up to date too.
 function openPopout() {
-  const u = new URL(location.href); u.search = "?popout&v=976a43435a"; u.hash = "";
+  const u = new URL(location.href); u.search = "?popout&v=6b786b7f1a"; u.hash = "";
   PW = window.open(u.href, "ootrr-popout-map", "popup=yes,width=1000,height=800");
   if (PW) try { PW.focus(); } catch (e) {}
   if (!PW) { $("#dlgBody").replaceChildren(h("h3", {}, "Popout Map Tracker"), h("p", {}, "The browser blocked the new window. Allow pop-ups for this page (the icon at the right end of the address bar), then click Popout Map Tracker again."), h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); }
@@ -8024,7 +8044,7 @@ function b64(u8) { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += 
 function saveDiag() {
   const { seed, ...state } = S;
   const rep = {
-    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261210.60", build: "976a43435a",
+    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261210.60", build: "6b786b7f1a",
     app: window.OOTRR_APP ? { version: window.OOTRR_APP.version || null, linux: !!window.OOTRR_APP.linux } : null,
     browser: navigator.userAgent, url: location.href.split("?")[0],
     seed: seed || null, state,
