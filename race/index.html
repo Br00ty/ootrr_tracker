@@ -339,6 +339,7 @@ h2 .tilehelp{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
     <button class="btn" id="logicBtn" title="Show or hide the logic (region and rule) under every check">Show logic</button>
     <button class="btn" id="lockBtn" title="While auto-tracking (live or a watched save folder), the − and + of the Counters, Dungeon Keys and Silver Rupees can be hidden so a stray click can't change them. They work as usual when you aren't auto-tracking.">Lock counters while auto-tracking: off</button>
     <button class="btn" id="iconBtn" title="Item pictures from OOTRR's icon cache, and the game's maps for the Map Tracker">Icons &amp; Maps</button>
+    <button class="btn" id="raceBtn" title="Report your progress to an OOTRR race lobby: paste the tracker link from the lobby">Race lobby</button>
     <button class="btn" id="diagBtn" title="Saves a file with everything needed to look into a problem: your seed, the tracker's state, the last save it read, what live tracking saw and the last checks it ticked. Save it right when something looks wrong and send it with your report.">Save bug report file</button>
     <a class="btn" id="bugBtn" href="https://github.com/Br00ty/ootrr_tracker/issues/new?template=bug_report.yml" target="_blank" rel="noopener" title="Found something wrong? Open a bug report on GitHub (needs a GitHub account)">Report a bug</a>
     <button class="btn" id="aboutBtn" title="What this tracker is, which randomizer it's for, and how it was made">About</button>
@@ -2109,6 +2110,39 @@ const Seed = (() => {
   // OOTRR's race seeds (race.rs, 0.9.1 and nightly): the shared file holds only what the seed is made from (seed text,
   // settings string, game, generator) and the finished seed's checksum; where items went is in nobody's file. The
   // tracker takes its settings, like a seed's settings without the seed (manual settings).
+  // ---------- race seeds and the seed hash ----------
+  // The title screen's seed hash: five of the game's item icons picked from the full seed's checksum
+  // (randomizer/cosmetics/src/hash_art.rs pick; OOTRR's race page has the same in race/page/racefile.js), so racers
+  // can check they have the same seed. A seed file carries that checksum ("checksum"), a race file too ("hash").
+  const HASH_ICONS = ["Deku Stick", "Magic Bean", "Bomb", "Slingshot", "Boomerang", "Bombchu", "Bow", "Goron's Bracelet",
+    "Small Key", "Megaton Hammer", "Hookshot", "Deku Nut", "Din's Fire", "Farore's Wind", "Nayru's Love", "Fairy Ocarina",
+    "Bottle", "Kokiri Sword", "Master Sword", "Giant's Wallet", "Lens of Truth", "Golden Scale", "Deku Shield", "Hylian Shield",
+    "Mirror Shield", "Iron Boots", "Hover Boots", "Goron Tunic", "Zora Tunic", "Gold Skulltula Token", "Boss Key", "Gerudo Card"];
+  function murmurBytes(bytes, seed) {
+    const mix = (k) => Math.imul(((k = Math.imul(k, 0xcc9e2d51)) << 15) | (k >>> 17), 0x1b873593);
+    let h = seed >>> 0;
+    const n = bytes.length & ~3;
+    for (let i = 0; i < n; i += 4) {
+      h ^= mix(bytes[i] | (bytes[i + 1] << 8) | (bytes[i + 2] << 16) | (bytes[i + 3] << 24));
+      h = (Math.imul((h << 13) | (h >>> 19), 5) + 0xe6546b64) | 0;
+    }
+    let k = 0;
+    const t = bytes.length & 3;
+    if (t >= 3) k ^= bytes[n + 2] << 16;
+    if (t >= 2) k ^= bytes[n + 1] << 8;
+    if (t >= 1) { k ^= bytes[n]; h ^= mix(k); }
+    h ^= bytes.length; h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35);
+    return (h ^ (h >>> 16)) >>> 0;
+  }
+  // the five icon names a checksum (64 hex digits) shows, in order; null for anything else
+  function hashIcons(sum) {
+    if (typeof sum !== "string" || !/^[0-9a-f]{64}$/i.test(sum)) return null;
+    const bytes = new TextEncoder().encode(sum);
+    let v = (BigInt(murmurBytes(bytes, 0x49434f4e)) << 32n) | BigInt(murmurBytes(bytes, 0x48415348));
+    const left = HASH_ICONS.map((_, i) => i), out = [];
+    for (let k = 0; k < 5; k++) { const n = BigInt(left.length); out.push(HASH_ICONS[left.splice(Number(v % n), 1)[0]]); v /= n; }
+    return out;
+  }
   function parseRace(text, data) {
     let j;
     try { j = JSON.parse(text); } catch (e) { return null; }
@@ -2118,7 +2152,7 @@ const Seed = (() => {
     if (tooNew(j.generator)) throw new Error(tooNewText(j.generator));
     const gen = String(j.generator || "");
     const { vals, warn } = decodeSettings(j.settings, data.schema, isLegacy(gen), gen);
-    return { race: true, seed: String(j.seed || ""), hash: String(j.hash || ""), generator: gen, settingsString: j.settings, game: String(j.game || ""), vals, warn };
+    return { race: true, seed: String(j.seed || ""), hash: String(j.hash || ""), hashIcons: hashIcons(j.hash), generator: gen, settingsString: j.settings, game: String(j.game || ""), vals, warn };
   }
   function parseFile(text, data) {
     let j;
@@ -2135,7 +2169,7 @@ const Seed = (() => {
     const sw = withPlacedPatches(logicSwitches(vals, legacy, j.generator), j.placements, data);
     return {
       seed: String(j.seed || ""), generator: String(j.generator || ""), v40: true, settingsString: j.settings, game: String(j.game || ""), ap: j.ap || null,
-      placements: j.placements, shops: j.shops || {}, entrances: j.entrances || {}, spawns: j.spawns && typeof j.spawns === "object" ? j.spawns : {},
+      placements: j.placements, shops: j.shops || {}, entrances: j.entrances || {}, hashIcons: hashIcons(j.checksum), spawns: j.spawns && typeof j.spawns === "object" ? j.spawns : {},
       hints: hintsOf(String(j.seed || ""), generatorNames(j.placements, String(j.generator || "")), vals, data, String(j.generator || "")),
       vals, warn: retiredNote(warn, String(j.generator || "")), switches: sw, start: withReward(withSkipped(startItems(vals, data.start_items), vals, j.placements), String(j.seed || ""), vals), skipped: kakarikoSkip(vals) ? KAKARIKO_LOCATIONS.filter((l) => l in j.placements) : [],
     };
@@ -3006,7 +3040,7 @@ const Seed = (() => {
     }
     return out.length ? out : null;
   }
-  return { BOSSES, bossPairing, dungeonDoors, applyBosses, hintMix, startReward, rollDoors, soulItems, doorWires, wireDoors, hintsFromModOnly, RENAMES40, NIGHTLY40, followsStable, stableVersion, tooNew, tooNewText, enabled, poolOf, hintsFromGame, tradeShuffle, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, parseRace, applyEntrances, applySpawns, withFixes, shopFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9, RENAMES33, RENAMES57 };
+  return { hashIcons, BOSSES, bossPairing, dungeonDoors, applyBosses, hintMix, startReward, rollDoors, soulItems, doorWires, wireDoors, hintsFromModOnly, RENAMES40, NIGHTLY40, followsStable, stableVersion, tooNew, tooNewText, enabled, poolOf, hintsFromGame, tradeShuffle, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, parseRace, applyEntrances, applySpawns, withFixes, shopFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9, RENAMES33, RENAMES57 };
 })();
 if (typeof module !== "undefined") module.exports = Seed;
 </script>
@@ -3840,7 +3874,7 @@ const SOULS = [["Queen Gohma Soul","Gohma Soul",1,"soul"],["King Dodongo Soul","
   ["Bongo Bongo Soul","Bongo Bongo Soul",1,"soul"],["Twinrova Soul","Twinrova Soul",1,"soul"],["Ganondorf Soul","Ganondorf Soul",1,"soul"]];
 const MASTER_SWORD = ["Master Sword","Master Sword",1];
 function soulTiles() {
-  const v = (S.seed && S.seed.vals) || {};
+  const v = (S.seed ? S.seed.vals : manualVals()) || {};
   return SOULS.filter((t) => t[0] === "Ganondorf Soul" ? v.shuffle_ganon_soul === true : v.shuffle_boss_souls === "dungeons");
 }
 // each boss's soul sits beside its dungeon's boss key (the user's layout, 2026-12-04). Deku Tree, Dodongo's Cavern and
@@ -3864,7 +3898,7 @@ function soulOnlyRows() {
   return ["Deku Tree", "Dodongo's Cavern", "Jabu Jabu's Belly"].filter((d) => soulTiles().some((x) => x[0] === SOUL_OF[d]))
     .map((d) => h("tr", {}, h("td", {}, d), h("td"), h("td"), soulCell(d)));
 }
-const swordShuffled = () => !!(S.seed && S.seed.vals && S.seed.vals.shuffle_master_sword === true);
+const swordShuffled = () => { const v = S.seed ? S.seed.vals : manualVals(); return !!(v && v.shuffle_master_sword === true); };
 // Shuffle Master Sword off (or the manual settings without it): the sword is Link's as in the vanilla game, so its
 // tile is always on (the user's call, 2026-12-05). The logic reads Master_Sword only with the shuffle on.
 // Shuffle Child Wallet (1.0.0-nightly.53): the wallet tile counts the Child's Wallet too (three wallets)
@@ -4444,6 +4478,7 @@ function render() {
   const lb = $("#logicBtn"); lb.classList.toggle("on", !!S.showLogic); lb.textContent = S.showLogic ? "Hide logic" : "Show logic";
   const kb = $("#lockBtn"); kb.classList.toggle("on", !!S.lockCounts); kb.textContent = `Lock counters while auto-tracking: ${S.lockCounts ? "on" : "off"}`;
   save();
+  raceTick();
 }
 function tally(list) { const t = { g: 0, y: 0, r: 0, done: 0 }; for (const c of list) t[c.st]++; return t; }
 function renderStats() {
@@ -7139,11 +7174,11 @@ $("#aboutBtn").onclick = () => {
 // Popout Map Tracker (the user, 2026-11-30, in place of "Hide all but Map"): the map in a window of its own,
 // to put on a second screen while the main window keeps everything else
 let PW = null;
-// The popout's address carries this page's build (710d84e80a, from tools/assemble.py), so a browser never shows it
+// The popout's address carries this page's build (8d021333a0, from tools/assemble.py), so a browser never shows it
 // from a copy it kept of an older page (2026-12-02: the popout kept its side columns after an update), and the
 // button always (re)loads it: an open popout from an older page is brought up to date too.
 function openPopout() {
-  const u = new URL(location.href); u.search = "?popout&v=710d84e80a"; u.hash = "";
+  const u = new URL(location.href); u.search = "?popout&v=8d021333a0"; u.hash = "";
   PW = window.open(u.href, "ootrr-popout-map", "popup=yes,width=1000,height=800");
   if (PW) try { PW.focus(); } catch (e) {}
   if (!PW) { $("#dlgBody").replaceChildren(h("h3", {}, "Popout Map Tracker"), h("p", {}, "The browser blocked the new window. Allow pop-ups for this page (the icon at the right end of the address bar), then click Popout Map Tracker again."), h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); }
@@ -7250,7 +7285,7 @@ function useRace(r) {
   const prev = S.runSeed || (S.seed && seedId(S.seed)) || "", fresh = prev !== raceId(r);
   S.seed = null;
   S.settings = Object.fromEntries(DATA.schema.filter((x) => x.id in r.vals).map((x) => [x.id, r.vals[x.id]]));
-  S.race = { seed: r.seed, hash: r.hash, generator: r.generator, settingsString: r.settingsString, warn: r.warn || [] };
+  S.race = { seed: r.seed, hash: r.hash, icons: r.hashIcons || null, generator: r.generator, settingsString: r.settingsString, warn: r.warn || [] };
   S.runSeed = raceId(r);
   if (fresh) { newRun("new race seed: " + raceId(r)); S.reveal = {}; S.bossSeen = {}; if (!prev) S.resetAt = 0; }
   save(); W.err = ""; render();
@@ -7274,6 +7309,121 @@ function useSeed(sd) {
   apAuto(fresh);
   if (fresh) tellExperimental(sd);
 }
+// ---------- race lobby ----------
+// OOTRR's race lobbies show each racer's progress beside the others'. The lobby gives every racer a tracker link
+// ("<address>#<feed key>"): the tracker POSTs its counts to the address with the key as a bearer token, whenever a
+// count changes (at most one report every 200 ms), and again every minute so the lobby shows a "tracker" tag.
+// 403 (the player left) and 404 (the lobby is gone) stop the reports. The link only reports for that one player in
+// that one lobby, but it stays out of the tracker's state and bug report files, in its own key, and out of sight.
+var RACE = null;
+function raceInit() {
+  if (POP) return;
+  let link = "";
+  try { link = localStorage.getItem(KEY + "-race") || ""; } catch (e) {}
+  RACE = { link, last: "", sentAt: 0, timer: 0, busy: false, again: false, ok: "", err: "", counts: null };
+  setInterval(() => { if (RACE.link && RACE.last && Date.now() - RACE.sentAt >= 55000) raceSend(true); }, 15000);
+}
+function parseLobbyLink(link) {
+  const [address, key] = String(link || "").trim().split("#");
+  if (!address || !key || !/^https?:\/\/[^/]+\/.*\/progress$/i.test(address)) throw new Error("That isn't a race lobby tracker link. Copy it from the lobby, under Your progress.");
+  return { address, key };
+}
+// what the lobby is told. Items: the progression items found, counted the way the item tiles count them (each
+// upgrade one, Bottles up to 4, Magic Beans once, the Master Sword only when it is shuffled, boss souls only when
+// they are shuffled; no trade items, keys or Deku drops), so the total stays the same all race
+function raceProgress() {
+  const t = tally([...R.values()].map((c) => ({ st: c.stAll || c.st })));
+  const tiles = [...INV.filter((x) => !/Drop$/.test(x[0])), ...ARROWS, ...GEAR.filter((x) => x[0] !== "Master Sword" || swordShuffled()), ...SONGS, ...soulTiles()];
+  let done = 0, total = 0;
+  for (const [n, , m] of tiles) { const most = n === "Magic Bean" ? 1 : typeof m === "number" ? m : 1; total += most; done += Math.min(most, have(n)); }
+  const rewards = REWARDS.filter((r) => have(r[0]) > 0).length;
+  const icons = (S.seed && S.seed.hashIcons) || (!S.seed && S.race && S.race.icons) || null;
+  const out = { checks: { done: t.done, total: R.size }, items: { done, total }, rewards: { done: rewards, total: REWARDS.length } };
+  if (icons) out.hash = icons.join(", ");
+  return out;
+}
+function raceTick() {
+  if (!RACE || !RACE.link) return;
+  let p;
+  try { p = raceProgress(); } catch (e) { return; }
+  RACE.counts = p;
+  if (JSON.stringify(p) === RACE.last || RACE.timer) return;
+  // a few changes together go as one report
+  RACE.timer = setTimeout(() => { RACE.timer = 0; raceSend(false); }, 300);
+}
+async function raceSend(beat) {
+  if (!RACE || !RACE.link) return;
+  if (RACE.busy) { RACE.again = true; return; }
+  let lobby;
+  try { lobby = parseLobbyLink(RACE.link); } catch (e) { raceStop(e.message); return; }
+  let p;
+  try { p = raceProgress(); } catch (e) { return; }
+  const body = JSON.stringify(p);
+  if (!beat && body === RACE.last) return;
+  RACE.busy = true; RACE.counts = p;
+  try {
+    const r = await fetch(lobby.address, { method: "POST", headers: { Authorization: `Bearer ${lobby.key}`, "Content-Type": "application/json" }, body });
+    if (r.ok) { RACE.last = body; RACE.sentAt = Date.now(); RACE.err = ""; RACE.ok = new Date().toLocaleTimeString(); }
+    else if (r.status === 403) raceStop("The lobby doesn't know this link any more: you left the lobby or were removed. Reporting stopped.");
+    else if (r.status === 404) raceStop("That lobby is gone (lobbies close after two idle hours). Reporting stopped.");
+    else if (r.status === 429) { RACE.err = ""; setTimeout(() => raceSend(true), 1500); }
+    else RACE.err = `The lobby turned the report down (${r.status}).`;
+    if (!r.ok) diagLog("race lobby: " + r.status);
+  } catch (e) {
+    RACE.err = "Couldn't reach the lobby. The tracker tries again with the next change, or within a minute.";
+  }
+  RACE.busy = false;
+  paintRace();
+  if (RACE.again) { RACE.again = false; raceSend(false); }
+}
+function raceStart(link) {
+  parseLobbyLink(link);
+  RACE.link = link.trim(); RACE.last = ""; RACE.err = ""; RACE.ok = "";
+  try { localStorage.setItem(KEY + "-race", RACE.link); } catch (e) {}
+  diagLog("race lobby: reporting on");
+  raceSend(true);
+}
+function raceStop(why) {
+  if (RACE.timer) { clearTimeout(RACE.timer); RACE.timer = 0; }
+  RACE.link = ""; RACE.last = ""; RACE.ok = ""; RACE.err = why || "";
+  try { localStorage.removeItem(KEY + "-race"); } catch (e) {}
+  diagLog("race lobby: reporting off" + (why ? " (" + why + ")" : ""));
+  paintRace();
+}
+let raceOpen = false, raceMsg = "";
+function paintRace() {
+  const btn = $("#raceBtn");
+  if (btn && RACE) { btn.textContent = RACE.link ? "Race lobby ●" : "Race lobby"; btn.style.color = RACE.link ? (RACE.err ? "var(--red)" : "var(--gold)") : ""; }
+  if (raceOpen && $("#dlg").open) openRace();
+}
+function openRace() {
+  raceOpen = true;
+  const on = !!RACE.link;
+  let c = RACE.counts;
+  try { c = raceProgress(); } catch (e) {}
+  const field = h("input", { type: "password", placeholder: "Paste your tracker link from the lobby", autocomplete: "off", spellcheck: "false",
+    style: "flex:1;min-width:260px;background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:4px 8px" });
+  const go = () => { raceMsg = ""; try { raceStart(field.value); } catch (e) { raceMsg = e.message; } openRace(); };
+  field.onkeydown = (e) => { if (e.key === "Enter") go(); };
+  const sum = c ? [`Checks ${c.checks.done}/${c.checks.total}`, `Items ${c.items.done}/${c.items.total}`, `Stones & Medallions ${c.rewards.done}/${c.rewards.total}`] : [];
+  const err = raceMsg || RACE.err;
+  $("#dlgBody").replaceChildren(...K(
+    h("h3", {}, "Race lobby"),
+    h("p", { style: "max-width:560px;font-size:13px;line-height:1.5" }, "In an OOTRR race lobby, copy your tracker link (under ", h("b", {}, "Your progress"), ") and paste it here. The tracker then tells the lobby your checks done, items found, Spiritual Stones and Medallions, and your seed's hash, every time they change. The link is your own: keep it off stream."),
+    on ? h("div", {}, h("p", { style: "color:var(--gold)" }, RACE.ok ? `Reporting to the lobby. Last report at ${RACE.ok}.` : "Reporting to the lobby…"),
+      h("button", { class: "btn", onclick: () => { raceMsg = ""; raceStop(""); openRace(); } }, "Stop reporting"))
+      : h("div", { style: "display:flex;gap:6px;margin:8px 0" }, field, h("button", { class: "btn", style: "border-color:var(--gold)", onclick: go }, "Start reporting")),
+    err ? h("p", { style: "color:var(--red);font-size:12px" }, err) : null,
+    sum.length ? h("p", { style: "font-size:12px;color:var(--dim)" }, (on ? "Reporting: " : "Would report: ") + sum.join(" · ")) : null,
+    h("p", { style: "font-size:12px;color:var(--dim)" }, (c && c.hash) ? `Seed hash: ${c.hash}` : "No seed hash yet: load your seed file (or the race seed's file) so the lobby can check everyone is on the same seed."),
+    h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "Close"))));
+  if (!$("#dlg").open) { $("#dlg").showModal(); $("#dlg").addEventListener("close", () => { raceOpen = false; raceMsg = ""; }, { once: true }); }
+  if (!on) field.focus();
+}
+$("#raceBtn").onclick = () => openRace();
+raceInit();
+paintRace();
+
 // OOTRR's Experimental sanities (2026-11-27): their pins haven't been gone over yet, so a seed using any of them gets a note
 const EXPERIMENTAL = [["shuffle_pots", "Pots"], ["shuffle_crates", "Crates"], ["shuffle_rocks", "Small Rocks"], ["shuffle_grass", "Grass"], ["shuffle_beehives", "Beehives"]];
 function tellExperimental(sd) {
@@ -7294,7 +7444,7 @@ function paintSeed() {
     box.replaceChildren(h("span", { class: "seed", title: `${S.seed.settingsString}\nClick to see the seed's settings`, onclick: openSettings }, S.seed.ap ? `Archipelago: ${S.seed.ap.slot}` : `Seed ${S.seed.seed}`),
       h("button", { class: "btn", onclick: () => $("#seedFile").click(), title: "Load a different .ootrr seed file (or an Archipelago .apootrr)" }, "Load seed"));
   } else if (S.race) {
-    box.replaceChildren(h("span", { class: "seed", title: `A race seed: the tracker follows its settings\n${S.race.settingsString}\nClick to see the settings`, onclick: openSettings }, `Race seed ${S.race.seed}`),
+    box.replaceChildren(h("span", { class: "seed", title: `A race seed: the tracker follows its settings\n${S.race.settingsString}${S.race.icons ? `\nSeed hash: ${S.race.icons.join(", ")}` : ""}\nClick to see the settings`, onclick: openSettings }, `Race seed ${S.race.seed}`),
       h("button", { class: "btn", onclick: () => $("#seedFile").click(), title: "Load a different .ootrr seed file (or an Archipelago .apootrr)" }, "Load seed"));
   } else {
     box.replaceChildren(h("button", { class: "btn", onclick: () => $("#seedFile").click(), title: "Load the .ootrr file OOTRR generated, or your Archipelago .apootrr: the tracker takes its settings and shuffled locations" }, "Load seed"));
@@ -7305,6 +7455,9 @@ function paintSeed() {
   const notes = [];
   if (!S.seed && S.race) {
     notes.push("A race seed: its file holds only the settings, not where items are (that's how OOTRR keeps a race blind for everyone). The tracker follows its settings, so every check shows by its logic as usual, and auto-tracking ticks what you find.");
+    const rv = manualVals() || {};
+    if (rv.shuffle_entrances && rv.shuffle_entrances !== "off") notes.push("Entrances are shuffled in this race seed. A race file doesn't say which door leads where, so the logic assumes vanilla entrances.");
+    if (rv.boss_shuffle && rv.boss_shuffle !== "off") notes.push("Boss Shuffle is on in this race seed. A race file doesn't say which boss is behind which door, so the logic assumes each dungeon's own boss.");
     if (S.race.warn.length) notes.push("Settings notes: " + S.race.warn.join("; "));
   }
   if (S.seed) {
@@ -7765,7 +7918,7 @@ function b64(u8) { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += 
 function saveDiag() {
   const { seed, ...state } = S;
   const rep = {
-    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261209.58", build: "710d84e80a",
+    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261209.58", build: "8d021333a0",
     app: window.OOTRR_APP ? { version: window.OOTRR_APP.version || null, linux: !!window.OOTRR_APP.linux } : null,
     browser: navigator.userAgent, url: location.href.split("?")[0],
     seed: seed || null, state,
