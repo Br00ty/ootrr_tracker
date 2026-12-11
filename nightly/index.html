@@ -4461,8 +4461,15 @@ const GROTTO_AT = {"KF Storms Grotto":[-51.9,-62.8,"KokiriForest"],"LW Near Shor
 // spots into some grottos, such as the Zora River waterfall rupees, whose pins aren't at the hole), else the hole itself,
 // else any of its checks. A grotto with no pinned checks of its own (the HF South Gossip Stone Grotto) still gets
 // its hole's pin (2026-12-10)
+// holes placed by hand (world x, z): where the user stood at the hole, from the live helper
+const HOLE_PINS = { "Deku Theater": [5.78, -47.49] };  // 2026-12-10
 function holeSpot(i, key) {
   const n = holeName(i), cs = grottoChecks(i);
+  { const xz = HOLE_PINS[n], g = GROTTO_AT[n], cap = capOf(key.replace(/_(Child|Adult)$/, ""));
+    if (xz && g && cap && key.replace(/_(Child|Adult).*$/, "") === g[2]) {
+      const u = 0.5 + (xz[0] - cap[0]) / cap[2], v = 0.5 + ((xz[1] - cap[1]) / cap[2]) * (2000 / 1440);
+      if (u >= 0 && u <= 1 && v >= 0 && v <= 1) return [key, u, v, null, false];
+    } }
   for (const c of cs) if (c.n.startsWith(n + " ")) { const p = pinOf(pinKey(c), key); if (p) return p; }
   const xz = GROTTO_AT[n], cap = capOf(key.replace(/_(Child|Adult)$/, ""));
   if (xz && cap) {
@@ -7495,11 +7502,11 @@ $("#aboutBtn").onclick = () => {
 // Popout Map Tracker (the user, 2026-11-30, in place of "Hide all but Map"): the map in a window of its own,
 // to put on a second screen while the main window keeps everything else
 let PW = null;
-// The popout's address carries this page's build (0f594b14b4, from tools/assemble.py), so a browser never shows it
+// The popout's address carries this page's build (8dd8f2a4e7, from tools/assemble.py), so a browser never shows it
 // from a copy it kept of an older page (2026-12-02: the popout kept its side columns after an update), and the
 // button always (re)loads it: an open popout from an older page is brought up to date too.
 function openPopout() {
-  const u = new URL(location.href); u.search = "?popout&v=0f594b14b4"; u.hash = "";
+  const u = new URL(location.href); u.search = "?popout&v=8dd8f2a4e7"; u.hash = "";
   PW = window.open(u.href, "ootrr-popout-map", "popup=yes,width=1000,height=800");
   if (PW) try { PW.focus(); } catch (e) {}
   if (!PW) { $("#dlgBody").replaceChildren(h("h3", {}, "Popout Map Tracker"), h("p", {}, "The browser blocked the new window. Allow pop-ups for this page (the icon at the right end of the address bar), then click Popout Map Tracker again."), h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); }
@@ -8121,7 +8128,7 @@ function b64(u8) { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += 
 function saveDiag() {
   const { seed, ...state } = S;
   const rep = {
-    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261210.63", build: "0f594b14b4",
+    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261210.63", build: "8dd8f2a4e7",
     app: window.OOTRR_APP ? { version: window.OOTRR_APP.version || null, linux: !!window.OOTRR_APP.linux } : null,
     browser: navigator.userAgent, url: location.href.split("?")[0],
     seed: seed || null, state,
