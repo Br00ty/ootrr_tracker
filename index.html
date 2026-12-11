@@ -4452,8 +4452,9 @@ const grottoKnown = (i) => !!S.grottoSeen[Seed.GROTTOS[i][0]] || (!!GROTTO_TO &&
 // the holes in an area (index into Seed.GROTTOS)
 const holesIn = (area) => (Seed.GROTTOS || []).map((g, i) => (grottoArea(g[0]) === area ? i : -1)).filter((i) => i >= 0);
 const holeName = (i) => Seed.GROTTOS[i][0];
-// where each hole is on its map, in the game's world units (OOTRR grotto_shuffle.rs GROTTOS `at`)
-const GROTTO_AT = {"KF Storms Grotto":[-51.9,-62.8],"LW Near Shortcuts Grotto":[27.8,-28.3],"Deku Theater":[3.8,-47.5],"LW Scrubs Grotto":[20.5,-75.7],"SFM Wolfos Grotto":[-1.6,51.2],"SFM Fairy Grotto":[-4.2,1.9],"SFM Storms Grotto":[1.3,-85.5],"HF Inside Fence Grotto":[39.9,26.6],"HF Storms Grotto Near Moat":[-98.0,17.1],"HF Open Grotto":[-13.2,169.5],"HF Storms Grotto Near Kakariko":[163.3,27.4],"HF Cow Grotto":[-258.3,137.9],"HF Grotto South of LLR Tower":[39.9,342.3],"HF South Gossip Stone Grotto":[-156.1,338.4],"HF Grotto Near Zora River":[179.8,190.5],"LH Grotto":[-204.7,455.5],"Kak Redead Grotto":[-20.0,66.0],"Kak Open Grotto":[-26.8,12.4],"DMT Storms Grotto":[-1.6,-26.1],"DMT Cow Grotto":[-13.4,-6.8],"GC Grotto":[-42.2,29.3],"DMC Upper Grotto":[-17.4,52.6],"DMC Hammer Grotto":[-50.8,-0.2],"ZR Open Grotto":[-15.7,14.8],"ZR Storms Grotto":[-78.1,-16.8],"ZR Fairy Grotto":[5.2,-16.3],"ZD Storms Grotto":[17.0,-18.3],"Colossus Grotto":[-115.5,-26.7],"GV Octorok Grotto":[11.5,36.5],"GV Storms Grotto":[-45.3,-29.0],"HC Storms Grotto":[35.9,-106.2],"HF Grotto South of LLR Wall":[-36.4,290.7]};
+// where each hole is: [x, z, the game's map folder] (OOTRR grotto_shuffle.rs GROTTOS `at` and `folder`). The remake's
+// grotto rooms are under their holes on the same map (the landing and the plant out are at `at` too)
+const GROTTO_AT = {"KF Storms Grotto":[-51.9,-62.8,"KokiriForest"],"LW Near Shortcuts Grotto":[27.8,-28.3,"LostWood"],"Deku Theater":[3.8,-47.5,"LostWood"],"LW Scrubs Grotto":[20.5,-75.7,"LostWood"],"SFM Wolfos Grotto":[-1.6,51.2,"SacredForestMeadow"],"SFM Fairy Grotto":[-4.2,1.9,"SacredForestMeadow"],"SFM Storms Grotto":[1.3,-85.5,"SacredForestMeadow"],"HF Inside Fence Grotto":[39.9,26.6,"HyruleField"],"HF Storms Grotto Near Moat":[-98.0,17.1,"HyruleField"],"HF Open Grotto":[-13.2,169.5,"HyruleField"],"HF Storms Grotto Near Kakariko":[163.3,27.4,"HyruleField"],"HF Cow Grotto":[-258.3,137.9,"HyruleField"],"HF Grotto South of LLR Tower":[39.9,342.3,"HyruleField"],"HF South Gossip Stone Grotto":[-156.1,338.4,"HyruleField"],"HF Grotto Near Zora River":[179.8,190.5,"HyruleField"],"LH Grotto":[-204.7,455.5,"HyruleField"],"Kak Redead Grotto":[-20.0,66.0,"KakarikoVillage"],"Kak Open Grotto":[-26.8,12.4,"KakarikoVillage"],"DMT Storms Grotto":[-1.6,-26.1,"DeathMountainTrail"],"DMT Cow Grotto":[-13.4,-6.8,"DeathMountainTrail"],"GC Grotto":[-42.2,29.3,"GoronCity"],"DMC Upper Grotto":[-17.4,52.6,"DeathMountainCrater"],"DMC Hammer Grotto":[-50.8,-0.2,"DeathMountainCrater"],"ZR Open Grotto":[-15.7,14.8,"ZoraRiver"],"ZR Storms Grotto":[-78.1,-16.8,"ZoraRiver"],"ZR Fairy Grotto":[5.2,-16.3,"ZoraRiver"],"ZD Storms Grotto":[17.0,-18.3,"ZoraDomain"],"Colossus Grotto":[-115.5,-26.7,"DesertColossus"],"GV Octorok Grotto":[11.5,36.5,"GerudoValley"],"GV Storms Grotto":[-45.3,-29.0,"GerudoValley"],"HC Storms Grotto":[35.9,-106.2,"HyruleCastle"],"HF Grotto South of LLR Wall":[-36.4,290.7,"HyruleField"]};
 // a hole's pin on a map: where the grotto's own checks are pinned (those named after it: OOTRR also files nearby
 // spots into some grottos, such as the Zora River waterfall rupees, whose pins aren't at the hole), else the hole itself,
 // else any of its checks. LH GS Small Island is in the HF South Gossip Stone Grotto but pinned on the Lake Hylia map,
@@ -7493,11 +7494,11 @@ $("#aboutBtn").onclick = () => {
 // Popout Map Tracker (the user, 2026-11-30, in place of "Hide all but Map"): the map in a window of its own,
 // to put on a second screen while the main window keeps everything else
 let PW = null;
-// The popout's address carries this page's build (9a2fafd00b, from tools/assemble.py), so a browser never shows it
+// The popout's address carries this page's build (6a99f7a244, from tools/assemble.py), so a browser never shows it
 // from a copy it kept of an older page (2026-12-02: the popout kept its side columns after an update), and the
 // button always (re)loads it: an open popout from an older page is brought up to date too.
 function openPopout() {
-  const u = new URL(location.href); u.search = "?popout&v=9a2fafd00b"; u.hash = "";
+  const u = new URL(location.href); u.search = "?popout&v=6a99f7a244"; u.hash = "";
   PW = window.open(u.href, "ootrr-popout-map", "popup=yes,width=1000,height=800");
   if (PW) try { PW.focus(); } catch (e) {}
   if (!PW) { $("#dlgBody").replaceChildren(h("h3", {}, "Popout Map Tracker"), h("p", {}, "The browser blocked the new window. Allow pop-ups for this page (the icon at the right end of the address bar), then click Popout Map Tracker again."), h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); }
@@ -8237,7 +8238,7 @@ function b64(u8) { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += 
 function saveDiag() {
   const { seed, ...state } = S;
   const rep = {
-    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261210.63", build: "9a2fafd00b",
+    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261210.63", build: "6a99f7a244",
     app: window.OOTRR_APP ? { version: window.OOTRR_APP.version || null, linux: !!window.OOTRR_APP.linux } : null,
     browser: navigator.userAgent, url: location.href.split("?")[0],
     seed: seed || null, state,
@@ -8314,7 +8315,36 @@ function applyPeek(p, label) {
 // Where Link is (a game map name and his position, from a save or live from memory): the area and
 // the dungeon floor he's in. Returns true when the tracker's view moved.
 let popLink = null;
+// Grotto Shuffle, live (the user's idea, 2026-12-10): Link standing on a hole, then next read where that hole's grotto
+// is (another map or more than 10 units away; for a hole into its own grotto, 3 units lower) has gone down it: the hole
+// is known, and while he's in there his marker and the view stay at the hole. Walking past a hole changes nothing.
+let GPREV = null, GHOLD = null;
+function nearHole(i, map, pos, r) {
+  const g = GROTTO_AT[holeName(i)];
+  return !!g && String(map || "").replace(/_(Child|Adult).*$/, "") === g[2] && Math.hypot(pos[0] - g[0], pos[2] - g[1]) <= r;
+}
+function grottoHold(map, pos) {
+  const prev = GPREV;
+  GPREV = map && pos ? [map, pos] : null;
+  if (!GPREV || !GROTTO_TO || !grottoShuffled() || grottoUnknown()) { GHOLD = null; return null; }
+  if (GHOLD) { if (nearHole(GHOLD.t, map, pos, 15)) return GHOLD; GHOLD = null; }
+  if (!prev) return null;
+  for (let i = 0; i < GROTTO_TO.length; i++) {
+    if (!nearHole(i, prev[0], prev[1], 4)) continue;
+    const t = GROTTO_TO[i];
+    if (!nearHole(t, map, pos, 8)) continue;
+    const far = prev[0] !== map || Math.hypot(pos[0] - prev[1][0], pos[1] - prev[1][1], pos[2] - prev[1][2]) > 10, down = prev[1][1] - pos[1] > 3;
+    if (t === i ? !down : !far) continue;
+    const fresh = !S.grottoSeen[holeName(i)];
+    if (fresh) { S.grottoSeen[holeName(i)] = 1; save(); }
+    GHOLD = { t, map: prev[0], pos: prev[1], fresh };
+    return GHOLD;
+  }
+  return null;
+}
 function followLink(map, pos, child, live, rot) {
+  let opened = false;
+  if (live && pos) { const g = grottoHold(map, pos); if (g) { map = g.map; pos = g.pos; opened = g.fresh; g.fresh = false; } }
   if (!POP && POP_CH) { popLink = [map, pos, child, live, rot]; POP_CH.postMessage({ t: "link", a: popLink }); }
   const area = Auto.areaOf(map, DATA.maps, pos);
   // Link on the map: his position, and the way he last moved (the helper doesn't read his facing): the heading
@@ -8345,7 +8375,7 @@ function followLink(map, pos, child, live, rot) {
   lastMap = area || "";
   const moved = before !== `${S.area}|${S.mapAge}|${JSON.stringify(S.floor)}`;
   if (!moved) placeLink();
-  return moved;
+  return moved || opened;
 }
 
 async function newestSave(dir) {
