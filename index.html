@@ -4449,6 +4449,9 @@ const grottoKnown = (i) => !!S.grottoSeen[Seed.GROTTOS[i][0]] || (!!GROTTO_TO &&
 // the holes in an area (index into Seed.GROTTOS)
 const holesIn = (area) => (Seed.GROTTOS || []).map((g, i) => (grottoArea(g[0]) === area ? i : -1)).filter((i) => i >= 0);
 const holeName = (i) => Seed.GROTTOS[i][0];
+// a hole on a map: child-only holes (HC Storms Grotto, HF Grotto South of LLR Wall) aren't there as adult (the user,
+// 2026-12-10)
+const holeOnMap = (i, key) => !(Seed.GROTTOS[i][1] && /_Adult$/.test(key || ""));
 // where each hole is: [x, z, the game's map folder] (OOTRR grotto_shuffle.rs GROTTOS `at` and `folder`, with HF South
 // Gossip Stone Grotto and HF Grotto South of LLR Tower given each other's spots: OOTRR has them the wrong way round, see
 // GROTTO_SITE_SWAP in seed.js). The remake's
@@ -6707,7 +6710,7 @@ function mapPins(area, key, list) {
   }
   // Grotto Shuffle: each hole on this map (where its own grotto's checks are pinned) is one pin with the checks of the
   // grotto it leads into, or "?"
-  if (grottoShuffled() && !S.pinEdit) for (const i of holesIn(area)) {
+  if (grottoShuffled() && !S.pinEdit) for (const i of holesIn(area).filter((k) => holeOnMap(k, key))) {
     const p = holeSpot(i, key);
     if (!p) continue;
     const id = `grotto:${i}`, open = pinOpen === id, hid = !grottoKnown(i), t = GROTTO_TO[i];
@@ -6775,7 +6778,7 @@ function mapSide(area, key, list) {
     h("span", { class: "door" + (bossKnown ? "" : " hid") }, bossKnown ? `boss: ${Seed.BOSSES[BOSS_TO[bi]][1]}` : "boss: ?"),
     h("span", { class: "nm", style: "color:var(--dim)" }, bossKnown ? (BOSS_TO[bi] === bi ? "This dungeon kept its own boss" : `${areaName(Seed.BOSSES[BOSS_TO[bi]][0])}'s boss is in this dungeon's boss room; its checks are listed here`) : "Bosses are shuffled: go through the boss door to see which boss is in here"));
   // Grotto Shuffle: the holes here that have no pin (their own grotto has no tracked check with a pin on this map)
-  const lone = grottoShuffled() ? holesIn(area).filter((i) => !grottoChecks(i).some((c) => pinOf(pinKey(c), key))) : [];
+  const lone = grottoShuffled() ? holesIn(area).filter((i) => holeOnMap(i, key) && !holeSpot(i, key)) : [];
   const holeNote = lone.length ? [h("h2", {}, "Grotto holes"), lone.map((i) => {
     const known = grottoKnown(i), cs = known ? grottoChecks(GROTTO_TO[i]) : [];
     return [h("div", { class: "ck" }, grottoChip(i)), cs.map((c) => ckRow(c, renderMap))];
@@ -7492,11 +7495,11 @@ $("#aboutBtn").onclick = () => {
 // Popout Map Tracker (the user, 2026-11-30, in place of "Hide all but Map"): the map in a window of its own,
 // to put on a second screen while the main window keeps everything else
 let PW = null;
-// The popout's address carries this page's build (baab411dc8, from tools/assemble.py), so a browser never shows it
+// The popout's address carries this page's build (4bb4132b83, from tools/assemble.py), so a browser never shows it
 // from a copy it kept of an older page (2026-12-02: the popout kept its side columns after an update), and the
 // button always (re)loads it: an open popout from an older page is brought up to date too.
 function openPopout() {
-  const u = new URL(location.href); u.search = "?popout&v=baab411dc8"; u.hash = "";
+  const u = new URL(location.href); u.search = "?popout&v=4bb4132b83"; u.hash = "";
   PW = window.open(u.href, "ootrr-popout-map", "popup=yes,width=1000,height=800");
   if (PW) try { PW.focus(); } catch (e) {}
   if (!PW) { $("#dlgBody").replaceChildren(h("h3", {}, "Popout Map Tracker"), h("p", {}, "The browser blocked the new window. Allow pop-ups for this page (the icon at the right end of the address bar), then click Popout Map Tracker again."), h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); }
@@ -8118,7 +8121,7 @@ function b64(u8) { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += 
 function saveDiag() {
   const { seed, ...state } = S;
   const rep = {
-    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261210.63", build: "baab411dc8",
+    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261210.63", build: "4bb4132b83",
     app: window.OOTRR_APP ? { version: window.OOTRR_APP.version || null, linux: !!window.OOTRR_APP.linux } : null,
     browser: navigator.userAgent, url: location.href.split("?")[0],
     seed: seed || null, state,
@@ -8217,7 +8220,7 @@ function grottoHold(map, pos) {
     let i = -1, best = r;
     for (let k = 0; k < GROTTO_TO.length; k++) {
       const g = GROTTO_AT[holeName(k)];
-      if (!g || g[2] !== fold(m)) continue;
+      if (!g || g[2] !== fold(m) || !holeOnMap(k, m)) continue;
       const d = Math.hypot(p[0] - g[0], p[2] - g[1]);
       if (d < best) { best = d; i = k; }
     }
