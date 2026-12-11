@@ -4637,7 +4637,7 @@ function saveDiag() {
     app: window.OOTRR_APP ? { version: window.OOTRR_APP.version || null, linux: !!window.OOTRR_APP.linux } : null,
     browser: navigator.userAgent, url: location.href.split("?")[0],
     seed: seed || null, state,
-    live: { on: LIVE.on, err: LIVE.err || "", read: LIVE.read || null, state: LIVE.state || null },
+    live: { on: LIVE.on, err: LIVE.err || "", read: LIVE.read || null, state: LIVE.state || null, trail: typeof LIVE_TRAIL !== "undefined" ? LIVE_TRAIL : null, grottoTo: typeof GROTTO_TO !== "undefined" ? GROTTO_TO : null, grottoSeen: S.grottoSeen || null },
     watch: { mode: W.mode || "", err: W.err || "", name: W.name || "", read: W.read || null },
     archipelago: { state: AP.state, why: AP.why || "", room: apRoom(), checked: [...AP.done] },
     log: DIAG.log, saveInfo: DIAG.saveInfo, save: DIAG.save ? b64(DIAG.save) : null,
@@ -4710,7 +4710,7 @@ function applyPeek(p, label) {
 // Where Link is (a game map name and his position, from a save or live from memory): the area and
 // the dungeon floor he's in. Returns true when the tracker's view moved.
 let popLink = null;
-// Grotto Shuffle, live (the user's idea, 2026-12-10): Link standing on a hole, then next read where that hole's grotto
+// Grotto Shuffle, live (the user's idea, 2026-12-10): Link at a hole (within 10 units: reads come once a second), then next read where that hole's grotto
 // is (another map or more than 10 units away; for a hole into its own grotto, 3 units lower) has gone down it: the hole
 // is known, and while he's in there his marker and the view stay at the hole. Walking past a hole changes nothing.
 let GPREV = null, GHOLD = null;
@@ -4725,9 +4725,9 @@ function grottoHold(map, pos) {
   if (GHOLD) { if (nearHole(GHOLD.t, map, pos, 15)) return GHOLD; GHOLD = null; }
   if (!prev) return null;
   for (let i = 0; i < GROTTO_TO.length; i++) {
-    if (!nearHole(i, prev[0], prev[1], 4)) continue;
+    if (!nearHole(i, prev[0], prev[1], 10)) continue;
     const t = GROTTO_TO[i];
-    if (!nearHole(t, map, pos, 8)) continue;
+    if (!nearHole(t, map, pos, 12)) continue;
     const far = prev[0] !== map || Math.hypot(pos[0] - prev[1][0], pos[1] - prev[1][1], pos[2] - prev[1][2]) > 10, down = prev[1][1] - pos[1] > 3;
     if (t === i ? !down : !far) continue;
     const fresh = !S.grottoSeen[holeName(i)];
@@ -4737,7 +4737,10 @@ function grottoHold(map, pos) {
   }
   return null;
 }
+// the last 40 live positions, for bug reports (how a grotto drop looked)
+const LIVE_TRAIL = [];
 function followLink(map, pos, child, live, rot) {
+  if (live && pos) { LIVE_TRAIL.push([Date.now(), map, pos.map((x) => Math.round(x * 100) / 100), GHOLD ? GHOLD.t : null]); if (LIVE_TRAIL.length > 40) LIVE_TRAIL.shift(); }
   let opened = false;
   if (live && pos) { const g = grottoHold(map, pos); if (g) { map = g.map; pos = g.pos; opened = g.fresh; g.fresh = false; } }
   if (!POP && POP_CH) { popLink = [map, pos, child, live, rot]; POP_CH.postMessage({ t: "link", a: popLink }); }
