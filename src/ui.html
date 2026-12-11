@@ -4614,25 +4614,36 @@ function grottoHold(map, pos) {
   if (!GPREV || !GROTTO_TO || !grottoShuffled() || grottoUnknown()) { GHOLD = null; return null; }
   const fold = (m) => String(m || "").replace(/_(Child|Adult).*$/, "");
   const still = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]) < 3;
-  // in a grotto: the game names the grotto's own map while Link's map position stays where he went down; he's out
-  // when the map is the hole's again (or he moves)
-  if (GHOLD) { if (map !== GHOLD.map && still(pos, GHOLD.pos)) return GHOLD; GHOLD = null; return null; }
-  // a way in (seen in the user's bug report, 2026-12-10): the map name changes and his position doesn't, at a hole whose
-  // grotto (in this seed) is on the new map. A grotto on the hole's own map can't be told this way
-  if (!prev || prev[0] === map || !still(pos, prev[1])) return null;
-  let i = -1, best = 12;
-  for (let k = 0; k < GROTTO_TO.length; k++) {
-    const g = GROTTO_AT[holeName(k)];
-    if (!g || g[2] !== fold(prev[0])) continue;
-    const d = Math.hypot(prev[1][0] - g[0], prev[1][2] - g[1]);
-    if (d < best) { best = d; i = k; }
+  // in a grotto, Link's map position stays frozen at the hole he went down (the map name may turn to the grotto's own
+  // map): hold until he moves (he comes out beside the hole)
+  if (GHOLD) { if (still(pos, GHOLD.pos)) return GHOLD; GHOLD = null; return null; }
+  if (!prev) return null;
+  // the hole nearest a spot, on that spot's map
+  const holeAt = (m, p, r) => {
+    let i = -1, best = r;
+    for (let k = 0; k < GROTTO_TO.length; k++) {
+      const g = GROTTO_AT[holeName(k)];
+      if (!g || g[2] !== fold(m)) continue;
+      const d = Math.hypot(p[0] - g[0], p[2] - g[1]);
+      if (d < best) { best = d; i = k; }
+    }
+    return i;
+  };
+  // ways in, from the user's bug reports (2026-12-10):
+  // a) he drops onto the hole's very centre (within 1 unit of OOTRR's `at`; walking round a hole stays 1.5-3 off it),
+  //    a little lower than the read before (Kak Open, Kak Redead, LH Grotto: 0.7-1.1 lower). Works on every map
+  // b) the map name turns to the grotto's own map while his position stays put, at a hole whose grotto in this seed is
+  //    on that map (in case the read at the centre was missed)
+  let i = -1, at = prev;
+  if (map === prev[0] && prev[1][1] - pos[1] >= 0.4) { i = holeAt(map, pos, 1); at = [map, pos]; }
+  if (i < 0 && map !== prev[0] && still(pos, prev[1])) {
+    const k = holeAt(prev[0], prev[1], 12), tg = k >= 0 && GROTTO_AT[holeName(GROTTO_TO[k])];
+    if (tg && tg[2] === fold(map)) i = k;
   }
   if (i < 0) return null;
-  const t = GROTTO_TO[i], tg = GROTTO_AT[holeName(t)];
-  if (!tg || tg[2] !== fold(map)) return null;
   const fresh = !S.grottoSeen[holeName(i)];
   if (fresh) { S.grottoSeen[holeName(i)] = 1; save(); }
-  GHOLD = { t, map: prev[0], pos: prev[1], fresh };
+  GHOLD = { t: GROTTO_TO[i], map: at[0], pos: at[1], fresh };
   return GHOLD;
 }
 // the last 40 live positions, for bug reports (how a grotto drop looked)
