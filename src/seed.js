@@ -827,7 +827,7 @@ const Seed = (() => {
   // and the inside door's rule of the boss it leads to when that boss keeps its key rule inside); the boss room's way
   // back leads to the dungeon Link came from (open for the child bosses, shut for the adult ones), and the boss's blue
   // warp lands outside that dungeon's door. at: the dungeon behind each door (applyEntrances), for the warps.
-  function applyBosses(E, w, to, T, lay) {
+  function applyBosses(E, w, to, T, lay, gen) {
     if (!to) return;
     const reg = (n) => { const i = w.rix.get(n); if (i === undefined) throw new Error(`boss shuffle: the logic has no region ${n}`); return i; };
     const room = BOSSES.map((b) => reg(b[2])), before = BOSSES.map((b) => reg(b[3][0]));
@@ -866,7 +866,15 @@ const Seed = (() => {
       if (l < 0 || r === undefined) return;
       moveLoc(w, l, r);
     });
+    // 1.0.0-nightly.61: when Morpha isn't behind the Water Temple's boss door, the Lake Hylia way into the Water Temple
+    // also needs the Iron Boots (boss_shuffle.rs WATER_ENTRY); seeds from older nightlies were made without it
+    const wt = BOSSES.findIndex((b) => b[0] === "Water Temple");
+    if (wt >= 0 && to[wt] !== wt && !olderThan(gen, NIGHTLY61)) {
+      const e = w.exits.findIndex((x) => x.name === "Lake Hylia -> Water Temple Lobby"), boots = w.items.find("Iron Boots");
+      if (e >= 0 && boots !== undefined) E.rewire(w, e, w.exits[e].to, [w.exits[e].rule.node, { t: "has", i: boots, k: 1 }]);
+    }
   }
+  const NIGHTLY61 = "ootrr-core 1.0.0-nightly.20261210.61";
   // move a location (or event) to another region, as OOTRR's move_loc
   function moveLoc(w, l, to) {
     const from = w.locs[l].region;
@@ -1253,7 +1261,7 @@ const Seed = (() => {
         const loc_fixes = olderThan(sd.generator, NIGHTLY47) ? {} : { ...((sd.vals && sd.vals.shuffle_child_wallet === true && data.shop_rules_cw) || data.shop_rules || {}) };
         w = E.buildWorld({ ...data, loc_fixes }, applySwitches(data.settings, sd.switches), patchesOf(sd.switches));
       }
-      { const lay = applyEntrances(w, data.entrances, dungeonDoors(sd.entrances), data.entr_roll); applyBosses(E, w, bossPairing(sd.entrances), data.entr_roll, lay); applyGrottos(w, grottoPairing(sd.entrances)); }
+      { const lay = applyEntrances(w, data.entrances, dungeonDoors(sd.entrances), data.entr_roll); applyBosses(E, w, bossPairing(sd.entrances), data.entr_roll, lay, sd.generator); applyGrottos(w, grottoPairing(sd.entrances)); }
       applySpawns(w, data.spawn_spots, sd.spawns);
     } catch (e) { return none; }
     const id = (n) => w.items.find(n), tri = id("Triforce");
