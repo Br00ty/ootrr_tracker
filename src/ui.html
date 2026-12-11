@@ -868,8 +868,15 @@ const GROTTO_AT = {"KF Storms Grotto":[-51.9,-62.8,"KokiriForest"],"LW Near Shor
 // spots into some grottos, such as the Zora River waterfall rupees, whose pins aren't at the hole), else the hole itself,
 // else any of its checks. A grotto with no pinned checks of its own (the HF South Gossip Stone Grotto) still gets
 // its hole's pin (2026-12-10)
+// holes placed by hand (world x, z): where the user stood at the hole, from the live helper
+const HOLE_PINS = { "Deku Theater": [5.78, -47.49] };  // 2026-12-10
 function holeSpot(i, key) {
   const n = holeName(i), cs = grottoChecks(i);
+  { const xz = HOLE_PINS[n], g = GROTTO_AT[n], cap = capOf(key.replace(/_(Child|Adult)$/, ""));
+    if (xz && g && cap && key.replace(/_(Child|Adult).*$/, "") === g[2]) {
+      const u = 0.5 + (xz[0] - cap[0]) / cap[2], v = 0.5 + ((xz[1] - cap[1]) / cap[2]) * (2000 / 1440);
+      if (u >= 0 && u <= 1 && v >= 0 && v <= 1) return [key, u, v, null, false];
+    } }
   for (const c of cs) if (c.n.startsWith(n + " ")) { const p = pinOf(pinKey(c), key); if (p) return p; }
   const xz = GROTTO_AT[n], cap = capOf(key.replace(/_(Child|Adult)$/, ""));
   if (xz && cap) {
