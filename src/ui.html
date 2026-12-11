@@ -842,6 +842,15 @@ function grottoOfCheck(n) {
   return i === undefined ? -1 : i;
 }
 const grottoChecks = (g) => [...R.values()].filter((c) => grottoOfCheck(c.n) === g);
+// the area a check is listed under: with grottos shuffled, a grotto's checks stay hidden (null) until the player knows
+// which hole leads into it (went down it, or clicked its "?"), then list under that hole's area (the user, 2026-12-10)
+function listArea(c) {
+  if (!GROTTO_TO || !grottoShuffled() || S.pinEdit) return c.a;
+  const g = grottoOfCheck(c.n);
+  if (g < 0) return c.a;
+  const into = GROTTO_TO.indexOf(g);
+  return into >= 0 && grottoKnown(into) ? grottoArea(holeName(into)) : null;
+}
 // is hole i's grotto known? clicked, or a check done in the grotto it leads to
 const grottoKnown = (i) => !!S.grottoSeen[Seed.GROTTOS[i][0]] || (!!GROTTO_TO && grottoChecks(GROTTO_TO[i]).some((c) => isDone(c.n)));
 // the holes in an area (index into Seed.GROTTOS)
@@ -3396,7 +3405,7 @@ function renderItems() {
   el.scrollTop = top; el2.scrollTop = top2;
 }
 function areaRow(name, also = [], onMap = false) {
-  const list = [...R.values()].filter((c) => { const a = onMap ? mapAreaOfCheck(c) : c.a; return a === name || also.includes(a); });
+  const list = [...R.values()].filter((c) => { const la = listArea(c); if (la === null) return false; const a = onMap ? (la === c.a ? mapAreaOfCheck(c) : mapAreaOf(la)) : la; return a === name || also.includes(a); });
   if (!list.length) return null;
   const t = tally(list);
   // with dungeon entrances shuffled, where the dungeon's door is (hidden until the player uncovers it)
@@ -3665,7 +3674,7 @@ function renderChecks() {
 }
 // an area's check list, as the Location Tracker shows it; again() redraws whatever holds it
 function checksPanel(area, again) {
-  const list = [...R.values()].filter((c) => c.a === area);
+  const list = [...R.values()].filter((c) => listArea(c) === area);
   const t = tally(list);
   const vis = list.filter((c) => S.show[c.st]);
   const order = { g: 0, y: 1, r: 2, done: 3 };
