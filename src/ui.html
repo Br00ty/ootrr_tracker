@@ -856,6 +856,9 @@ const grottoKnown = (i) => !!S.grottoSeen[Seed.GROTTOS[i][0]] || (!!GROTTO_TO &&
 // the holes in an area (index into Seed.GROTTOS)
 const holesIn = (area) => (Seed.GROTTOS || []).map((g, i) => (grottoArea(g[0]) === area ? i : -1)).filter((i) => i >= 0);
 const holeName = (i) => Seed.GROTTOS[i][0];
+// a hole on a map: child-only holes (HC Storms Grotto, HF Grotto South of LLR Wall) aren't there as adult (the user,
+// 2026-12-10)
+const holeOnMap = (i, key) => !(Seed.GROTTOS[i][1] && /_Adult$/.test(key || ""));
 // where each hole is: [x, z, the game's map folder] (OOTRR grotto_shuffle.rs GROTTOS `at` and `folder`, with HF South
 // Gossip Stone Grotto and HF Grotto South of LLR Tower given each other's spots: OOTRR has them the wrong way round, see
 // GROTTO_SITE_SWAP in seed.js). The remake's
@@ -3115,7 +3118,7 @@ function mapPins(area, key, list) {
   }
   // Grotto Shuffle: each hole on this map (where its own grotto's checks are pinned) is one pin with the checks of the
   // grotto it leads into, or "?"
-  if (grottoShuffled() && !S.pinEdit) for (const i of holesIn(area)) {
+  if (grottoShuffled() && !S.pinEdit) for (const i of holesIn(area).filter((k) => holeOnMap(k, key))) {
     const p = holeSpot(i, key);
     if (!p) continue;
     const id = `grotto:${i}`, open = pinOpen === id, hid = !grottoKnown(i), t = GROTTO_TO[i];
@@ -3183,7 +3186,7 @@ function mapSide(area, key, list) {
     h("span", { class: "door" + (bossKnown ? "" : " hid") }, bossKnown ? `boss: ${Seed.BOSSES[BOSS_TO[bi]][1]}` : "boss: ?"),
     h("span", { class: "nm", style: "color:var(--dim)" }, bossKnown ? (BOSS_TO[bi] === bi ? "This dungeon kept its own boss" : `${areaName(Seed.BOSSES[BOSS_TO[bi]][0])}'s boss is in this dungeon's boss room; its checks are listed here`) : "Bosses are shuffled: go through the boss door to see which boss is in here"));
   // Grotto Shuffle: the holes here that have no pin (their own grotto has no tracked check with a pin on this map)
-  const lone = grottoShuffled() ? holesIn(area).filter((i) => !grottoChecks(i).some((c) => pinOf(pinKey(c), key))) : [];
+  const lone = grottoShuffled() ? holesIn(area).filter((i) => holeOnMap(i, key) && !holeSpot(i, key)) : [];
   const holeNote = lone.length ? [h("h2", {}, "Grotto holes"), lone.map((i) => {
     const known = grottoKnown(i), cs = known ? grottoChecks(GROTTO_TO[i]) : [];
     return [h("div", { class: "ck" }, grottoChip(i)), cs.map((c) => ckRow(c, renderMap))];
@@ -4743,7 +4746,7 @@ function grottoHold(map, pos) {
     let i = -1, best = r;
     for (let k = 0; k < GROTTO_TO.length; k++) {
       const g = GROTTO_AT[holeName(k)];
-      if (!g || g[2] !== fold(m)) continue;
+      if (!g || g[2] !== fold(m) || !holeOnMap(k, m)) continue;
       const d = Math.hypot(p[0] - g[0], p[2] - g[1]);
       if (d < best) { best = d; i = k; }
     }
