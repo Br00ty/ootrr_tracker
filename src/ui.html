@@ -4712,9 +4712,8 @@ function applyPeek(p, label) {
 // Where Link is (a game map name and his position, from a save or live from memory): the area and
 // the dungeon floor he's in. Returns true when the tracker's view moved.
 let popLink = null;
-// Grotto Shuffle, live (the user's idea, 2026-12-10): Link at a hole (within 10 units: reads come once a second), then next read where that hole's grotto
-// is (another map or more than 10 units away; for a hole into its own grotto, 3 units lower) has gone down it: the hole
-// is known, and while he's in there his marker and the view stay at the hole. Walking past a hole changes nothing.
+// Grotto Shuffle, live (the user's idea, 2026-12-10): when Link goes down a hole, the hole is known (its pin shows the
+// grotto and its checks), and while he's in there his marker and the view stay at the hole he went down.
 let GPREV = null, GHOLD = null;
 function nearHole(i, map, pos, r) {
   const g = GROTTO_AT[holeName(i)];
@@ -4724,17 +4723,26 @@ function grottoHold(map, pos) {
   const prev = GPREV;
   GPREV = map && pos ? [map, pos] : null;
   if (!GPREV || !GROTTO_TO || !grottoShuffled() || grottoUnknown()) { GHOLD = null; return null; }
-  if (GHOLD) { if (nearHole(GHOLD.t, map, pos, 15)) return GHOLD; GHOLD = null; }
+  // in a grotto: stay until he's out (away from its spot); the read that takes him out is never a way in
+  if (GHOLD) { if (nearHole(GHOLD.t, map, pos, 20)) return GHOLD; GHOLD = null; return null; }
   if (!prev) return null;
-  for (let i = 0; i < GROTTO_TO.length; i++) {
-    if (!nearHole(i, prev[0], prev[1], 10)) continue;
-    const t = GROTTO_TO[i];
-    if (!nearHole(t, map, pos, 12)) continue;
-    const far = prev[0] !== map || Math.hypot(pos[0] - prev[1][0], pos[1] - prev[1][1], pos[2] - prev[1][2]) > 10, down = prev[1][1] - pos[1] > 3;
-    if (t === i ? !down : !far) continue;
+  // the user, 2026-12-10: in Grotto Shuffle the view never moves to the grotto's own map. Any sudden arrival at a grotto's
+  // spot (another map, more than 40 units across in one read, or 3 units straight down at its own hole) is a way in, and
+  // only one hole leads to each grotto, so that's the hole he went down
+  const fold = (m) => String(m || "").replace(/_(Child|Adult).*$/, "");
+  const across = Math.hypot(pos[0] - prev[1][0], pos[2] - prev[1][2]), down = prev[1][1] - pos[1];
+  for (let t = 0; t < GROTTO_TO.length; t++) {
+    if (!nearHole(t, map, pos, 15)) continue;
+    const i = GROTTO_TO.indexOf(t);
+    if (i < 0) continue;
+    const jumped = prev[0] !== map || across > 40 || (i === t && across < 15 && down > 3);
+    if (!jumped) continue;
+    const g = GROTTO_AT[holeName(i)];
+    // the view stays where he went down: his last spot if that was on the hole's map, else the hole itself
+    const at = fold(prev[0]) === g[2] ? prev : [`${g[2]}_${/_Adult/.test(prev[0]) ? "Adult" : "Child"}`, [g[0], prev[1][1], g[1]]];
     const fresh = !S.grottoSeen[holeName(i)];
     if (fresh) { S.grottoSeen[holeName(i)] = 1; save(); }
-    GHOLD = { t, map: prev[0], pos: prev[1], fresh };
+    GHOLD = { t, map: at[0], pos: at[1], fresh };
     return GHOLD;
   }
   return null;
