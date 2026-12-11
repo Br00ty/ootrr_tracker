@@ -14,6 +14,9 @@ kits.pieces={...kits.late,'Triforce Piece':12,'Light Arrows':1,'Time Travel':1};
 // 1.0.0-nightly.53: late as adult with every keyring, which count as their dungeon's keys only with keyrings on
 kits.rings={...kits.late,'Time Travel':1};
 for (const d of ['Forest Temple','Fire Temple','Water Temple','Spirit Temple','Shadow Temple','Bottom of the Well','Gerudo Training Ground']) kits.rings[`Small Key Ring (${d})`]=1;
+// 1.0.0-nightly.61: late as adult without the Iron Boots (Longshot and Gold Scale): with Boss Shuffle moving Morpha, the
+// Lake Hylia way into the Water Temple needs the boots
+kits.noboots={...kits.late,'Time Travel':1}; delete kits.noboots['Iron Boots'];
 let bad=0;
 const LIST=['default','keysanity','wild','dungeons','dungeons_plain','rewards','rewards_own','door08a','door08b','door08c','prel08','night1','night2','night3','night4','night5','night6','night7','night8','night9','night10','night11','night12','night13','night14','night15','night16','night17','bridge6','bridge3','block1','block2','night18','night19','night20','night21','night22','night23','bosses','bosses_age','tcg','grottos','grottos_er'];
 for (const f of (process.env.ONLY ? process.env.ONLY.split(',') : LIST)) {
@@ -29,7 +32,7 @@ for (const f of (process.env.ONLY ? process.env.ONLY.split(',') : LIST)) {
   const loc_fixes=Seed.shopFixes(data,sd.placements,sd.shops,sd.vals&&sd.vals.shuffle_child_wallet===true);
   const w=E.buildWorld({...data,loc_fixes},settings,Seed.patchesOf(sd.switches));
   // the dungeon doors, then (after nightly .56) the boss doors, which share the seed's entrances map
-  { const lay=Seed.applyEntrances(w,data.entrances,Seed.dungeonDoors(sd.entrances),data.entr_roll); Seed.applyBosses(E,w,Seed.bossPairing(sd.entrances),data.entr_roll,lay); Seed.applyGrottos(w,Seed.grottoPairing(sd.entrances)); }
+  { const lay=Seed.applyEntrances(w,data.entrances,Seed.dungeonDoors(sd.entrances),data.entr_roll); Seed.applyBosses(E,w,Seed.bossPairing(sd.entrances),data.entr_roll,lay,sd.generator); Seed.applyGrottos(w,Seed.grottoPairing(sd.entrances)); }
   Seed.applySpawns(w,data.spawn_spots,sd.spawns);
   const placed=new Set(Object.keys(sd.placements));
   const p=new Array(w.locs.length).fill(null);
