@@ -894,6 +894,18 @@ const Seed = (() => {
     ["DMT Storms Grotto"], ["DMT Cow Grotto"], ["GC Grotto"], ["DMC Upper Grotto"], ["DMC Hammer Grotto"], ["ZR Open Grotto"], ["ZR Storms Grotto"], ["ZR Fairy Grotto"],
     ["ZD Storms Grotto"], ["Colossus Grotto"], ["GV Octorok Grotto"], ["GV Storms Grotto"], ["HC Storms Grotto", true], ["HF Grotto South of LLR Wall", true]];
   const grottoIndex = (n) => GROTTOS.findIndex((g) => g[0].toLowerCase() === String(n).toLowerCase());
+  // OOTRR's grotto table (grotto_shuffle.rs GROTTOS) gives two Hyrule Field grottos each other's spots: what it calls
+  // HF South Gossip Stone Grotto (-156, 338) is the grotto South of LLR Tower (the HF GS Grotto South of LLR Tower pin is
+  // beside it), and what it calls HF Grotto South of LLR Tower (40, 342) is the South Gossip Stone Grotto (a gossip stone
+  // and the HF GS South Gossip Stone Grotto Crate pin are beside it). The game warps by spot, so a seed's "Grotto X": "Y"
+  // means the hole at X's spot leads to Y's spot; the user, 2026-12-10: DMT Cow Grotto → "HF South Gossip Stone Grotto"
+  // landed in the grotto South of LLR Tower. Reported to REALAZK
+  const GROTTO_SITE_SWAP = [["HF South Gossip Stone Grotto", "HF Grotto South of LLR Tower"]];
+  function siteGrotto(i) {
+    const n = GROTTOS[i][0];
+    for (const [a, b] of GROTTO_SITE_SWAP) { if (n === a) return grottoIndex(b); if (n === b) return grottoIndex(a); }
+    return i;
+  }
   function grottoPairing(map) {
     const to = GROTTOS.map((_, i) => i);
     let any = false;
@@ -902,7 +914,7 @@ const Seed = (() => {
       any = true;
       const i = grottoIndex(k.slice(GROTTO_KEY.length)), t = grottoIndex(v);
       if (i < 0 || t < 0) throw new Error(`the seed has a grotto the tracker doesn't know: ${k} → ${v}`);
-      to[i] = t;
+      to[siteGrotto(i)] = siteGrotto(t);
     }
     if (!any) return null;
     if (new Set(to).size !== GROTTOS.length || to.some((t, i) => !!GROTTOS[i][1] !== !!GROTTOS[t][1])) throw new Error("the seed's grottos don't use every grotto once within its age");
