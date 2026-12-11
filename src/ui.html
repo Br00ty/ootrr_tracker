@@ -4612,29 +4612,28 @@ function grottoHold(map, pos) {
   const prev = GPREV;
   GPREV = map && pos ? [map, pos] : null;
   if (!GPREV || !GROTTO_TO || !grottoShuffled() || grottoUnknown()) { GHOLD = null; return null; }
-  // in a grotto: stay until he's out (away from its spot); the read that takes him out is never a way in
-  if (GHOLD) { if (nearHole(GHOLD.t, map, pos, 20)) return GHOLD; GHOLD = null; return null; }
-  if (!prev) return null;
-  // the user, 2026-12-10: in Grotto Shuffle the view never moves to the grotto's own map. Any sudden arrival at a grotto's
-  // spot (another map, more than 40 units across in one read, or 3 units straight down at its own hole) is a way in, and
-  // only one hole leads to each grotto, so that's the hole he went down
   const fold = (m) => String(m || "").replace(/_(Child|Adult).*$/, "");
-  const across = Math.hypot(pos[0] - prev[1][0], pos[2] - prev[1][2]), down = prev[1][1] - pos[1];
-  for (let t = 0; t < GROTTO_TO.length; t++) {
-    if (!nearHole(t, map, pos, 15)) continue;
-    const i = GROTTO_TO.indexOf(t);
-    if (i < 0) continue;
-    const jumped = prev[0] !== map || across > 40 || (i === t && across < 15 && down > 3);
-    if (!jumped) continue;
-    const g = GROTTO_AT[holeName(i)];
-    // the view stays where he went down: his last spot if that was on the hole's map, else the hole itself
-    const at = fold(prev[0]) === g[2] ? prev : [`${g[2]}_${/_Adult/.test(prev[0]) ? "Adult" : "Child"}`, [g[0], prev[1][1], g[1]]];
-    const fresh = !S.grottoSeen[holeName(i)];
-    if (fresh) { S.grottoSeen[holeName(i)] = 1; save(); }
-    GHOLD = { t, map: at[0], pos: at[1], fresh };
-    return GHOLD;
+  const still = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]) < 3;
+  // in a grotto: the game names the grotto's own map while Link's map position stays where he went down; he's out
+  // when the map is the hole's again (or he moves)
+  if (GHOLD) { if (map !== GHOLD.map && still(pos, GHOLD.pos)) return GHOLD; GHOLD = null; return null; }
+  // a way in (seen in the user's bug report, 2026-12-10): the map name changes and his position doesn't, at a hole whose
+  // grotto (in this seed) is on the new map. A grotto on the hole's own map can't be told this way
+  if (!prev || prev[0] === map || !still(pos, prev[1])) return null;
+  let i = -1, best = 12;
+  for (let k = 0; k < GROTTO_TO.length; k++) {
+    const g = GROTTO_AT[holeName(k)];
+    if (!g || g[2] !== fold(prev[0])) continue;
+    const d = Math.hypot(prev[1][0] - g[0], prev[1][2] - g[1]);
+    if (d < best) { best = d; i = k; }
   }
-  return null;
+  if (i < 0) return null;
+  const t = GROTTO_TO[i], tg = GROTTO_AT[holeName(t)];
+  if (!tg || tg[2] !== fold(map)) return null;
+  const fresh = !S.grottoSeen[holeName(i)];
+  if (fresh) { S.grottoSeen[holeName(i)] = 1; save(); }
+  GHOLD = { t, map: prev[0], pos: prev[1], fresh };
+  return GHOLD;
 }
 // the last 40 live positions, for bug reports (how a grotto drop looked)
 const LIVE_TRAIL = [];
