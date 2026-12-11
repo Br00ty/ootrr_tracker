@@ -711,14 +711,24 @@ const Engine = (() => {
           if (!t) throw new Error(`grotto shuffle: the logic has no region ${to}`);
           t.l[loc] = rules.length === 1 ? rules[0] : rules.map((x) => `(${x})`).join(" or ");
         }
+        // spots OOTRR's grotto patch moves into a grotto that are out in the open (GROTTO_KEEP): back to their area
+        for (const [loc, home] of GROTTO_KEEP) {
+          const t = by.get(home);
+          if (!t) continue;
+          for (const r of by.values()) if (r !== t && r.l && loc in r.l) { t.l = t.l || {}; t.l[loc] = r.l[loc]; delete r.l[loc]; }
+        }
       }
       return [...by.values()];
       };
+  // the user, 2026-12-10: LH GS Small Island is out on the lake, where its Lake Hylia pin is, not in the HF South Gossip
+  // Stone Grotto (OOTRR's grotto patch puts it there; reported to REALAZK)
+  const GROTTO_KEEP = [["LH GS Small Island", "Lake Hylia"]];
   const GROTTO_MOVES = [
     ["HF Storms Grotto Near Kakariko Redead Chest", "HF Storms Grotto Near Kakariko"], ["SFM Wolfos Grotto Chest", "SFM Wolfos Grotto"],
     ["SFM Time Block Grotto Chest", "SFM Storms Grotto"],
     ...[1, 2, 3, 4, 5, 6, 7].map((i) => [`Kak Hole Beehive ${i}`, "Kak Redead Grotto"]),
-    ["LH GS Small Island", "HF South Gossip Stone Grotto"],
+    // (not OOTRR's LH GS Small Island into HF South Gossip Stone Grotto: the user, 2026-12-10: it's out on the lake, where
+    // its Lake Hylia pin is, not in a grotto. Reported to REALAZK)
     // (not OOTRR's HF Child Zora River Waterfall Blue Rupee and Green Rupee 1-8 into HF Grotto Near Zora River: the user,
     // 2026-12-10: they're out in Hyrule Field by the waterfall, not in the grotto, so they stay in Hyrule Field; the
     // grotto's own rupees, HF Grotto Near Zora River Green Rupee 1-3, are in its region already. Reported to REALAZK)
