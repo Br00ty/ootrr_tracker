@@ -719,8 +719,9 @@ const Engine = (() => {
     ["SFM Time Block Grotto Chest", "SFM Storms Grotto"],
     ...[1, 2, 3, 4, 5, 6, 7].map((i) => [`Kak Hole Beehive ${i}`, "Kak Redead Grotto"]),
     ["LH GS Small Island", "HF South Gossip Stone Grotto"],
-    ["HF Child Zora River Waterfall Blue Rupee", "HF Grotto Near Zora River"],
-    ...[1, 2, 3, 4, 5, 6, 7, 8].map((i) => [`HF Child Zora River Waterfall Green Rupee ${i}`, "HF Grotto Near Zora River"]),
+    // (not OOTRR's HF Child Zora River Waterfall Blue Rupee and Green Rupee 1-8 into HF Grotto Near Zora River: the user,
+    // 2026-12-10: they're out in Hyrule Field by the waterfall, not in the grotto, so they stay in Hyrule Field; the
+    // grotto's own rupees, HF Grotto Near Zora River Green Rupee 1-3, are in its region already. Reported to REALAZK)
     ["LLR Talons House Pot 1", "HF Cow Grotto"], ["HF Cow Grotto Adult Remake Crate 1", "HF Grotto South of LLR Tower"],
     ["LLR Front Pot 4", "HF Grotto South of LLR Wall"], ["LLR Rain Shed Pot 1", "HF Grotto South of LLR Wall"],
     ["LLR Rain Shed Pot 2", "HF Grotto South of LLR Wall"], ["LLR Rain Shed Pot 3", "HF Grotto South of LLR Wall"],
