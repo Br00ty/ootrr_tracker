@@ -15,6 +15,8 @@ OOTRR randomizer.
 - **The same logic as the tracker app:** this mod runs the tracker page's own logic code (generated from it), off the
   game's thread.
 - **Each save slot keeps its own tracking**, saved with the game's save.
+- **The game's own maps:** the mod reads each map's picture from your copy of the game (it ships none) and draws it
+  in the tracker's window. A map takes a few seconds the first time it is shown, then shows at once.
 
 ## Install
 
@@ -22,11 +24,9 @@ OOTRR randomizer.
 2. In the Longshot launcher: **Mods → Add mods → Add a folder**, and pick that folder. (Don't add the zip as a file:
    the mod needs a folder you can put your seed in.)
 3. Allow what it asks: see what happens in your game, see the items you find, keep its own data, draw on screen, a
-   window, a pause menu button, and the key that opens it.
+   window, a pause menu button, the key that opens it, and read the game's own files (for its maps).
 4. Put your seed in: copy the `Seed.ootrr` from your OOTRR seed's mod folder into this mod's `seed` folder. To find
    it, use **Open mods folder** in the launcher: it's `br00ty/ootrr-tracker/seed` there, or the folder you added.
-5. Optional, the map pictures: in the tracker app (or the web tracker), load the game's maps (Icons & Maps). Then
-   click **Maps for the Longshot mod** and unzip what it saves into this mod's folder.
 
 ## Settings (Mods tab)
 

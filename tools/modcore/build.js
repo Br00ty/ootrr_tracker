@@ -127,7 +127,7 @@ fs.writeFileSync(OUT, out);
 console.log(`${OUT}: ${taken.length} statements, ${names.length} names, ${out.length} bytes`);
 
 // the page's other scripts, as ES modules for the mod (they are plain scripts that make one global each)
-for (const [file, name] of [["src/engine.js", "Engine"], ["src/seed.js", "Seed"], ["src/autotrack.js", "Auto"]]) {
+for (const [file, name] of [["src/engine.js", "Engine"], ["src/seed.js", "Seed"], ["src/autotrack.js", "Auto"], ["src/texdec.js", "TexDec"]]) {
   const text = fs.readFileSync(file, "utf8").replace(/^if \(typeof module !== "undefined"\) module\.exports = \w+;\s*$/m, "");
   const to = path.join(path.dirname(OUT), path.basename(file));
   // (the game's script engine has no TextEncoder or TextDecoder: text.js gives them)

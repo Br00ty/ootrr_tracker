@@ -1,7 +1,7 @@
 #:schema https://longshot.magicbean.dev/schemas/mod.schema.json
 id = "br00ty/ootrr-tracker"
 name = "OOTRR Tracker"
-version = "0.1.1"
+version = "0.2.0"
 license = "MIT"
 description = "The OOTRR map and item tracker inside the game: your seed's checks on the map, what is in logic, and your items, tracked from the game itself. Built on REALAZK's OOTRR randomizer."
 author = "Br00ty"
@@ -10,8 +10,9 @@ runtime = "js"
 entry = "src/main.tsx"
 # state.read: the game's flags (what you found) and where Link is; items.read: the checks Link makes; storage: the
 # tracker's state, kept with each save slot; ui.*: the tracker's window, its HUD line and its pause menu button;
-# input.read: the key that opens the window
-permissions = ["state.read", "items.read", "storage", "ui.hud", "ui.window", "ui.pausemenu", "input.read"]
+# input.read: the key that opens the window; romfs.read: the game's own map pictures, read from your copy of the game
+# (the mod ships none) to draw its maps
+permissions = ["state.read", "items.read", "storage", "ui.hud", "ui.window", "ui.pausemenu", "input.read", "romfs.read"]
 requires = ["game.state", "game.flags.getMany", "game.flags.placements", "player.state", "worker", "storage.save"]
 
 [game]

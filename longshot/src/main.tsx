@@ -13,6 +13,10 @@ import { start } from "longshot/worker";
 import { action } from "longshot/input";
 import { every } from "longshot/time";
 import { get as getSetting } from "longshot/settings";
+import romfs from "longshot/romfs";
+import { global as kept } from "longshot/storage";
+import { has } from "longshot";
+import { toBase64 } from "./mapart.js";
 import log from "longshot/log";
 import {
   Box, Canvas, Icon, Pressable, Scroll, Text, Window, mount, styles, useSyncExternalStore,
@@ -98,7 +102,8 @@ worker.message.on((m: any) => {
       if (win.isOpen) askMap();
       break;
     }
-    case "map": set({ map: m as MapView }); break;
+    case "map": set({ map: m as MapView }); wantArt((m as MapView).key); break;
+    case "mosaic": artDone(m.key, m.m || null, m.err || ""); break;
     case "error": waiting = false; set({ err: `The tracker's logic failed (${m.of}): ${m.message}` }); break;
   }
 });
@@ -155,6 +160,78 @@ every(1, read);
 mapLoaded.on(() => { again = true; });
 saveWriting.on(() => { again = true; });
 every(0.1, () => { if (again) read(); });
+
+// ---------- the maps' pictures, from the player's own game ----------
+// A map's texture (UI/CustomTex/Map/...) is read here (longshot/romfs, off the game's thread), sent to the worker in
+// parts, and made into a mosaic of a few thousand rectangles there (mapart.js). Each is made once and kept (the global
+// scope of the mod's storage), so it shows at once from then on.
+type Art = { w: number; h: number; colors: string[]; rects: number[][] };
+const ART_V = 1;
+const art = new Map<string, Art | "loading" | "none">();
+const artQueue: string[] = [];
+let artBusy: { key: string; bytes: Uint8Array; at: number; part: number; parts: number } | null = null;
+const PART = 3 * 65536;   // (bytes a message: base64 of a multiple of 3, well under the 1 MB a message)
+function texPath(key: string): string | null {
+  const field = /^([A-Za-z]+)_(Child|Adult)$/.exec(key);
+  const tries = field ? [`UI/CustomTex/Map/Field/${key}_00.bntx.zs`]
+    : ["_Main", "_State00_Main", "_Lv1_Main", "_Lv1_State00_Main", "_Lv0_Main", "_Lv0_State00_Main"].map((x) => `UI/CustomTex/Map/Dungeon/${key}${x}.bntx.zs`);
+  for (const p of tries) { try { if (romfs.size(p) !== null) return p; } catch (e) { /* (not this one) */ } }
+  return null;
+}
+function wantArt(key: string | null) {
+  if (!key || art.has(key)) return;
+  const saved = kept.get(`map:${ART_V}:${key}`) as Art | null;
+  if (saved && saved.rects) { art.set(key, saved); set({}); return; }
+  if (!has("romfs.load")) { art.set(key, "none"); return; }
+  art.set(key, "loading");
+  artQueue.push(key);
+  nextArt();
+}
+async function nextArt() {
+  if (artBusy || !artQueue.length) return;
+  const key = artQueue.shift() as string;
+  const path = texPath(key);
+  if (!path) { art.set(key, "none"); set({}); nextArt(); return; }
+  try {
+    const bytes = new Uint8Array(await romfs.load(path));
+    artBusy = { key, bytes, at: 0, part: 0, parts: Math.ceil(bytes.length / PART) };
+  } catch (e) {
+    log.warn(`couldn't read ${path}: ${e}`);
+    art.set(key, "none"); set({}); nextArt();
+  }
+}
+// one part a frame: base64 of 196 KB is a few ms of script
+every(0.05, () => {
+  const b = artBusy;
+  if (!b || b.part >= b.parts) return;
+  const end = Math.min(b.bytes.length, b.at + PART);
+  worker.post({ t: "tex", key: b.key, part: b.part, parts: b.parts, b64: toBase64(b.bytes, b.at, end) });
+  b.at = end; b.part++;
+});
+function artDone(key: string, m: Art | null, err: string) {
+  if (artBusy && artBusy.key === key) artBusy = null;
+  if (m) {
+    art.set(key, m);
+    try { kept.set(`map:${ART_V}:${key}`, m); } catch (e) { log.warn(`couldn't keep the map ${key}: ${e}`); }
+  } else {
+    art.set(key, "none");
+    log.warn(`no picture for the map ${key}: ${err}`);
+  }
+  set({});
+  nextArt();
+}
+// a mosaic's rectangles in a canvas's virtual px: one Float32Array a colour
+const scaled = new Map<string, Float32Array[]>();
+function artRects(key: string, a: Art, w: number, h: number): Float32Array[] {
+  const id = `${key}|${w}|${h}`;
+  let out = scaled.get(id);
+  if (!out) {
+    const sx = w / a.w, sy = h / a.h;
+    out = a.rects.map((r) => { const f = new Float32Array(r.length); for (let i = 0; i < r.length; i += 4) { f[i] = r[i] * sx; f[i + 1] = r[i + 1] * sy; f[i + 2] = r[i + 2] * sx; f[i + 3] = r[i + 3] * sy; } return f; });
+    scaled.set(id, out);
+  }
+  return out;
+}
 
 // ---------- the window ----------
 const C: Record<St, Color> = { g: "#3fb950", y: "#e3b341", r: "#f85149", done: "#6e7681" };
@@ -247,11 +324,11 @@ function MapPane() {
   if (!m || m.area !== u.area) return <Box style={s.map}><Text style={s.muted}>Loading the map…</Text></Box>;
   if (!m.key) return <Box style={s.map}><Text style={s.muted}>The game has no map for {u.area}: its checks are listed beside it.</Text></Box>;
   const draw = (d: Draw) => {
+    const a = m.key ? art.get(m.key) : undefined;
+    d.rect({ x: 0, y: 0, w: W, h: H, fill: "#161b22", stroke: "#30363d", lineWidth: 1 });
     if (m.picture) d.image(m.picture, { x: 0, y: 0, w: W, h: H, fit: "fill" });
-    else {
-      d.rect({ x: 0, y: 0, w: W, h: H, fill: "#161b22", stroke: "#30363d", lineWidth: 1 });
-      d.text("No map picture: Icons & Maps > Maps for the Longshot mod, in the tracker app", { x: W / 2, y: H - 22, size: "small", align: "center", color: "$muted" });
-    }
+    else if (a && typeof a === "object") artRects(m.key as string, a, W, H).forEach((f, i) => d.rects(f, { color: a.colors[i] as Color }));
+    else if (a === "loading") d.text("Making the map's picture from your game…", { x: W / 2, y: H - 22, size: "small", align: "center", color: "$muted" });
     m.pins.forEach((p, i) => {
       const [u0, v0, st, g, y, r] = p, x = u0 * W, yy = v0 * H, left = g + y + r;
       const big = i === u.pin;

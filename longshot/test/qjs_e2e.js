@@ -19,6 +19,7 @@ const nodes = new Map();   // id -> { host, props, parent, text, kids: [] }
 function applyOps() {
   for (const op of host.ops.splice(0)) {
     const [k, id] = op;
+    if (k === "draw") { const n = op[2].filter((c) => c[0] === "rects").reduce((t, c) => t + c[2], 0); if (n) host.rectsDrawn = n; }
     if (k === "create") nodes.set(id, { host: op[2], props: op[3], parent: 0, text: "", kids: [] });
     else if (k === "text") { const n = nodes.get(id); if (n) n.text = String(op[2]); }
     else if (k === "insert") { const p = nodes.get(id), c = nodes.get(op[2]); if (c) { c.parent = id; if (p && !p.kids.includes(op[2])) p.kids.push(op[2]); } }
@@ -54,7 +55,7 @@ game.flags.getMany = (names) => { realGetMany(names); return names.map((n) => { 
 for (const k of full.keys) host.done.add(BigInt(k).toString(16).padStart(16, "0"));
 
 const t0 = nowMs();
-await import("/tmp/lmbuild/main.js");
+await import("../src/.e2e-main.js");
 await frames(3);
 ok(host.pause.length === 1 && host.pause[0].label === "OOTRR Tracker", "a pause menu button");
 ok(host.actions.has("open"), "the open key's action");
@@ -78,6 +79,13 @@ ok(texts.includes("Kokiri Forest") && texts.includes("Dungeons"), "the window li
 ok(texts.some((t) => /^Done \d+\/\d+$/.test(t)), `the totals: ${texts.find((t) => /^Done /.test(t))}`);
 const canvases = [...nodes.values()].filter((n) => n.host === "Canvas");
 ok(canvases.length === 1, "the map canvas");
+
+// the map's picture, made from the game's own texture (the fake romfs reads the uploads' Map folder)
+await frames(40);
+const drawn = () => host.drawn || [];
+const lastDraw = [...nodes].length && (globalThis.__lastDraw || null);
+ok(host.store.has("map:1:KokiriForest_Child"), `the Kokiri Forest map's mosaic made and kept (${(host.store.get("map:1:KokiriForest_Child") || "").length} bytes)`);
+ok(host.rectsDrawn > 1000, `the map canvas draws its rectangles: ${host.rectsDrawn}`);
 
 // tick a check by hand: press its row
 const before = JSON.parse(host.store.get("ootrr"));

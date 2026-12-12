@@ -9,6 +9,7 @@
 //   { t: "item", n, d }                     the player added (d 1) or took (d -1) an item tile
 //   { t: "age", age }                       the Child / Adult switch
 //   { t: "map", area, floor }               the map view of an area (its pins)
+//   { t: "tex", key, part, parts, b64 }     a map's texture file, in parts (base64) → { t: "mosaic", key, m | err }
 //
 // Every answer but "ready" is { t: "result", ... } with the checks' states, the counts and items, the flags and
 // placements to read from now on (`want`), and the state to keep with the save slot (`keep`) when it changed.
@@ -21,9 +22,12 @@ import Seed from "./gen/seed.js";
 import Auto from "./gen/autotrack.js";
 import { makeCore } from "./gen/core.js";
 import { makeFlagBook, makeReader } from "./reader.js";
+import TexDec from "./gen/texdec.js";
+import { mosaic, fromBase64 } from "./mapart.js";
 import files from "longshot/files";
 
 const book = makeFlagBook(Auto.murmur3);
+const texParts = new Map();
 const host = { state: null, console: { log() {}, warn: (...a) => log.warn(a.join(" ")), error: (...a) => log.error(a.join(" ")) } };
 let core = null;
 let S = null;
@@ -265,6 +269,17 @@ parent.message.on((m) => {
       }
       case "age": S.mapAge = m.age === "adult" ? "adult" : "child"; computeNow(); parent.post(result()); break;
       case "map": parent.post(mapView(m.area, m.floor)); break;
+      case "tex": {
+        // a map picture's file from the game, in parts: the mosaic once the last is here
+        const got = texParts.get(m.key) || [];
+        got[m.part] = m.b64;
+        texParts.set(m.key, got);
+        if (got.filter((x) => x !== undefined).length < m.parts) break;
+        texParts.delete(m.key);
+        try { parent.post({ t: "mosaic", key: m.key, m: mosaic(TexDec, fromBase64(got)) }); }
+        catch (e) { parent.post({ t: "mosaic", key: m.key, err: String(e && e.message || e) }); }
+        break;
+      }
       default: log.warn(`worker: unknown message ${m.t}`);
     }
   } catch (e) {
