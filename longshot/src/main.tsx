@@ -1,11 +1,13 @@
-// OOTRR Tracker for Longshot: the OOTRR map and item tracker (https://br00ty.github.io/ootrr_tracker/) inside the game.
-// Built on REALAZK's OOTRR randomizer.
+// OOTRR Tracker for Longshot: the OOTRR tracker (https://br00ty.github.io/ootrr_tracker/) inside the game. Built on
+// REALAZK's OOTRR randomizer.
 //
-// The tracker's logic is the tracker page's own (src/gen/core.js, generated from it), run in a worker (src/worker.ts)
+// The tracker's logic is the tracker page's own (src/gen/core.js, generated from it), run in a worker (src/worker.js)
 // off the game's thread. This script reads the game: every second in play, the flags the logic asks for (by name) and
 // the done placements, and where Link is; the worker answers with every check's state. It keeps the tracker's state with
-// the save slot (longshot/storage's save scope, which the game commits when it saves), and draws the window (a map with
-// the checks' pins, the check lists, the items), a line on the HUD, and a button on the pause menu.
+// the save slot (longshot/storage's save scope, which the game commits when it saves), and draws:
+//   - the checks' pins over the game's own minimap (a HUD root over its corner);
+//   - the Location Tracker and the items in a window (F3, or the pause menu's System page);
+//   - a line on the HUD with the counts.
 import { state as gameState, flags, pauseMenu, mapLoaded, saveWriting } from "longshot/game";
 import player from "longshot/player";
 import { save } from "longshot/storage";
@@ -13,41 +15,33 @@ import { start } from "longshot/worker";
 import { action } from "longshot/input";
 import { every } from "longshot/time";
 import { get as getSetting } from "longshot/settings";
-import romfs from "longshot/romfs";
-import { global as kept } from "longshot/storage";
-import { has } from "longshot";
-import { toBase64 } from "./mapart.js";
 import log from "longshot/log";
-import {
-  Box, Canvas, Icon, Pressable, Scroll, Text, Window, mount, styles, useSyncExternalStore,
-} from "longshot/ui";
-import type { Color, Draw, PointerEvent } from "longshot/ui";
+import { Box, Canvas, Icon, Pressable, Scroll, Text, Window, mount, styles, useSyncExternalStore } from "longshot/ui";
+import type { Color, Draw } from "longshot/ui";
 import { Button, Column, Row, Tabs } from "longshot/ui/kit";
 
 // ---------- the tracker's state, as the UI sees it ----------
 type St = "g" | "y" | "r" | "done";
-type Check = [name: string, area: string, kind: string, st: St, stAll: St];
+// (child, adult: "ok" in logic for that age, "ol" out of logic, "" not at all)
+type Check = [name: string, area: string, kind: string, st: St, stAll: St, child: string, adult: string];
 type Tile = { n: string; label: string; max: number; group: string; actors: string[] };
+type MiniPin = [u: number, v: number, st: St, n: number];
 type Result = {
   seed: { name: string; seed: string; generator: string } | null; total: number;
   all: Record<St, number>; areas: [area: string, g: number, y: number, r: number, done: number, n: number][];
   checks: Check[]; have: Record<string, number>; keys: [dungeon: string, small: number, max: number, boss: number | null][];
   mapAge: "child" | "adult"; here: { area: string; floor: string | null } | null; hearts: number; tokens: number;
+  mini: { key: string; pins: MiniPin[] } | null;
   err?: string | null;
-};
-type Pin = [u: number, v: number, st: St, g: number, y: number, r: number, done: number, names: string[]];
-type MapView = {
-  area: string; key: string | null; floors: string[]; floor: string | null; pins: Pin[]; loose: [string, St][];
-  age: "child" | "adult" | null; picture: string | null; link: [number, number] | null;
 };
 type Ui = {
   ready: boolean; tiles: Tile[]; overworld: string[]; dungeons: string[]; seeds: string[];
-  result: Result | null; map: MapView | null; area: string; floor: Record<string, string>; pin: number;
-  tab: number; err: string; slot: number | null; busy: boolean; choose: boolean; diag: string;
+  result: Result | null; area: string; show: Record<St, boolean>;
+  tab: number; err: string; slot: number | null; choose: boolean; diag: string;
 };
 let ui: Ui = {
-  ready: false, tiles: [], overworld: [], dungeons: [], seeds: [], result: null, map: null, area: "Kokiri Forest",
-  floor: {}, pin: -1, tab: 0, err: "", slot: null, busy: false, choose: false, diag: "",
+  ready: false, tiles: [], overworld: [], dungeons: [], seeds: [], result: null, area: "Kokiri Forest",
+  show: { g: true, y: true, r: true, done: false }, tab: 0, err: "", slot: null, choose: false, diag: "",
 };
 const watchers = new Set<() => void>();
 function set(patch: Partial<Ui>) {
@@ -66,7 +60,7 @@ const hex = (dec: string) => { let h = hexOf.get(dec); if (!h) { h = BigInt(dec)
 let waiting = false;      // a read is with the worker
 let again = false;        // read again as soon as the worker answers
 let loaded = false;       // the slot's state is with the worker
-let lastHere = "";        // where Link was at the last read (area|floor)
+let lastHere = "";        // where Link was at the last read
 
 worker.message.on((m: any) => {
   switch (m.t) {
@@ -89,21 +83,14 @@ worker.message.on((m: any) => {
       if (m.want.names.length || m.want.keys.length) again = true;
       if (m.keep) keepSlot(m.keep);
       const r = m as Result;
-      // Follow Link (the page's followLink): the map moves when Link goes into another area or floor, and stays on
-      // the one the player picked while he doesn't
-      let area = ui.area, floor = ui.floor;
-      const here = r.here ? `${r.here.area}|${r.here.floor || ""}` : "";
-      if (r.here && here !== lastHere && getSetting("follow") !== false) {
-        area = r.here.area;
-        if (r.here.floor) floor = { ...ui.floor, [r.here.area]: r.here.floor };
-      }
+      // Follow Link: the list moves to the area Link goes into, and stays on the one the player picked while he doesn't
+      let area = ui.area;
+      const here = r.here ? r.here.area : "";
+      if (here && here !== lastHere && getSetting("follow") !== false) area = here;
       lastHere = here;
-      set({ result: r, err: r.err || "", area, floor, pin: area === ui.area ? ui.pin : -1 });
-      if (win.isOpen) askMap();
+      set({ result: r, err: r.err || "", area });
       break;
     }
-    case "map": set({ map: m as MapView }); wantArt((m as MapView).key); break;
-    case "mosaic": artDone(m.key, m.m || null, m.err || ""); break;
     case "error": waiting = false; set({ err: `The tracker's logic failed (${m.of}): ${m.message}` }); break;
   }
 });
@@ -117,7 +104,7 @@ function loadSlot() {
   const seedFile = (saved && saved.seedFile) || (ui.seeds.length === 1 ? ui.seeds[0] : null);
   worker.post({ t: "load", saved: saved || null, seedFile });
   loaded = true; again = true;
-  set({ slot: save.slot(), map: null, pin: -1 });
+  set({ slot: save.slot() });
 }
 function keepSlot(k: any) {
   try { save.set(KEY, k); } catch (e) { log.warn(`couldn't keep the tracker's state: ${e}`); }
@@ -145,7 +132,7 @@ function read() {
     const s = gameState(), p = player.state();
     const pos = p && p.position ? [p.position.x, p.position.y, p.position.z] : null;
     waiting = true; again = false; reads++;
-    // (shown at the window's foot: what the game answered, to tell a read that finds nothing from one that isn't made)
+    // (in the log, and at the window's foot while it is open: what the game answered)
     const diag = `Read ${reads}: ${known}/${names.length} flags known, ${set1} set; ${knownK}/${decs.length} places known, ${keys.length} done; ${s.map || "no map"}`;
     if (reads <= 3 || reads % 60 === 0) log.info(diag);
     if (diag !== ui.diag && win.isOpen) set({ diag }); else ui = { ...ui, diag };
@@ -161,100 +148,44 @@ mapLoaded.on(() => { again = true; });
 saveWriting.on(() => { again = true; });
 every(0.1, () => { if (again) read(); });
 
-// ---------- the maps' pictures, from the player's own game ----------
-// A map's texture (UI/CustomTex/Map/...) is read here (longshot/romfs, off the game's thread), sent to the worker in
-// parts, and made into a mosaic of a few thousand rectangles there (mapart.js). Each is made once and kept (the global
-// scope of the mod's storage), so it shows at once from then on.
-type Art = { w: number; h: number; colors: string[]; rects: number[][] };
-const ART_V = 1;
-const art = new Map<string, Art | "loading" | "none">();
-const artQueue: string[] = [];
-let artBusy: { key: string; bytes: Uint8Array; at: number; part: number; parts: number } | null = null;
-const PART = 3 * 65536;   // (bytes a message: base64 of a multiple of 3, well under the 1 MB a message)
-function texPath(key: string): string | null {
-  const field = /^([A-Za-z]+)_(Child|Adult)$/.exec(key);
-  const tries = field ? [`UI/CustomTex/Map/Field/${key}_00.bntx.zs`]
-    : ["_Main", "_State00_Main", "_Lv1_Main", "_Lv1_State00_Main", "_Lv0_Main", "_Lv0_State00_Main"].map((x) => `UI/CustomTex/Map/Dungeon/${key}${x}.bntx.zs`);
-  for (const p of tries) { try { if (romfs.size(p) !== null) return p; } catch (e) { /* (not this one) */ } }
-  return null;
-}
-function wantArt(key: string | null) {
-  if (!key || art.has(key)) return;
-  const saved = kept.get(`map:${ART_V}:${key}`) as Art | null;
-  if (saved && saved.rects) { art.set(key, saved); set({}); return; }
-  if (!has("romfs.load")) { art.set(key, "none"); return; }
-  art.set(key, "loading");
-  artQueue.push(key);
-  nextArt();
-}
-async function nextArt() {
-  if (artBusy || !artQueue.length) return;
-  const key = artQueue.shift() as string;
-  const path = texPath(key);
-  if (!path) { art.set(key, "none"); set({}); nextArt(); return; }
-  try {
-    const bytes = new Uint8Array(await romfs.load(path));
-    artBusy = { key, bytes, at: 0, part: 0, parts: Math.ceil(bytes.length / PART) };
-  } catch (e) {
-    log.warn(`couldn't read ${path}: ${e}`);
-    art.set(key, "none"); set({}); nextArt();
-  }
-}
-// one part a frame: base64 of 196 KB is a few ms of script
-every(0.05, () => {
-  const b = artBusy;
-  if (!b || b.part >= b.parts) return;
-  const end = Math.min(b.bytes.length, b.at + PART);
-  worker.post({ t: "tex", key: b.key, part: b.part, parts: b.parts, b64: toBase64(b.bytes, b.at, end) });
-  b.at = end; b.part++;
-});
-function artDone(key: string, m: Art | null, err: string) {
-  if (artBusy && artBusy.key === key) artBusy = null;
-  if (m) {
-    art.set(key, m);
-    try { kept.set(`map:${ART_V}:${key}`, m); } catch (e) { log.warn(`couldn't keep the map ${key}: ${e}`); }
-  } else {
-    art.set(key, "none");
-    log.warn(`no picture for the map ${key}: ${err}`);
-  }
-  set({});
-  nextArt();
-}
-// a mosaic's rectangles in a canvas's virtual px: one Float32Array a colour
-const scaled = new Map<string, Float32Array[]>();
-function artRects(key: string, a: Art, w: number, h: number): Float32Array[] {
-  const id = `${key}|${w}|${h}`;
-  let out = scaled.get(id);
-  if (!out) {
-    const sx = w / a.w, sy = h / a.h;
-    out = a.rects.map((r) => { const f = new Float32Array(r.length); for (let i = 0; i < r.length; i += 4) { f[i] = r[i] * sx; f[i + 1] = r[i + 1] * sy; f[i + 2] = r[i + 2] * sx; f[i + 3] = r[i + 3] * sy; } return f; });
-    scaled.set(id, out);
-  }
-  return out;
-}
+// The game's minimap (MapMenu_00 small) shows the area's whole map picture, north up, at 0.24 of its 2000x1440 size,
+// its top-left at (1490, 720) of the 1920x1080 layout (measured in Goron City, 2026-11-22). The mods' virtual px are
+// that layout's (the height over 1080).
+const MINI_X = 1490, MINI_Y = 720, MINI_SCALE = 0.24, MINI_W = 1920 - MINI_X, MINI_H = 1080 - MINI_Y;
 
-// ---------- the window ----------
+// ---------- looks ----------
 const C: Record<St, Color> = { g: "#3fb950", y: "#e3b341", r: "#f85149", done: "#6e7681" };
 const LABEL: Record<St, string> = { g: "In logic", y: "Out of logic", r: "Inaccessible", done: "Done" };
+const ORDER: Record<St, number> = { g: 0, y: 1, r: 2, done: 3 };
+const KIND: Record<string, string> = { chest: "Chest", gs: "Skulltula", npc: "NPC", song: "Song", boss: "Boss", scrub: "Scrub", shop: "Shop",
+  cow: "Cow", pot: "Pot", crate: "Crate", rupee: "Rupee", heart: "Heart", key: "Key", grass: "Grass", rock: "Rock", beehive: "Beehive", fairy: "Fairy" };
 const s = styles({
-  top: { flexDirection: "row", gap: 14, alignItems: "center", padding: { left: 4, right: 4 } },
+  top: { flexDirection: "row", gap: 16, alignItems: "center", padding: { left: 4, right: 4 } },
   stat: { flexDirection: "row", gap: 6, alignItems: "center" },
   dot: { size: { width: 10, height: 10 }, borderRadius: 5 },
   muted: { color: "$muted" },
   danger: { color: "$danger" },
-  side: { size: { width: 250 }, gap: 2 },
-  list: { size: { width: 330 }, gap: 2 },
+  side: { size: { width: 300 }, gap: 1 },
+  head: { color: "$muted", padding: { top: 8, bottom: 2, left: 8 } },
   areaRow: {
     flexDirection: "row", gap: 8, alignItems: "center", padding: { left: 8, right: 8, top: 3, bottom: 3 }, borderRadius: "$radius",
     hover: { background: "$selected" }, focus: { background: "$selected" }, selected: { background: "$selected", fontWeight: "bold" },
   },
   grow: { flexGrow: 1 },
+  count: { fontVariantNumeric: "tabular", fontWeight: "bold" },
   checkRow: {
-    flexDirection: "row", gap: 8, alignItems: "center", padding: { left: 8, right: 8, top: 2, bottom: 2 }, borderRadius: "$radius",
+    flexDirection: "row", gap: 10, alignItems: "center", padding: { left: 8, right: 8, top: 4, bottom: 4 }, borderRadius: "$radius",
     hover: { background: "$selected" }, focus: { background: "$selected" },
   },
   doneText: { color: "$muted" },
-  map: { size: { width: 560, height: 403 } },
+  tag: { fontSize: 12, color: "$muted", padding: { left: 6, right: 6 }, borderRadius: 4, background: "$shade" },
+  ageOk: { fontSize: 12, color: "#3fb950" },
+  ageOl: { fontSize: 12, color: "#e3b341" },
+  chip: {
+    flexDirection: "row", gap: 6, alignItems: "center", padding: { left: 10, right: 10, top: 4, bottom: 4 }, borderRadius: 14,
+    border: 1, borderColor: "$border", hover: { background: "$selected" }, focus: { borderColor: "$focus" },
+  },
+  chipOff: { opacity: 0.45 },
   tile: {
     flexDirection: "column", alignItems: "center", justifyContent: "start", gap: 2, size: { width: 92, height: 92 }, padding: 4, borderRadius: "$radius",
     hover: { background: "$selected" }, focus: { background: "$selected" },
@@ -264,22 +195,25 @@ const s = styles({
   tileOff: { opacity: 0.3 },
   small: { fontSize: "$text.small" },
   hud: { flexDirection: "row", gap: 12, alignItems: "center", padding: { left: 10, right: 10, top: 6, bottom: 6 }, background: "$shade", borderRadius: "$radius" },
+  mini: { size: { width: MINI_W, height: MINI_H } },
 });
 const Dot = ({ st }: { st: St }) => <Box style={[s.dot, { background: C[st] }]} />;
 
+// ---------- the window: the Location Tracker and the items ----------
 function TopBar() {
   const u = useUi(), r = u.result;
+  if (!r) return null;
   return (
     <Box style={s.top}>
-      <Text style={s.muted}>{r && r.seed ? `Seed ${r.seed.seed}` : "No seed"}</Text>
-      {r ? (["done", "g", "y", "r"] as St[]).map((k) => (
+      <Text style={s.muted}>{r.seed ? `Seed ${r.seed.seed}` : "No seed"}</Text>
+      {(["done", "g", "y", "r"] as St[]).map((k) => (
         <Box key={k} style={s.stat}><Dot st={k} /><Text>{k === "done" ? `${LABEL[k]} ${r.all.done}/${r.total}` : `${LABEL[k]} ${r.all[k]}`}</Text></Box>
-      )) : null}
+      ))}
       <Box style={s.grow} />
       <Button variant="ghost" onPress={() => { worker.post({ t: "seeds" }); set({ choose: true }); }}>Seed…</Button>
-      {r ? <Button variant="ghost" onPress={() => worker.post({ t: "age", age: r.mapAge === "adult" ? "child" : "adult" })}>
+      <Button variant="ghost" help="The ages' logic the lists follow" onPress={() => worker.post({ t: "age", age: r.mapAge === "adult" ? "child" : "adult" })}>
         {r.mapAge === "adult" ? "Adult" : "Child"}
-      </Button> : null}
+      </Button>
     </Box>
   );
 }
@@ -287,89 +221,78 @@ function TopBar() {
 function AreaList() {
   const u = useUi(), r = u.result;
   const by = new Map((r ? r.areas : []).map((a) => [a[0], a]));
-  // the map's areas: an area merged into another's map (Lon Lon Ranch into Hyrule Field) counts with it
   const row = (a: string) => {
     const t = by.get(a);
-    const g = t ? t[1] : 0, left = t ? t[5] - t[4] : 0;
+    if (!t) return null;   // (no checks there with this seed)
+    const [, g, y, , done, n] = t, left = n - done;
     return (
-      <Pressable key={a} style={s.areaRow} selected={a === u.area} onPress={() => { set({ area: a, pin: -1 }); askMap(); }}>
-        <Text style={s.grow}>{a}</Text>
-        {g ? <Text style={{ color: C.g, fontWeight: "bold" }}>{String(g)}</Text> : null}
-        <Text style={s.muted}>{left ? String(left) : ""}</Text>
+      <Pressable key={a} style={s.areaRow} selected={a === u.area} onPress={() => set({ area: a })}>
+        <Text style={[s.grow, left ? null : s.doneText]}>{a === (r && r.here && r.here.area) ? `${a}  •` : a}</Text>
+        {g ? <Text style={[s.count, { color: C.g }]}>{String(g)}</Text> : null}
+        {y ? <Text style={[s.count, { color: C.y }]}>{String(y)}</Text> : null}
+        <Text style={[s.count, s.muted]}>{left ? `${left}` : "✓"}</Text>
       </Pressable>
     );
   };
+  const extra = r ? r.areas.map((a) => a[0]).filter((a) => !u.overworld.includes(a) && !u.dungeons.includes(a)) : [];
   return (
     <Scroll style={s.side}>
-      <Text style={s.muted}>Overworld</Text>
-      {u.overworld.map(row)}
-      <Text style={s.muted}>Dungeons</Text>
+      {r && r.here ? <Button variant="ghost" onPress={() => set({ area: (r.here as { area: string }).area })}>Where Link is</Button> : null}
+      <Text style={s.head}>Overworld</Text>
+      {[...u.overworld, ...extra].map(row)}
+      <Text style={s.head}>Dungeons</Text>
       {u.dungeons.map(row)}
     </Scroll>
   );
 }
 
-function CheckRow({ n, st }: { n: string; st: St }) {
+function CheckRow({ c }: { c: Check }) {
+  const [n, , kind, st, , child, adult] = c;
+  const age = (who: string, v: string) => (v === "ok" ? <Text style={s.ageOk}>{who}</Text> : v === "ol" ? <Text style={s.ageOl}>{who}</Text> : null);
   return (
-    <Pressable style={s.checkRow} onPress={() => worker.post({ t: "toggle", n })} help="Tick or untick it">
+    <Pressable style={s.checkRow} onPress={() => worker.post({ t: "toggle", n })} help={st === "done" ? "Done: press to take the tick off" : "Press to tick it"}>
       <Dot st={st} />
-      <Text style={st === "done" ? s.doneText : s.grow}>{n}</Text>
+      <Text style={[s.grow, st === "done" ? s.doneText : null]}>{n}</Text>
+      {st !== "done" ? age("Child", child) : null}
+      {st !== "done" ? age("Adult", adult) : null}
+      {KIND[kind] ? <Text style={s.tag}>{KIND[kind]}</Text> : null}
     </Pressable>
   );
 }
 
-const W = 560, H = 403;
-function MapPane() {
-  const u = useUi(), m = u.map;
-  if (!m || m.area !== u.area) return <Box style={s.map}><Text style={s.muted}>Loading the map…</Text></Box>;
-  if (!m.key) return <Box style={s.map}><Text style={s.muted}>The game has no map for {u.area}: its checks are listed beside it.</Text></Box>;
-  const draw = (d: Draw) => {
-    const a = m.key ? art.get(m.key) : undefined;
-    d.rect({ x: 0, y: 0, w: W, h: H, fill: "#161b22", stroke: "#30363d", lineWidth: 1 });
-    if (m.picture) d.image(m.picture, { x: 0, y: 0, w: W, h: H, fit: "fill" });
-    else if (a && typeof a === "object") artRects(m.key as string, a, W, H).forEach((f, i) => d.rects(f, { color: a.colors[i] as Color }));
-    else if (a === "loading") d.text("Making the map's picture from your game…", { x: W / 2, y: H - 22, size: "small", align: "center", color: "$muted" });
-    m.pins.forEach((p, i) => {
-      const [u0, v0, st, g, y, r] = p, x = u0 * W, yy = v0 * H, left = g + y + r;
-      const big = i === u.pin;
-      d.circle({ x, y: yy, r: big ? 12 : 9, fill: C[st], stroke: big ? "#ffffff" : "#0d1117", lineWidth: 2 });
-      if (left > 1) d.text(String(left), { x, y: yy + 4, size: 11, align: "center", color: "#0d1117", weight: "bold" });
-    });
-    if (m.link) {
-      const x = m.link[0] * W, y = m.link[1] * H;
-      d.path({ points: [[x, y - 10], [x + 8, y + 8], [x, y + 3], [x - 8, y + 8]], closed: true, fill: "#c8202a", stroke: "#f6e7c1", lineWidth: 2 });
-    }
-  };
-  const pick = (e: PointerEvent) => {
-    if (e.kind !== "down") return;
-    let best = -1, bd = 16;
-    m.pins.forEach((p, i) => { const d = Math.hypot(p[0] * W - e.x, p[1] * H - e.y); if (d < bd) { bd = d; best = i; } });
-    set({ pin: best });
-  };
-  return <Canvas style={s.map} onDraw={draw} onPointer={pick} cursor="pointer" />;
+function Chips() {
+  const u = useUi(), r = u.result;
+  const t = { g: 0, y: 0, r: 0, done: 0 } as Record<St, number>;
+  if (r) for (const c of r.checks) if (c[1] === u.area) t[c[3]]++;
+  return (
+    <Row gap={8} wrap>
+      {(["g", "y", "r", "done"] as St[]).map((k) => (
+        <Pressable key={k} style={[s.chip, u.show[k] ? null : s.chipOff]} onPress={() => set({ show: { ...u.show, [k]: !u.show[k] } })}>
+          <Dot st={k} /><Text>{`${LABEL[k]} ${t[k]}`}</Text>
+        </Pressable>
+      ))}
+    </Row>
+  );
 }
 
-function MapSide() {
-  const u = useUi(), m = u.map, r = u.result;
+function AreaChecks() {
+  const u = useUi(), r = u.result;
   if (!r) return null;
-  // the selected pin's checks, or the area's
-  const names = m && u.pin >= 0 && m.pins[u.pin] ? new Set(m.pins[u.pin][7]) : null;
-  const list = r.checks.filter((c) => (names ? names.has(c[0]) : c[1] === u.area || (m && m.loose.some((l) => l[0] === c[0]))));
-  const order: Record<St, number> = { g: 0, y: 1, r: 2, done: 3 };
-  list.sort((a, b) => order[a[3]] - order[b[3]] || (a[0] < b[0] ? -1 : 1));
+  const all = r.checks.filter((c) => c[1] === u.area);
+  const list = all.filter((c) => u.show[c[3]]).sort((a, b) => ORDER[a[3]] - ORDER[b[3]] || (a[0] < b[0] ? -1 : 1));
+  const t = r.areas.find((a) => a[0] === u.area);
+  const key = r.keys.find((k) => k[0] === u.area);
   return (
-    <Column style={s.list} gap={4}>
-      <Row gap={8} align="center">
-        <Text style={s.grow}>{names ? "This pin" : u.area}</Text>
-        {names ? <Button variant="ghost" onPress={() => set({ pin: -1 })}>All</Button> : null}
+    <Column gap={8} grow={1}>
+      <Row gap={12} align="center">
+        <Text style={{ fontSize: "$text.large", fontWeight: "bold" }}>{u.area}</Text>
+        {t ? <Text style={s.muted}>{`${t[4]}/${t[5]} done`}</Text> : null}
+        {key ? <Text style={s.muted}>{`Small Keys ${key[1]}/${key[2]}${key[3] === null ? "" : key[3] ? " · Boss Key" : " · no Boss Key"}`}</Text> : null}
       </Row>
-      {m && m.floors.length > 1 ? (
-        <Row gap={4} wrap>
-          {m.floors.map((f) => <Button key={f} variant={f === m.floor ? "primary" : "ghost"} onPress={() => { set({ floor: { ...u.floor, [u.area]: f }, pin: -1 }); askMap(f); }}>{f}</Button>)}
-        </Row>
-      ) : null}
+      <Chips />
       <Scroll style={s.grow}>
-        {list.length ? list.map((c) => <CheckRow key={c[0]} n={c[0]} st={c[3]} />) : <Text style={s.muted}>No checks here.</Text>}
+        {list.length ? list.map((c) => <CheckRow key={c[0]} c={c} />)
+          : <Text style={s.muted}>{all.length ? "Nothing to show with these filters." : "No checks here with this seed."}</Text>}
       </Scroll>
     </Column>
   );
@@ -388,11 +311,12 @@ function ItemsPane() {
             <Row gap={4} wrap>
               {u.tiles.filter((t) => t.group === g).map((t) => {
                 const v = r.have[t.n] || 0, actor = t.actors[Math.max(0, Math.min(t.actors.length, v) - 1)];
+                const label = t.label.replace(/-/g, "");
                 return (
-                  <Pressable key={t.n} style={s.tile} help={`${t.label}: press to count it up (back to none after ${t.max})`}
+                  <Pressable key={t.n} style={s.tile} help={`${label}: press to count it up (back to none after ${t.max})`}
                     onPress={() => worker.post({ t: "item", n: t.n, d: v >= t.max ? -v : 1 })}>
                     {actor ? <Icon item={actor} style={[s.tileIcon, v ? null : s.tileOff]} /> : <Box style={s.tileIcon} />}
-                    <Text maxLines={2} style={[s.tileLabel, v ? null : s.muted]}>{t.max > 1 && v ? `${t.label.replace(/-/g, "")} ${v}` : t.label.replace(/-/g, "")}</Text>
+                    <Text maxLines={2} style={[s.tileLabel, v ? null : s.muted]}>{t.max > 1 && v ? `${label} ${v}` : label}</Text>
                   </Pressable>
                 );
               })}
@@ -431,16 +355,16 @@ function Tracker() {
   const body = !u.ready ? <Text style={s.muted}>Starting…</Text>
     : !u.result || !u.result.seed || u.choose ? <NoSeed />
     : (
-      <Tabs titles={["Map", "Items"]} selected={u.tab} onChange={(i) => set({ tab: i })}>
-        <Row gap={10} align="start"><AreaList /><MapPane /><MapSide /></Row>
+      <Tabs titles={["Locations", "Items"]} selected={u.tab} onChange={(i) => set({ tab: i })}>
+        <Row gap={14} align="stretch" grow={1}><AreaList /><AreaChecks /></Row>
         <ItemsPane />
       </Tabs>
     );
   return (
-    <Window title="Map and items" width={1180} height={640} resizable popOut closeOn="open" onClose={() => set({ pin: -1 })}>
+    <Window title="Location Tracker" width={1180} height={660} resizable popOut closeOn="open">
       <Column gap={8} padding={8} grow={1}>
         {u.err ? <Text style={s.danger}>{u.err}</Text> : null}
-        {u.result && u.result.seed ? <TopBar /> : null}
+        {u.result && u.result.seed && !u.choose ? <TopBar /> : null}
         {body}
         {u.diag ? <Text style={[s.small, s.muted]}>{u.diag}</Text> : null}
       </Column>
@@ -448,29 +372,45 @@ function Tracker() {
   );
 }
 
-function askMap(floor?: string) {
-  worker.post({ t: "map", area: ui.area, floor: floor || ui.floor[ui.area] || null });
-}
 const win = mount(<Tracker />);
 function toggleWindow() {
-  if (win.isOpen) { win.close(); return; }
-  askMap();
-  win.open();
+  if (win.isOpen) win.close(); else win.open();
 }
 action("open").pressed.on(toggleWindow);
 try { pauseMenu.addButton({ label: "OOTRR Tracker" }).pressed.on(toggleWindow); }
 catch (e) { log.warn(`no room for the tracker's pause menu button: ${e}`); }
 
+// ---------- the pins on the game's minimap ----------
+// A HUD root in the bottom-right corner covers the minimap from its top-left to the screen's edges, and draws each pin
+// where the map tracker has it on the map's picture (MINI_*, above). It hides with the game's HUD.
+function Mini() {
+  const u = useUi(), r = u.result;
+  if (!r || !r.mini || !r.mini.pins.length || getSetting("mini") === false) return null;
+  const pins = r.mini.pins;
+  const dx = Number(getSetting("mini_x") || 0), dy = Number(getSetting("mini_y") || 0), k = Number(getSetting("mini_size") || 100) / 100;
+  const pw = 2000 * MINI_SCALE * k, ph = 1440 * MINI_SCALE * k;
+  const draw = (d: Draw) => {
+    d.clip({ x: 0, y: 0, w: MINI_W, h: MINI_H }, (d2) => {
+      for (const [pu, pv, st, n] of pins) {
+        const x = dx + pu * pw, y = dy + pv * ph;
+        d2.circle({ x, y, r: n > 1 ? 6 : 4.5, fill: C[st], stroke: "#0d1117", lineWidth: 1.5 });
+      }
+    });
+  };
+  return <Canvas style={s.mini} onDraw={draw} />;
+}
+mount(<Mini />, { surface: "hud", region: "bottom-right", anchor: "end", margin: 0, id: "minimap", title: "OOTRR pins on the minimap" });
+
 // ---------- the HUD line ----------
 function Hud() {
   const u = useUi(), r = u.result;
   if (!r || !r.seed || getSetting("hud") === false) return null;
-  const here = r.areas.find((a) => a[0] === u.area);
+  const here = r.here ? r.areas.find((a) => a[0] === (r.here as { area: string }).area) : null;
   return (
     <Box style={s.hud}>
       <Text>{`OOTRR ${r.all.done}/${r.total}`}</Text>
       <Box style={s.stat}><Dot st="g" /><Text>{`${r.all.g} in logic`}</Text></Box>
-      {here ? <Text style={s.muted}>{`${u.area}: ${here[1]}`}</Text> : null}
+      {here ? <Text style={s.muted}>{`${here[0]}: ${here[1]}`}</Text> : null}
     </Box>
   );
 }

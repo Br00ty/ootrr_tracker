@@ -10,7 +10,7 @@ in `longshot/seed/test-grottos.ootrr` (a copy of `tools/seeds/grottos.ootrr`).
 | `qjs_parity.js` | the generated core against the tracker page itself (`page_dump.js` writes the page's results with Playwright): every check's state, 11 seeds × 3 item sets × with and without ticked checks |
 | `qjs_autoparity.js` | auto-tracking from flags read by name (the mod's way) against reading the whole save (the page's), on players' saves from bug reports; it also writes `data/flagbook.json` |
 | `qjs_worker.js` | the worker with fake `longshot/worker`, `log`, `files`: init, a seed, reads, a tick, map views |
-| `qjs_e2e.js` | everything together: `src/main.tsx` (transpiled by `build_e2e.js`), the worker, Longshot's own UI runtime and kit (`game/modapi/ui`), over a fake game whose flags are a player's save |
+| `qjs_e2e.js` | everything together (the minimap's pins, the Location Tracker, ticks, filters, Follow Link, the items): `src/main.tsx` (transpiled by `build_e2e.js`), the worker, Longshot's own UI runtime and kit (`game/modapi/ui`), over a fake game whose flags are a player's save |
 
 Type checks: `tsc -p longshot/tsconfig.json` against Longshot's UI types and `test/types/longshot-min.d.ts` (the
 parts of the API the mod uses, written from Longshot's reference; `Longshot.exe mod types` writes the game's own).

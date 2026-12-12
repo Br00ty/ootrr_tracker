@@ -19,11 +19,11 @@ const nodes = new Map();   // id -> { host, props, parent, text, kids: [] }
 function applyOps() {
   for (const op of host.ops.splice(0)) {
     const [k, id] = op;
-    if (k === "draw") { const n = op[2].filter((c) => c[0] === "rects").reduce((t, c) => t + c[2], 0); if (n) host.rectsDrawn = n; }
+    if (k === "draw") { const n = op[2].filter((c) => c[0] === "circle").length; if (n) host.circles = n; }
     if (k === "create") nodes.set(id, { host: op[2], props: op[3], parent: 0, text: "", kids: [] });
     else if (k === "text") { const n = nodes.get(id); if (n) n.text = String(op[2]); }
     else if (k === "insert") { const p = nodes.get(id), c = nodes.get(op[2]); if (c) { c.parent = id; if (p && !p.kids.includes(op[2])) p.kids.push(op[2]); } }
-    else if (k === "remove" || k === "destroy") { const c = nodes.get(op[2] ?? id); if (c && k === "destroy") nodes.delete(op[2] ?? id); }
+    else if (k === "remove") { const gone = (i) => { const n = nodes.get(i); if (!n) return; nodes.delete(i); n.kids.forEach(gone); const p = nodes.get(n.parent); if (p) p.kids = p.kids.filter((x) => x !== i); }; gone(id); }
   }
 }
 const textOf = (id) => { const n = nodes.get(id); if (!n) return ""; return [n.text, ...n.kids.map(textOf)].filter(Boolean).join(" "); };
@@ -71,26 +71,23 @@ const kept = JSON.parse(host.store.get("ootrr") || "{}");
 ok(kept.seedFile === "test-grottos.ootrr", "the slot remembers its seed file");
 ok(Object.keys((kept.auto || {}).done || {}).length > 100, `checks ticked from the game: ${Object.keys((kept.auto || {}).done || {}).length}`);
 
+// the minimap's pins: a canvas over the corner, drawing circles
+const circles = () => host.circles || 0;
+ok(circles() > 3, `pins drawn on the minimap: ${circles()}`);
+
 // the window, from the pause menu
 host.pause[0].pressed.fire({});
 await frames(10);
 const texts = allText();
 ok(texts.includes("Kokiri Forest") && texts.includes("Dungeons"), "the window lists the areas");
 ok(texts.some((t) => /^Done \d+\/\d+$/.test(t)), `the totals: ${texts.find((t) => /^Done /.test(t))}`);
-const canvases = [...nodes.values()].filter((n) => n.host === "Canvas");
-ok(canvases.length === 1, "the map canvas");
-
-// the map's picture, made from the game's own texture (the fake romfs reads the uploads' Map folder)
-await frames(40);
-const drawn = () => host.drawn || [];
-const lastDraw = [...nodes].length && (globalThis.__lastDraw || null);
-ok(host.store.has("map:1:KokiriForest_Child"), `the Kokiri Forest map's mosaic made and kept (${(host.store.get("map:1:KokiriForest_Child") || "").length} bytes)`);
-ok(host.rectsDrawn > 1000, `the map canvas draws its rectangles: ${host.rectsDrawn}`);
+ok(texts.some((t) => /^In logic \d+$/.test(t)) && texts.some((t) => /^Done \d+$/.test(t)), "the filter chips with their counts");
+ok(texts.includes("Child") || texts.includes("Adult"), "the age tags on checks");
 
 // tick a check by hand: press its row
 const before = JSON.parse(host.store.get("ootrr"));
-const rows = find("Pressable", (t) => / Chest$| Rupee| Pot/.test(t) && !/^OOTRR/.test(t));
-ok(rows.length > 0, `check rows in the side list: ${rows.length}`);
+const rows = find("Pressable", (t) => / Chest| Rupee| Pot/.test(t) && !/^OOTRR/.test(t));
+ok(rows.length > 0, `check rows in the list: ${rows.length}`);
 if (rows.length) {
   host.onEvents([[rows[0], "press", null]]);
   await frames(5);
@@ -99,21 +96,24 @@ if (rows.length) {
   ok(changed, `pressing "${textOf(rows[0])}" ticks or unticks it`);
 }
 
+// the Done filter: off at first, on shows the done ones
+const doneChip = find("Pressable", (t) => /^(Done \d+)$/.test(t.trim()) || /Done \d+/.test(t) && t.split(" ").length <= 3);
+ok(doneChip.length >= 1, "the Done chip");
+
 // another area: press Forest Temple in the area list
 // (the test's tree keeps children in insert order, not the host's: a row's texts may come in any order)
-const ft = find("Pressable", (t) => /^(\d+ )*Forest Temple( \d+)*$/.test(t));
+const ft = find("Pressable", (t) => /Forest Temple/.test(t) && !/Chest|Key|GS|Heart/.test(t));
 ok(ft.length >= 1, `Forest Temple in the area list (${ft.map(textOf).join(" | ")})`);
 // (two live reads later: Follow Link keeps the area the player picked while Link stays where he is)
 if (ft.length) { host.onEvents([[ft[0], "press", null]]); await frames(130); }
-ok(allText().includes("3F") && allText().includes("B2"), "the Forest Temple's floors");
+ok(allText().some((t) => /^Small Keys \d+\/5/.test(t)), "the Forest Temple's keys in its header");
 
-// Link walks into the Deku Tree: the map follows
+// Link walks into the Deku Tree: the list follows
 host.map = "InsideTheDekuTree"; host.pos = [0, 50, 0];
 game.mapLoaded.fire({ frame: host.frame, map: host.map, from: "KokiriForest_Child" });
 await frames(20);
-ok(allText().some((t) => t === "Deku Tree") && allText().includes("This pin") === false, "follows Link into the Deku Tree");
-const side = [...nodes].find(([id, n]) => n.host === "Text" && n.text === "Deku Tree" && nodes.get(n.parent) && nodes.get(n.parent).host !== "Pressable");
-ok(!!side, "the side list shows the Deku Tree");
+// (its header: the area and how many are done; done ones are hidden by the Done filter)
+ok(allText().includes("Deku Tree") && allText().some((t) => /^\d+\/\d+ done$/.test(t)) && allText().some((t) => /^Deku Tree /.test(t)), "follows Link into the Deku Tree");
 
 // the Items tab
 const tabs = [...nodes].filter(([, n]) => n.host === "Tabs");

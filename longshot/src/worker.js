@@ -9,7 +9,6 @@
 //   { t: "item", n, d }                     the player added (d 1) or took (d -1) an item tile
 //   { t: "age", age }                       the Child / Adult switch
 //   { t: "map", area, floor }               the map view of an area (its pins)
-//   { t: "tex", key, part, parts, b64 }     a map's texture file, in parts (base64) → { t: "mosaic", key, m | err }
 //
 // Every answer but "ready" is { t: "result", ... } with the checks' states, the counts and items, the flags and
 // placements to read from now on (`want`), and the state to keep with the save slot (`keep`) when it changed.
@@ -22,12 +21,10 @@ import Seed from "./gen/seed.js";
 import Auto from "./gen/autotrack.js";
 import { makeCore } from "./gen/core.js";
 import { makeFlagBook, makeReader } from "./reader.js";
-import TexDec from "./gen/texdec.js";
-import { mosaic, fromBase64 } from "./mapart.js";
+
 import files from "longshot/files";
 
 const book = makeFlagBook(Auto.murmur3);
-const texParts = new Map();
 const host = { state: null, console: { log() {}, warn: (...a) => log.warn(a.join(" ")), error: (...a) => log.error(a.join(" ")) } };
 let core = null;
 let S = null;
@@ -52,12 +49,6 @@ function keep() {
   return out;
 }
 
-// map pictures the player's own game gave (maps/<map key>.png, written by the desktop app): the tracker ships none
-let pictures = new Set();
-function readPictures() {
-  // (list gives paths from the mod's folder: "maps/KokiriForest_Child.png")
-  try { pictures = new Set(files.list("maps").filter((n) => /^maps\/[^/]+\.png$/i.test(n)).map((n) => n.slice(5, -4))); } catch (e) { pictures = new Set(); }
-}
 // where Link is: the area (as the map tracker names its maps) and, in a dungeon, his floor
 function hereOf() {
   if (!where.map) return null;
@@ -130,7 +121,7 @@ function result(extra) {
   for (const c of R.values()) {
     const area = core.listArea ? core.listArea(c) : c.a;
     if (area === null) continue;   // (a shuffled grotto not found yet: hidden, as on the page)
-    checks.push([c.n, area, c.k, c.st, c.stAll || c.st]);
+    checks.push([c.n, area, c.k, c.st, c.stAll || c.st, c.child || "", c.adult || ""]);
     all[c.stAll || c.st]++;
     const t = areaT.get(area) || { g: 0, y: 0, r: 0, done: 0, n: 0 };
     t[c.st]++; t.n++;
@@ -143,7 +134,7 @@ function result(extra) {
     t: "result",
     seed: S.seed ? { name: S.seedFile || "", seed: S.seed.seed, generator: S.seed.generator || "" } : null,
     total: R.size, all, areas: [...areaT].map(([a, t]) => [a, t.g, t.y, t.r, t.done, t.n]),
-    checks, have, keys, mapAge: S.mapAge, here: hereOf(),
+    checks, have, keys, mapAge: S.mapAge, here: hereOf(), mini: miniPins(),
     hearts: core.have("Piece of Heart"), tokens: core.have("Gold Skulltula Token"),
     want: { names: book.takeFresh(), keys: book.takeFreshKeys() },
     keep: keep(),
@@ -197,7 +188,47 @@ function mapView(area, floorWanted) {
     return [Math.round(g.u * 10000) / 10000, Math.round(g.v * 10000) / 10000, g.cs[0].st, n.g, n.y, n.r, n.done, g.cs.map((c) => c.n)];
   });
   return { t: "map", area, key, floors, floor, note, pins, loose: loose.map((c) => [c.n, c.st]), age: ai < 0 ? null : ai === 0 ? "child" : "adult",
-    picture: key && pictures.has(key) ? `maps/${key}.png` : null, link: linkOn(area, key) };
+    link: linkOn(area, key) };
+}
+
+// The pins on the game's own minimap: for the map Link is on (its age's map, or his floor of a dungeon), every check
+// pinned on it, grouped as the map tracker groups them, done ones left out. Where each check sits on a map is worked
+// out once a map; their states each read.
+const spots = new Map();   // map key → [[check, u, v]]
+function miniKey() {
+  if (!where.map) return null;
+  const here = hereOf(), id = here && core.MAP_DUNGEONS[here.area];
+  if (id) return here.floor ? `${id}_${here.floor}` : null;
+  const m = /^([A-Za-z]+)_(Child|Adult)/.exec(where.map);
+  return m ? `${m[1]}_${m[2]}` : null;
+}
+function miniPins() {
+  const key = miniKey(), R = core.R;
+  if (!key || !R || !R.size) return null;
+  const age = /_(Child|Adult)$/.exec(key), ai = age ? (age[1] === "Child" ? 0 : 1) : (S.mapAge === "adult" ? 1 : 0);
+  let list = spots.get(key);
+  if (!list) {
+    list = [];
+    for (const c of R.values()) {
+      if (age) { const a = core.ageOf(c.n); if (a && a !== age[1].toLowerCase()) continue; }
+      const p = core.pinOf(core.pinKey(c), key);
+      if (p) list.push([c.n, p[1], p[2]]);
+    }
+    spots.set(key, list);
+  }
+  const groups = [];
+  for (const [n, u, v] of list) {
+    const c = R.get(n);
+    if (!c) continue;
+    if (core.grottoShuffled() && core.grottoOfCheck(n) >= 0) continue;
+    const st = core.ageSt(c, ai);
+    if (st === "done") continue;
+    let g = groups.find((x) => Math.hypot(x[0] - u, (x[1] - v) / 1.5) < 0.012);
+    if (!g) { g = [u, v, st, 0]; groups.push(g); }
+    if (ORDER[st] < ORDER[g[2]]) g[2] = st;
+    g[3]++;
+  }
+  return { key, pins: groups.map(([u, v, st, n]) => [Math.round(u * 10000) / 10000, Math.round(v * 10000) / 10000, st, n]) };
 }
 
 function makeS() {
@@ -210,7 +241,6 @@ parent.message.on((m) => {
     switch (m.t) {
       case "init": {
         makeS();
-        readPictures();
         // the flags and placements the logic is known to ask for (data/flagbook.json, from players' saves), and those
         // a read of nothing asks for: read from the first read on
         book.addAll(FLAGBOOK.names || []);
@@ -220,7 +250,7 @@ parent.message.on((m) => {
         parent.post({ t: "ready", want: { names: [...book.names], keys: [...book.keyIds] }, tiles: tiles(), overworld: core.MAP_OVERWORLD, dungeons: core.DUNGEON_AREAS, seeds: seedFiles(), generator: DATA.generator });
         break;
       }
-      case "seeds": readPictures(); parent.post({ t: "seeds", seeds: seedFiles() }); break;
+      case "seeds": parent.post({ t: "seeds", seeds: seedFiles() }); break;
       case "load": {
         S = fresh();
         if (m.saved) for (const k of KEEP) if (m.saved[k] !== undefined) S[k] = m.saved[k];
@@ -228,6 +258,7 @@ parent.message.on((m) => {
         keptJson = "";
         core.setState(S);
         const err = setSeed(m.seedFile || S.seedFile || null);
+        spots.clear();
         computeNow();
         parent.post(result({ err }));
         break;
@@ -235,6 +266,7 @@ parent.message.on((m) => {
       case "seed": {
         const err = setSeed(m.seedFile);
         core.setState(S);
+        spots.clear();
         computeNow();
         parent.post(result({ err }));
         break;
@@ -277,17 +309,6 @@ parent.message.on((m) => {
       }
       case "age": S.mapAge = m.age === "adult" ? "adult" : "child"; computeNow(); parent.post(result()); break;
       case "map": parent.post(mapView(m.area, m.floor)); break;
-      case "tex": {
-        // a map picture's file from the game, in parts: the mosaic once the last is here
-        const got = texParts.get(m.key) || [];
-        got[m.part] = m.b64;
-        texParts.set(m.key, got);
-        if (got.filter((x) => x !== undefined).length < m.parts) break;
-        texParts.delete(m.key);
-        try { parent.post({ t: "mosaic", key: m.key, m: mosaic(TexDec, fromBase64(got)) }); }
-        catch (e) { parent.post({ t: "mosaic", key: m.key, err: String(e && e.message || e) }); }
-        break;
-      }
       default: log.warn(`worker: unknown message ${m.t}`);
     }
   } catch (e) {

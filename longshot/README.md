@@ -3,10 +3,12 @@
 The [OOTRR Tracker](https://br00ty.github.io/ootrr_tracker/) inside the game, as a Longshot mod. Built on REALAZK's
 OOTRR randomizer.
 
-- **In the game:** press **F3** (or **OOTRR Tracker** on the pause menu's System page) for the tracker's window:
-  - every area with what's in logic;
-  - the area's map with its pins (green in logic, yellow out of logic, red inaccessible, grey done);
-  - the checks under a pin or in the area (press one to tick or untick it);
+- **On the minimap:** the checks still to get, as pins on the game's own minimap (green in logic, yellow out of logic,
+  red inaccessible), for the map and floor Link is on.
+- **The Location Tracker:** press **F3** (or **OOTRR Tracker** on the pause menu's System page):
+  - every area with what's in logic (green), out of logic (yellow) and left;
+  - the area's checks, with which age can get them, filters by state, and its dungeon keys (press one to tick or
+    untick it);
   - your items, with the game's own icons.
 - **On screen:** a line with checks done, how many are in logic, and how many in logic in the area you're in.
   Hide it in the Mods tab (Show the tracker's line on screen).
@@ -15,8 +17,6 @@ OOTRR randomizer.
 - **The same logic as the tracker app:** this mod runs the tracker page's own logic code (generated from it), off the
   game's thread.
 - **Each save slot keeps its own tracking**, saved with the game's save.
-- **The game's own maps:** the mod reads each map's picture from your copy of the game (it ships none) and draws it
-  in the tracker's window. A map takes a few seconds the first time it is shown, then shows at once.
 
 ## Install
 
@@ -24,7 +24,7 @@ OOTRR randomizer.
 2. In the Longshot launcher: **Mods → Add mods → Add a folder**, and pick that folder. (Don't add the zip as a file:
    the mod needs a folder you can put your seed in.)
 3. Allow what it asks: see what happens in your game, see the items you find, keep its own data, draw on screen, a
-   window, a pause menu button, the key that opens it, and read the game's own files (for its maps).
+   window, a pause menu button, and the key that opens it.
 4. Put your seed in: copy the `Seed.ootrr` from your OOTRR seed's mod folder into this mod's `seed` folder. To find
    it, use **Open mods folder** in the launcher: it's `br00ty/ootrr-tracker/seed` there, or the folder you added.
 
@@ -32,7 +32,8 @@ OOTRR randomizer.
 
 - **Open the tracker:** F3 by default (on a controller, - and the right stick pressed in).
 - **Show the tracker's line on screen:** on by default.
-- **Follow Link:** the map shows the area Link is in. On by default.
+- **Follow Link:** the Location Tracker shows the area Link goes into. On by default.
+- **Pins on the minimap**, and three sliders to line them up if they sit beside the minimap's spots on your screen.
 
 ## Notes
 
