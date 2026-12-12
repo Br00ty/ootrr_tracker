@@ -37,11 +37,11 @@ type Result = {
 type Ui = {
   ready: boolean; tiles: Tile[]; overworld: string[]; dungeons: string[]; seeds: string[];
   result: Result | null; area: string; show: Record<St, boolean>;
-  tab: number; err: string; slot: number | null; choose: boolean; diag: string;
+  tab: number; items: number; err: string; slot: number | null; choose: boolean; diag: string;
 };
 let ui: Ui = {
   ready: false, tiles: [], overworld: [], dungeons: [], seeds: [], result: null, area: "Kokiri Forest",
-  show: { g: true, y: true, r: true, done: false }, tab: 0, err: "", slot: null, choose: false, diag: "",
+  show: { g: true, y: true, r: true, done: false }, tab: 0, items: 0, err: "", slot: null, choose: false, diag: "",
 };
 const watchers = new Set<() => void>();
 function set(patch: Partial<Ui>) {
@@ -209,7 +209,7 @@ const s = styles({
   small: { fontSize: "$text.small" },
   // (a window draws no fill of its own: the game showed through the lists)
   win: { background: "#10141ae6", borderRadius: "$radius" },
-  hud: { flexDirection: "row", gap: 12, alignItems: "center", padding: { left: 10, right: 10, top: 6, bottom: 6 }, background: "$shade", borderRadius: "$radius" },
+  hud: { flexDirection: "row", gap: 10, alignItems: "center", padding: { left: 8, right: 8, top: 2, bottom: 2 }, background: "$shade", borderRadius: "$radius", fontSize: 18 },
 
 });
 const Dot = ({ st }: { st: St }) => <Box style={[s.dot, { background: C[st] }]} />;
@@ -313,39 +313,44 @@ function AreaChecks() {
   );
 }
 
+// (one group of tiles at a time: a mod shows at most 64 pictures at once, 16 MB of them together, and the game's item
+//  icons count; every tile at once, about 70, left some without their picture, 2026-12-12)
+const GROUPS: [string, string[]][] = [["Items", ["inv"]], ["Equipment", ["gear"]], ["Songs", ["songs"]], ["Quest", ["rewards", "trade"]], ["Keys", []]];
 function ItemsPane() {
   const u = useUi(), r = u.result;
   if (!r) return null;
-  const groups: [string, string][] = [["inv", "Items"], ["gear", "Equipment"], ["songs", "Songs"], ["rewards", "Dungeon rewards"], ["trade", "Trade quests"]];
+  const at = Math.min(u.items, GROUPS.length - 1), [, groups] = GROUPS[at];
   return (
-    <Scroll style={s.fill}>
-      <Column gap={10}>
-        {groups.map(([g, title]) => (
-          <Column key={g} gap={4}>
-            <Text style={s.muted}>{title}</Text>
-            <Row gap={4} wrap>
-              {u.tiles.filter((t) => t.group === g).map((t) => {
-                const v = r.have[t.n] || 0, actor = t.actors[Math.max(0, Math.min(t.actors.length, v) - 1)];
-                const label = t.label.replace(/-/g, "");
-                return (
-                  <Pressable key={t.n} style={s.tile} help={`${label}: press to count it up (back to none after ${t.max})`}
-                    onPress={() => worker.post({ t: "item", n: t.n, d: v >= t.max ? -v : 1 })}>
-                    {actor ? <Icon item={actor} style={[s.tileIcon, v ? null : s.tileOff]} /> : <Box style={s.tileIcon} />}
-                    <Text maxLines={2} style={[s.tileLabel, v ? null : s.muted]}>{t.max > 1 && v ? `${label} ${v}` : label}</Text>
-                  </Pressable>
-                );
-              })}
-            </Row>
-          </Column>
+    <Column style={s.pane}>
+      <Row gap={8}>
+        {GROUPS.map(([title], i) => (
+          <Pressable key={title} style={[s.chip, i === at ? null : s.chipOff]} onPress={() => set({ items: i })}><Text style={s.one}>{title}</Text></Pressable>
         ))}
-        <Column gap={4}>
-          <Text style={s.muted}>Dungeon keys</Text>
-          {r.keys.map(([d, sk, max, bk]) => (
-            <Row key={d} gap={12}><Text style={s.grow}>{d}</Text><Text>{`${sk}/${max}`}</Text>{bk === null ? null : <Text style={bk ? null : s.muted}>{bk ? "Boss Key" : "no Boss Key"}</Text>}</Row>
-          ))}
-        </Column>
-      </Column>
-    </Scroll>
+      </Row>
+      <Scroll style={s.fill}>
+        {groups.length ? (
+          <Row gap={4} wrap>
+            {u.tiles.filter((t) => groups.includes(t.group)).map((t) => {
+              const v = r.have[t.n] || 0, actor = t.actors[Math.max(0, Math.min(t.actors.length, v) - 1)];
+              const label = t.label.replace(/-/g, "");
+              return (
+                <Pressable key={t.n} style={s.tile} help={`${label}: press to count it up (back to none after ${t.max})`}
+                  onPress={() => worker.post({ t: "item", n: t.n, d: v >= t.max ? -v : 1 })}>
+                  {actor ? <Icon item={actor} style={[s.tileIcon, v ? null : s.tileOff]} /> : <Box style={s.tileIcon} />}
+                  <Text maxLines={2} style={[s.tileLabel, v ? null : s.muted]}>{t.max > 1 && v ? `${label} ${v}` : label}</Text>
+                </Pressable>
+              );
+            })}
+          </Row>
+        ) : (
+          <Column gap={6}>
+            {r.keys.map(([d, sk, max, bk]) => (
+              <Row key={d} gap={12}><Text style={s.name}>{d}</Text><Text style={s.one}>{`Small Keys ${sk}/${max}`}</Text>{bk === null ? null : <Text style={[s.one, bk ? null : s.muted]}>{bk ? "Boss Key" : "no Boss Key"}</Text>}</Row>
+            ))}
+          </Column>
+        )}
+      </Scroll>
+    </Column>
   );
 }
 
@@ -432,4 +437,5 @@ function Hud() {
     </Box>
   );
 }
-mount(<Hud />, { surface: "hud", region: "top-left", id: "line", title: "OOTRR Tracker" });
+// (small, at the very top: the game's hearts start about 70 virtual px down)
+mount(<Hud />, { surface: "hud", region: "top-left", margin: 6, id: "line", title: "OOTRR Tracker" });

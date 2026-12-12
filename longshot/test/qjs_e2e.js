@@ -120,7 +120,7 @@ const tabs = [...nodes].filter(([, n]) => n.host === "Tabs");
 ok(tabs.length === 1, "the tabs");
 if (tabs.length) { host.onEvents([[tabs[0][0], "change", 1]]); await frames(5); }
 const icons = [...nodes.values()].filter((n) => n.host === "Icon");
-ok(icons.length > 30, `item tiles with the game's icons: ${icons.length}`);
+ok(icons.length > 15 && icons.length < 40, `item tiles with the game's icons, one group at a time: ${icons.length}`);
 
 print(`${fails ? fails + " failed" : "all passed"} (${(nowMs() - t0) | 0} ms, ${host.commits} UI batches)`);
 for (const l of host.log) print("log:", JSON.stringify(l));
