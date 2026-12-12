@@ -727,12 +727,36 @@ const Engine = (() => {
           if (!t) continue;
           for (const r of by.values()) if (r !== t && r.l && loc in r.l) { t.l = t.l || {}; t.l[loc] = r.l[loc]; delete r.l[loc]; }
         }
+        // inside a grotto, opening a hole is the way in, not part of a check: with grottos shuffled, the hole Link went
+        // down has its own opener on its exit. OOTRR's moves keep the overworld rule whole (HF Storms Grotto Near
+        // Kakariko Redead Chest: can_open_storm_grotto and can_kill_redead; the user, 2026-12-12: got it without the
+        // Song of Storms through another hole), so the opener goes from every check in a grotto region (reported to REALAZK)
+        for (const r of by.values()) if (r.l && GROTTO_ROOMS.has(r.n)) for (const [loc, rule] of Object.entries(r.l)) r.l[loc] = dropOpener(rule);
       }
       return [...by.values()];
       };
   // the user, 2026-12-10: LH GS Small Island is out on the lake, where its Lake Hylia pin is, not in the HF South Gossip
   // Stone Grotto (OOTRR's grotto patch puts it there; reported to REALAZK)
   const GROTTO_KEEP = [["LH GS Small Island", "Lake Hylia"]];
+  // the 32 grotto rooms of OOTRR's Grotto Shuffle (grotto_shuffle.rs GROTTOS, as Seed.GROTTOS)
+  const GROTTO_ROOMS = new Set(["KF Storms Grotto", "LW Near Shortcuts Grotto", "Deku Theater", "LW Scrubs Grotto", "SFM Wolfos Grotto", "SFM Fairy Grotto", "SFM Storms Grotto", "HF Inside Fence Grotto", "HF Storms Grotto Near Moat", "HF Open Grotto", "HF Storms Grotto Near Kakariko", "HF Cow Grotto", "HF Grotto South of LLR Tower", "HF South Gossip Stone Grotto", "HF Grotto Near Zora River", "LH Grotto", "Kak Redead Grotto", "Kak Open Grotto", "DMT Storms Grotto", "DMT Cow Grotto", "GC Grotto", "DMC Upper Grotto", "DMC Hammer Grotto", "ZR Open Grotto", "ZR Storms Grotto", "ZR Fairy Grotto", "ZD Storms Grotto", "Colossus Grotto", "GV Octorok Grotto", "GV Storms Grotto", "HC Storms Grotto", "HF Grotto South of LLR Wall"]);
+  const GROTTO_OPENER = /^can_open_(storm|bomb)_grotto$/;
+  // drops a grotto opener that's a top-level "and" term of a rule (an opener inside brackets or an "or" stays)
+  function dropOpener(rule) {
+    if (typeof rule !== "string" || !/can_open_(storm|bomb)_grotto/.test(rule)) return rule;
+    const parts = [], s = rule.trim();
+    let depth = 0, from = 0;
+    for (let i = 0; i < s.length; i++) {
+      const ch = s[i];
+      if (ch === "(") depth++;
+      else if (ch === ")") depth--;
+      else if (depth === 0 && s.startsWith(" or ", i)) return rule;
+      else if (depth === 0 && s.startsWith(" and ", i)) { parts.push(s.slice(from, i).trim()); from = i + 5; i += 4; }
+    }
+    parts.push(s.slice(from).trim());
+    const keep = parts.filter((x) => !GROTTO_OPENER.test(x));
+    return keep.length === parts.length ? rule : keep.length ? keep.join(" and ") : "True";
+  }
   const GROTTO_MOVES = [
     ["HF Storms Grotto Near Kakariko Redead Chest", "HF Storms Grotto Near Kakariko"], ["SFM Wolfos Grotto Chest", "SFM Wolfos Grotto"],
     ["SFM Time Block Grotto Chest", "SFM Storms Grotto"],
