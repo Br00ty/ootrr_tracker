@@ -1,0 +1,40 @@
+#:schema https://longshot.magicbean.dev/schemas/mod.schema.json
+id = "br00ty/ootrr-tracker"
+name = "OOTRR Tracker"
+version = "0.1.0"
+license = "MIT"
+description = "The OOTRR map and item tracker inside the game: your seed's checks on the map, what is in logic, and your items, tracked from the game itself. Built on REALAZK's OOTRR randomizer."
+author = "Br00ty"
+api = "0.1"
+runtime = "js"
+entry = "src/main.tsx"
+# state.read: the game's flags (what you found) and where Link is; items.read: the checks Link makes; storage: the
+# tracker's state, kept with each save slot; ui.*: the tracker's window, its HUD line and its pause menu button;
+# input.read: the key that opens the window
+permissions = ["state.read", "items.read", "storage", "ui.hud", "ui.window", "ui.pausemenu", "input.read"]
+requires = ["game.state", "game.flags.getMany", "game.flags.placements", "player.state", "worker", "storage.save"]
+
+[game]
+builds = ["*"]
+
+[[settings]]
+id = "open"
+type = "keybind"
+label = "Open the tracker"
+default = "F3"
+pad = "minus+r3"
+help = "Opens and closes the tracker's window. It also opens from the pause menu's System page."
+
+[[settings]]
+id = "hud"
+type = "toggle"
+label = "Show the tracker's line on screen"
+default = true
+help = "Checks done, in logic, and in logic where Link is."
+
+[[settings]]
+id = "follow"
+type = "toggle"
+label = "Follow Link"
+default = true
+help = "The tracker's map shows the area Link is in."

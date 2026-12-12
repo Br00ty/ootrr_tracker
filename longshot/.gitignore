@@ -1,0 +1,6 @@
+seed/*
+!seed/README.txt
+maps/*
+!maps/README.txt
+types/
+node_modules/
