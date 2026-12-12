@@ -39,11 +39,11 @@ type MapView = {
 type Ui = {
   ready: boolean; tiles: Tile[]; overworld: string[]; dungeons: string[]; seeds: string[];
   result: Result | null; map: MapView | null; area: string; floor: Record<string, string>; pin: number;
-  tab: number; err: string; slot: number | null; busy: boolean; choose: boolean;
+  tab: number; err: string; slot: number | null; busy: boolean; choose: boolean; diag: string;
 };
 let ui: Ui = {
   ready: false, tiles: [], overworld: [], dungeons: [], seeds: [], result: null, map: null, area: "Kokiri Forest",
-  floor: {}, pin: -1, tab: 0, err: "", slot: null, busy: false, choose: false,
+  floor: {}, pin: -1, tab: 0, err: "", slot: null, busy: false, choose: false, diag: "",
 };
 const watchers = new Set<() => void>();
 function set(patch: Partial<Ui>) {
@@ -99,7 +99,7 @@ worker.message.on((m: any) => {
       break;
     }
     case "map": set({ map: m as MapView }); break;
-    case "error": set({ err: `The tracker's logic failed (${m.of}): ${m.message}` }); break;
+    case "error": waiting = false; set({ err: `The tracker's logic failed (${m.of}): ${m.message}` }); break;
   }
 });
 worker.post({ t: "init" });
@@ -121,22 +121,34 @@ save.loaded.on(() => loadSlot());
 
 // ---------- reading the game ----------
 const inPlay = () => { const s = gameState(); return s.mode === "play" || s.mode === "paused"; };
+let reads = 0, lastErr = "";
 function read() {
   if (!loaded || waiting || !inPlay()) return;
-  const names = [...wantNames], values: [string, number | null][] = [];
-  for (let i = 0; i < names.length; i += 4096) {
-    const part = names.slice(i, i + 4096), got = flags.getMany(part) as (number | null)[];
-    part.forEach((n, j) => values.push([n, got[j] ?? null]));
+  try {
+    const names = [...wantNames], values: [string, number | null][] = [];
+    let set1 = 0, known = 0;
+    for (let i = 0; i < names.length; i += 4096) {
+      const part = names.slice(i, i + 4096), got = flags.getMany(part) as (number | null)[];
+      part.forEach((n, j) => { const v = got[j] ?? null; if (v !== null) { known++; if (v) set1++; } values.push([n, v]); });
+    }
+    const decs = [...wantKeys], keys: string[] = [];
+    let knownK = 0;
+    for (let i = 0; i < decs.length; i += 4096) {
+      const part = decs.slice(i, i + 4096), got = flags.placements(part.map(hex)) as (boolean | null)[];
+      part.forEach((d, j) => { if (got[j] !== null && got[j] !== undefined) knownK++; if (got[j] === true) keys.push(d); });
+    }
+    const s = gameState(), p = player.state();
+    const pos = p && p.position ? [p.position.x, p.position.y, p.position.z] : null;
+    waiting = true; again = false; reads++;
+    // (shown at the window's foot: what the game answered, to tell a read that finds nothing from one that isn't made)
+    const diag = `Read ${reads}: ${known}/${names.length} flags known, ${set1} set; ${knownK}/${decs.length} places known, ${keys.length} done; ${s.map || "no map"}`;
+    if (reads <= 3 || reads % 60 === 0) log.info(diag);
+    if (diag !== ui.diag && win.isOpen) set({ diag }); else ui = { ...ui, diag };
+    worker.post({ t: "read", values, keys, where: { map: s.map, pos } });
+  } catch (e) {
+    const msg = `Reading the game failed: ${e}`;
+    if (msg !== lastErr) { lastErr = msg; log.error(msg); set({ err: msg }); }
   }
-  const decs = [...wantKeys], keys: string[] = [];
-  for (let i = 0; i < decs.length; i += 4096) {
-    const part = decs.slice(i, i + 4096), got = flags.placements(part.map(hex)) as (boolean | null)[];
-    part.forEach((d, j) => { if (got[j] === true) keys.push(d); });
-  }
-  const s = gameState(), p = player.state();
-  const pos = p && p.position ? [p.position.x, p.position.y, p.position.z] : null;
-  waiting = true; again = false;
-  worker.post({ t: "read", values, keys, where: { map: s.map, pos } });
 }
 every(1, read);
 // right away after a map loads or the game saves (a new area to follow, a check made just before)
@@ -167,10 +179,11 @@ const s = styles({
   doneText: { color: "$muted" },
   map: { size: { width: 560, height: 403 } },
   tile: {
-    flexDirection: "column", alignItems: "center", gap: 2, size: { width: 86, height: 74 }, padding: 4, borderRadius: "$radius",
+    flexDirection: "column", alignItems: "center", justifyContent: "start", gap: 2, size: { width: 92, height: 92 }, padding: 4, borderRadius: "$radius",
     hover: { background: "$selected" }, focus: { background: "$selected" },
   },
-  tileIcon: { fontSize: 34 },
+  tileIcon: { fontSize: 40, size: { width: 44, height: 44 } },
+  tileLabel: { fontSize: 12, textAlign: "center", lineHeight: 1.1 },
   tileOff: { opacity: 0.3 },
   small: { fontSize: "$text.small" },
   hud: { flexDirection: "row", gap: 12, alignItems: "center", padding: { left: 10, right: 10, top: 6, bottom: 6 }, background: "$shade", borderRadius: "$radius" },
@@ -237,7 +250,7 @@ function MapPane() {
     if (m.picture) d.image(m.picture, { x: 0, y: 0, w: W, h: H, fit: "fill" });
     else {
       d.rect({ x: 0, y: 0, w: W, h: H, fill: "#161b22", stroke: "#30363d", lineWidth: 1 });
-      d.text("No map picture: the desktop app can add your game's maps", { x: W / 2, y: H - 12, size: "small", align: "center", color: "$muted" });
+      d.text("No map picture: Icons & Maps > Maps for the Longshot mod, in the tracker app", { x: W / 2, y: H - 22, size: "small", align: "center", color: "$muted" });
     }
     m.pins.forEach((p, i) => {
       const [u0, v0, st, g, y, r] = p, x = u0 * W, yy = v0 * H, left = g + y + r;
@@ -301,8 +314,8 @@ function ItemsPane() {
                 return (
                   <Pressable key={t.n} style={s.tile} help={`${t.label}: press to count it up (back to none after ${t.max})`}
                     onPress={() => worker.post({ t: "item", n: t.n, d: v >= t.max ? -v : 1 })}>
-                    {actor ? <Icon item={actor} style={[s.tileIcon, v ? null : s.tileOff]} /> : <Text style={v ? null : s.muted}>{t.label}</Text>}
-                    <Text style={[s.small, v ? null : s.muted]}>{t.max > 1 && v ? `${t.label} ${v}` : t.label}</Text>
+                    {actor ? <Icon item={actor} style={[s.tileIcon, v ? null : s.tileOff]} /> : <Box style={s.tileIcon} />}
+                    <Text maxLines={2} style={[s.tileLabel, v ? null : s.muted]}>{t.max > 1 && v ? `${t.label.replace(/-/g, "")} ${v}` : t.label.replace(/-/g, "")}</Text>
                   </Pressable>
                 );
               })}
@@ -347,11 +360,12 @@ function Tracker() {
       </Tabs>
     );
   return (
-    <Window title="OOTRR Tracker" width={1180} height={640} resizable popOut closeOn="open" onClose={() => set({ pin: -1 })}>
+    <Window title="Map and items" width={1180} height={640} resizable popOut closeOn="open" onClose={() => set({ pin: -1 })}>
       <Column gap={8} padding={8} grow={1}>
         {u.err ? <Text style={s.danger}>{u.err}</Text> : null}
         {u.result && u.result.seed ? <TopBar /> : null}
         {body}
+        {u.diag ? <Text style={[s.small, s.muted]}>{u.diag}</Text> : null}
       </Column>
     </Window>
   );
