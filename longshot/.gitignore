@@ -4,3 +4,4 @@ maps/*
 !maps/README.txt
 types/
 node_modules/
+test/fakes/longshot/ui/kit.js

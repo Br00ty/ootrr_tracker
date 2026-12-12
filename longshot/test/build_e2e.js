@@ -1,3 +1,4 @@
+// (Longshot is GPL: its kit is transpiled here for the test, never kept in this repository.)
 // Transpiles what the end-to-end test runs as the game would compile it (TSX, the jsx runtime from longshot/ui):
 // src/main.tsx to /tmp/lmbuild/main.js, and Longshot's UI kit (game/modapi/ui/kit.tsx) into the fakes.
 // node longshot/test/build_e2e.js <Longshot checkout>
