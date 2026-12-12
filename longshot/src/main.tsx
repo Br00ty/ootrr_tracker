@@ -181,7 +181,9 @@ function miniPlace(key: string): ((u: number, v: number) => [number, number]) {
   const at = MINI_AT[key] || MINI_AT[key.replace("_Adult", "_Child")] || MINI_GUESS;
   return (u, v) => [at[0] + (u * 2000 * f + ox) * px, at[1] + (v * 1440 * f + oy) * px];
 }
-// The HUD root's canvas runs from (MINI_X, MINI_Y) of the picture to the window's bottom-right corner.
+// The HUD root's canvas runs from (MINI_X, MINI_Y) of the picture to the window's bottom-right corner: it is one bar
+// wider than 1920 - MINI_X, and its left edge is the picture's MINI_X (the bar to its left is outside it), so a point of
+// the picture is at (x - MINI_X) of the canvas with or without bars.
 const MINI_X = 1300, MINI_Y = 420, MINI_H = 1080 - MINI_Y;
 /** the black bar beside the game's 16:9 picture, virtual px (0 without) */
 function sideBar(): number {
@@ -448,7 +450,7 @@ function Mini() {
       // (a pin's colour: the best its checks reach among those shown)
       const st: St = g ? "g" : show >= 1 && y ? "y" : "r";
       const [x, yy] = at(pu, pv);
-      const cx = 1920 - (1920 - x) * k - MINI_X + bar + dx, cy = 1080 - (1080 - yy) * k - MINI_Y + dy;
+      const cx = 1920 - (1920 - x) * k - MINI_X + dx, cy = 1080 - (1080 - yy) * k - MINI_Y + dy;
       d.circle({ x: cx, y: cy, r: n > 1 ? 6 : 4.5, fill: C[st], stroke: "#0d1117", lineWidth: 1.5 });
     }
   };
