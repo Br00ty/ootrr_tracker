@@ -1,3 +1,4 @@
+import re
 """Builds data/data.json from an OOTRR checkout and the two exports in tools/out (see README).
 Usage: python tools/build_data.py <ootrr checkout>/data [<OOTRR tracker-cache>/<game>/index.json]
 
@@ -86,7 +87,10 @@ for t in T:
     o = t.get('ootr')
     if o and o not in kind_of: kind_of[o] = TK.get(t['kind'], 'other')
 def guess_kind(n):
-    for pat, k in [(' GS ', 'gs'), ('Silver Rupee', 'silver'), ('Beehive', 'hive'), (' Cow', 'cow'), ('Shop Item', 'shop'), ('Rock', 'rock'), ('Grass', 'grass'), ('Crate', 'crate'),
+    # a cow's name ends in Cow (HF Cow Grotto Cow); " Cow Grotto" alone names the grotto, not a cow (its crate, pots,
+    # gossip stone and rupees were filed as cows, which kept the crate out of the Temporary Logic Fix, 2026-12-11)
+    if re.search(r' Cow( \d+)?$', n): return 'cow'
+    for pat, k in [(' GS ', 'gs'), ('Silver Rupee', 'silver'), ('Beehive', 'hive'), ('Shop Item', 'shop'), ('Rock', 'rock'), ('Grass', 'grass'), ('Crate', 'crate'),
                    ('Pot', 'pot'), ('Chest', 'chest'), ('Scrub', 'scrub'), ('Freestanding', 'free'), ('Heart', 'free'), ('Rupee', 'free'), ('Song', 'song')]:
         if pat in n: return k
     return 'npc'
