@@ -1,7 +1,7 @@
 #:schema https://longshot.magicbean.dev/schemas/mod.schema.json
 id = "br00ty/ootrr-tracker"
 name = "OOTRR Tracker"
-version = "0.3.2"
+version = "0.1.0"
 license = "MIT"
 description = "The OOTRR map and item tracker inside the game: your seed's checks on the map, what is in logic, and your items, tracked from the game itself. Built on REALAZK's OOTRR randomizer."
 author = "Br00ty"
