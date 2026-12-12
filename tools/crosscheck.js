@@ -23,6 +23,9 @@ kits.childtools={'Boomerang':1,'Slingshot':1,'Deku Shield':1,'Bomb Bag':1,'Deku 
 kits.adulttools={'Time Travel':1,'Megaton Hammer':1,'Bow':1,'Progressive Hookshot':1,'Hylian Shield':1,'Dins Fire':1,'Magic Meter':1};
 // found by trying random kits (/tmp/p/killdiff.js): here the kill rules shut KF Storms Grotto Chest (has_shield)
 kits.killkit={'Kokiri Sword':1,'Megaton Hammer':1,'Hylian Shield':1,'Magic Meter':1,'Iron Boots':1,'Ocarina':1,'Zeldas Lullaby':1,'Song of Storms':1,'Mirror Shield':1,'Lens of Truth':1};
+// a child with only Deku Sticks (and the Song of Storms): the old can_kill_redead lets Sticks kill a Redead, OOTRR's
+// kill rules don't (HF Storms Grotto Near Kakariko Redead Chest). Turning the kill helpers off fails this one
+kits.sticks={'Ocarina':1,'Song of Storms':1,'Deku Stick Drop':1,'Buy Deku Stick (1)':1};
 let bad=0;
 const LIST=['default','keysanity','wild','dungeons','dungeons_plain','rewards','rewards_own','door08a','door08b','door08c','prel08','night1','night2','night3','night4','night5','night6','night7','night8','night9','night10','night11','night12','night13','night14','night15','night16','night17','bridge6','bridge3','block1','block2','night18','night19','night20','night21','night22','night23','bosses','bosses_age','tcg','grottos','grottos_er'];
 for (const f of (process.env.ONLY ? process.env.ONLY.split(',') : LIST)) {

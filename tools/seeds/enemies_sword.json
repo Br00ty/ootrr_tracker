@@ -1,0 +1,40 @@
+{
+ "id": "enemies_sword",
+ "name": "enemies_sword",
+ "tip": "test: wild + Random enemies + Master Sword and Kokiri Sword shuffled (the kill rules' narrow cases)",
+ "order": 99,
+ "settings": {
+  "open_forest": "open",
+  "open_kakariko": "open",
+  "door_of_time_condition": "open",
+  "zora_fountain": "open",
+  "shuffle_skulltulas": "all",
+  "shuffle_cows": true,
+  "shuffle_cows_other": true,
+  "shuffle_beehives": true,
+  "shuffle_rocks": "overworld",
+  "shuffle_pots": "overworld",
+  "shuffle_crates": "overworld",
+  "shuffle_freestanding_items": "all",
+  "shuffle_songs": "anywhere",
+  "shuffle_smallkeys": "keysanity",
+  "shuffle_potion_shop": true,
+  "plant_beans": true,
+  "starting_items": [
+   "bow",
+   "hookshot",
+   "longshot"
+  ],
+  "starting_songs": [
+   "eponas_song"
+  ],
+  "starting_hearts": 5,
+  "shuffle_frog_songs": true,
+  "bombchus_in_logic": true,
+  "anju_one_cucco": true,
+  "jabu_open": true,
+  "enemy_randomizer": "harder",
+  "shuffle_master_sword": true,
+  "shuffle_kokiri_sword": true
+ }
+}
