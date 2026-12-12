@@ -22,7 +22,7 @@ id = "open"
 type = "keybind"
 label = "Open the tracker"
 default = "F3"
-pad = "minus+r3"
+pad = "minus+rs"
 help = "Opens and closes the tracker's window. It also opens from the pause menu's System page."
 
 [[settings]]

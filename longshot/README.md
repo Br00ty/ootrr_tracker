@@ -30,7 +30,7 @@ OOTRR randomizer.
 
 ## Settings (Mods tab)
 
-- **Open the tracker:** F3 by default (on a controller, - and R3).
+- **Open the tracker:** F3 by default (on a controller, - and the right stick pressed in).
 - **Show the tracker's line on screen:** on by default.
 - **Follow Link:** the map shows the area Link is in. On by default.
 
