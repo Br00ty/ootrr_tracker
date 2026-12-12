@@ -4477,6 +4477,24 @@ const DROP_FLAGS = {
   "Bongo Bongo": ["DefeatedEnemyNum.Enemy_DungeonBoss_BongoBongo"],
   "Twinrova": ["DefeatedEnemyNum.Enemy_DungeonBoss_Twinrova"],
 };
+// Boss rewards since 1.0.0-nightly.60: the reward is given in the blue warp, just before the scene the warp arrives at
+// (story_skip.rs BOSS_WARPS). Seen in the user's save 2026-12-12 (King Dodongo, Rupees (20) there, warp taken):
+// HavePlayedEvent.Dm_DeathMtTrail_0025 set, Get_StoneOfFire_Complete not. A door's flags (its arrival scene and the
+// reward scenes in BOSS_FLAGS) belong to whichever boss stood behind that door (Boss Shuffle, BOSS_TO), and a moved
+// boss's warp also sets OOTRR_Boss<tag>_Done (boss_shuffle/arena.rs done()). Same order as Seed.BOSSES
+const BOSS_DOORS = [["Queen Gohma", "Dm_Kokiri_0130", "Gohma"], ["King Dodongo", "Dm_DeathMtTrail_0025", "Dodongo"],
+  ["Barinade", "Dm_ZoraFountain_0030", "Barinade"], ["Phantom Ganon", "Dm_Awake_Forest_Get", "PhantomGanon"],
+  ["Volvagia", "Dm_Awake_Fire_Get", "Volvagia"], ["Morpha", "Dm_Awake_Water_Get", "Morpha"],
+  ["Bongo Bongo", "Dm_Awake_Shadow_Get", "BongoBongo"], ["Twinrova", "Dm_Awake_Spirit_Get", "Twinrova"]];
+function bossFlags() {
+  const out = { ...BOSS_FLAGS };
+  BOSS_DOORS.forEach(([n, , tag], b) => {
+    const at = BOSS_TO ? BOSS_TO.indexOf(b) : b, d = at >= 0 ? at : b;
+    const [doorBoss, scene] = BOSS_DOORS[d];
+    out[n] = [...(BOSS_FLAGS[doorBoss] || []), "HavePlayedEvent." + scene, ...(d !== b ? [`OOTRR_Boss${tag}_Done`] : [])];
+  });
+  return out;
+}
 // Pools: checks whose save keys OOTRR knows only as a group (locations.json "pool"), so they tick by count:
 // Rupee i is ticked once any i of the keys are set. Confirmed in game 2026-11-18 (all 8 race rupees, one race).
 // (Graveyard Dampe Race Rupee 1-8 counted the race's 8 keys this way until 0.9.0-nightly.20261125.9 gave each rupee
@@ -4501,7 +4519,7 @@ function detectMap() {
   for (const [n, f] of Object.entries(OWN_FLAGS)) out[n] = OWN_KEYS[n] ? [{ k: OWN_KEYS[n] }, { f }] : [{ f }];
   for (const [n, f] of Object.entries(EXTRA_FLAGS)) if (out[n]) out[n] = [...out[n], { f }];
   for (const [n, f] of Object.entries(OOTRR_FLAGS)) if (DATA.checks[n]) out[n] = [...(out[n] || []), { f }];
-  for (const [n, f] of Object.entries(BOSS_FLAGS)) if (DATA.checks[n]) out[n] = [...(out[n] || []), { f }];
+  for (const [n, f] of Object.entries(bossFlags())) if (DATA.checks[n]) out[n] = [...(out[n] || []), { f }];
   // OOTRR's web tracker's NPC and reward flags (its confirmed ones and its guesses), added to each check's rule
   for (const [n, e] of Object.entries(DATA.npc_flags || {})) if (DATA.checks[n]) out[n] = [...(out[n] || []), { f: e.f }];
   // flags OOTRR's data gives the wrong check: taken off it (a rule left with nothing is dropped)
@@ -4633,7 +4651,7 @@ function heartsPicked(p) {
     // the boss's reward already ticked: it's taken with the blue warp, after the Heart
     if (isDone(HEART_BOSS[n])) { out.add(n); continue; }
     const rules = (map[n] || []).map((r) => (r.f ? { ...r, f: r.f.filter((x) => !KILL_FLAG.test(x)) } : r)).filter((r) => !r.f || r.f.length || r.k || r.g);
-    const boss = BOSS_FLAGS[HEART_BOSS[n]];
+    const boss = bossFlags()[HEART_BOSS[n]];
     if (boss) rules.push({ f: boss });
     if (rules.length && Auto.checks(p, { [n]: rules }).has(n)) out.add(n);
   }

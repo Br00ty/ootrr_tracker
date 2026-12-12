@@ -7558,11 +7558,11 @@ $("#aboutBtn").onclick = () => {
 // Popout Map Tracker (the user, 2026-11-30, in place of "Hide all but Map"): the map in a window of its own,
 // to put on a second screen while the main window keeps everything else
 let PW = null;
-// The popout's address carries this page's build (67b44f5b7f, from tools/assemble.py), so a browser never shows it
+// The popout's address carries this page's build (7497e43f9b, from tools/assemble.py), so a browser never shows it
 // from a copy it kept of an older page (2026-12-02: the popout kept its side columns after an update), and the
 // button always (re)loads it: an open popout from an older page is brought up to date too.
 function openPopout() {
-  const u = new URL(location.href); u.search = "?popout&v=67b44f5b7f"; u.hash = "";
+  const u = new URL(location.href); u.search = "?popout&v=7497e43f9b"; u.hash = "";
   PW = window.open(u.href, "ootrr-popout-map", "popup=yes,width=1000,height=800");
   if (PW) try { PW.focus(); } catch (e) {}
   if (!PW) { $("#dlgBody").replaceChildren(h("h3", {}, "Popout Map Tracker"), h("p", {}, "The browser blocked the new window. Allow pop-ups for this page (the icon at the right end of the address bar), then click Popout Map Tracker again."), h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); }
@@ -8123,6 +8123,24 @@ const DROP_FLAGS = {
   "Bongo Bongo": ["DefeatedEnemyNum.Enemy_DungeonBoss_BongoBongo"],
   "Twinrova": ["DefeatedEnemyNum.Enemy_DungeonBoss_Twinrova"],
 };
+// Boss rewards since 1.0.0-nightly.60: the reward is given in the blue warp, just before the scene the warp arrives at
+// (story_skip.rs BOSS_WARPS). Seen in the user's save 2026-12-12 (King Dodongo, Rupees (20) there, warp taken):
+// HavePlayedEvent.Dm_DeathMtTrail_0025 set, Get_StoneOfFire_Complete not. A door's flags (its arrival scene and the
+// reward scenes in BOSS_FLAGS) belong to whichever boss stood behind that door (Boss Shuffle, BOSS_TO), and a moved
+// boss's warp also sets OOTRR_Boss<tag>_Done (boss_shuffle/arena.rs done()). Same order as Seed.BOSSES
+const BOSS_DOORS = [["Queen Gohma", "Dm_Kokiri_0130", "Gohma"], ["King Dodongo", "Dm_DeathMtTrail_0025", "Dodongo"],
+  ["Barinade", "Dm_ZoraFountain_0030", "Barinade"], ["Phantom Ganon", "Dm_Awake_Forest_Get", "PhantomGanon"],
+  ["Volvagia", "Dm_Awake_Fire_Get", "Volvagia"], ["Morpha", "Dm_Awake_Water_Get", "Morpha"],
+  ["Bongo Bongo", "Dm_Awake_Shadow_Get", "BongoBongo"], ["Twinrova", "Dm_Awake_Spirit_Get", "Twinrova"]];
+function bossFlags() {
+  const out = { ...BOSS_FLAGS };
+  BOSS_DOORS.forEach(([n, , tag], b) => {
+    const at = BOSS_TO ? BOSS_TO.indexOf(b) : b, d = at >= 0 ? at : b;
+    const [doorBoss, scene] = BOSS_DOORS[d];
+    out[n] = [...(BOSS_FLAGS[doorBoss] || []), "HavePlayedEvent." + scene, ...(d !== b ? [`OOTRR_Boss${tag}_Done`] : [])];
+  });
+  return out;
+}
 // Pools: checks whose save keys OOTRR knows only as a group (locations.json "pool"), so they tick by count:
 // Rupee i is ticked once any i of the keys are set. Confirmed in game 2026-11-18 (all 8 race rupees, one race).
 // (Graveyard Dampe Race Rupee 1-8 counted the race's 8 keys this way until 0.9.0-nightly.20261125.9 gave each rupee
@@ -8147,7 +8165,7 @@ function detectMap() {
   for (const [n, f] of Object.entries(OWN_FLAGS)) out[n] = OWN_KEYS[n] ? [{ k: OWN_KEYS[n] }, { f }] : [{ f }];
   for (const [n, f] of Object.entries(EXTRA_FLAGS)) if (out[n]) out[n] = [...out[n], { f }];
   for (const [n, f] of Object.entries(OOTRR_FLAGS)) if (DATA.checks[n]) out[n] = [...(out[n] || []), { f }];
-  for (const [n, f] of Object.entries(BOSS_FLAGS)) if (DATA.checks[n]) out[n] = [...(out[n] || []), { f }];
+  for (const [n, f] of Object.entries(bossFlags())) if (DATA.checks[n]) out[n] = [...(out[n] || []), { f }];
   // OOTRR's web tracker's NPC and reward flags (its confirmed ones and its guesses), added to each check's rule
   for (const [n, e] of Object.entries(DATA.npc_flags || {})) if (DATA.checks[n]) out[n] = [...(out[n] || []), { f: e.f }];
   // flags OOTRR's data gives the wrong check: taken off it (a rule left with nothing is dropped)
@@ -8279,7 +8297,7 @@ function heartsPicked(p) {
     // the boss's reward already ticked: it's taken with the blue warp, after the Heart
     if (isDone(HEART_BOSS[n])) { out.add(n); continue; }
     const rules = (map[n] || []).map((r) => (r.f ? { ...r, f: r.f.filter((x) => !KILL_FLAG.test(x)) } : r)).filter((r) => !r.f || r.f.length || r.k || r.g);
-    const boss = BOSS_FLAGS[HEART_BOSS[n]];
+    const boss = bossFlags()[HEART_BOSS[n]];
     if (boss) rules.push({ f: boss });
     if (rules.length && Auto.checks(p, { [n]: rules }).has(n)) out.add(n);
   }
@@ -8302,7 +8320,7 @@ function b64(u8) { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += 
 function saveDiag() {
   const { seed, ...state } = S;
   const rep = {
-    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261211.65", build: "67b44f5b7f",
+    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261211.65", build: "7497e43f9b",
     app: window.OOTRR_APP ? { version: window.OOTRR_APP.version || null, linux: !!window.OOTRR_APP.linux } : null,
     browser: navigator.userAgent, url: location.href.split("?")[0],
     seed: seed || null, state,
