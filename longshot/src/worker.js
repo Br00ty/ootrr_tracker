@@ -154,7 +154,7 @@ function floorsOf(id) {
   const rank = (f) => { const m = /^B(\d)$/.exec(f); if (m) return -Number(m[1]); const n = /^(\d)F$/.exec(f); return n ? Number(n[1]) : 0; };
   return [...fl].sort((a, b) => rank(b) - rank(a));
 }
-function mapView(area, floorWanted) {
+function mapView(area, floorWanted, keyWanted) {
   const R = core.R;
   const dungeon = core.MAP_DUNGEONS[area];
   let key, floors = [], floor = null, note = "";
@@ -166,6 +166,8 @@ function mapView(area, floorWanted) {
   } else if (core.MAP_ZONES[area]) {
     key = `${core.MAP_ZONES[area]}_${ageName}`;
   } else key = null;
+  // (the minimap's: the map Link is on, whatever the Child / Adult switch says)
+  if (keyWanted) { key = keyWanted; const fl = core.FLOOR_KEY.exec(keyWanted); if (fl) floor = fl[2]; }
   const age = /_(Child|Adult)$/.exec(key || ""), ai = age ? (age[1] === "Child" ? 0 : 1) : dungeon ? (S.mapAge === "adult" ? 1 : 0) : -1;
   const forAge = (c) => (ai < 0 ? c : { ...c, st: core.ageSt(c, ai) });
   const list = [...R.values()].filter((c) => core.inMapArea(area, core.mapAreaOfCheck(c))).map(forAge);
@@ -191,44 +193,26 @@ function mapView(area, floorWanted) {
     link: linkOn(area, key) };
 }
 
-// The pins on the game's own minimap: for the map Link is on (its age's map, or his floor of a dungeon), every check
-// pinned on it, grouped as the map tracker groups them, done ones left out. Where each check sits on a map is worked
-// out once a map; their states each read.
-const spots = new Map();   // map key → [[check, u, v]]
-function miniKey() {
-  if (!where.map) return null;
-  const here = hereOf(), id = here && core.MAP_DUNGEONS[here.area];
-  if (id) return here.floor ? `${id}_${here.floor}` : null;
-  const m = /^([A-Za-z]+)_(Child|Adult)/.exec(where.map);
-  return m ? `${m[1]}_${m[2]}` : null;
-}
+// The pins on the game's own minimap: the map tracker's pins of the area Link is in (mapView: that area's checks, the
+// copies other areas show there), on the map he is on (its age's map, or his floor of a dungeon), done ones left out.
+// (Every check with a spot on the map was taken at first: the spot finder also places a check by its world position
+// inside the map's frame, so checks of other scenes showed up all over a map, 2026-12-12.)
 function miniPins() {
-  const key = miniKey(), R = core.R;
-  if (!key || !R || !R.size) return null;
-  const age = /_(Child|Adult)$/.exec(key), ai = age ? (age[1] === "Child" ? 0 : 1) : (S.mapAge === "adult" ? 1 : 0);
-  let list = spots.get(key);
-  if (!list) {
-    list = [];
-    for (const c of R.values()) {
-      if (age) { const a = core.ageOf(c.n); if (a && a !== age[1].toLowerCase()) continue; }
-      const p = core.pinOf(core.pinKey(c), key);
-      if (p) list.push([c.n, p[1], p[2]]);
-    }
-    spots.set(key, list);
+  if (!where.map || !core.R || !core.R.size) return null;
+  const here = hereOf();
+  if (!here) return null;
+  const id = core.MAP_DUNGEONS[here.area];
+  let key;
+  if (id) { if (!here.floor) return null; key = `${id}_${here.floor}`; }
+  else { const m = /^([A-Za-z]+)_(Child|Adult)/.exec(where.map); if (!m) return null; key = `${m[1]}_${m[2]}`; }
+  const v = mapView(here.area, here.floor, key);
+  const pins = [];
+  for (const p of v.pins) {
+    const [u, vv, , g, y, r] = p, left = g + y + r;
+    if (!left) continue;
+    pins.push([u, vv, g ? "g" : y ? "y" : "r", left, g, y]);
   }
-  const groups = [];
-  for (const [n, u, v] of list) {
-    const c = R.get(n);
-    if (!c) continue;
-    if (core.grottoShuffled() && core.grottoOfCheck(n) >= 0) continue;
-    const st = core.ageSt(c, ai);
-    if (st === "done") continue;
-    let g = groups.find((x) => Math.hypot(x[0] - u, (x[1] - v) / 1.5) < 0.012);
-    if (!g) { g = [u, v, st, 0]; groups.push(g); }
-    if (ORDER[st] < ORDER[g[2]]) g[2] = st;
-    g[3]++;
-  }
-  return { key, pins: groups.map(([u, v, st, n]) => [Math.round(u * 10000) / 10000, Math.round(v * 10000) / 10000, st, n]) };
+  return { key, pins };
 }
 
 function makeS() {
@@ -258,7 +242,6 @@ parent.message.on((m) => {
         keptJson = "";
         core.setState(S);
         const err = setSeed(m.seedFile || S.seedFile || null);
-        spots.clear();
         computeNow();
         parent.post(result({ err }));
         break;
@@ -266,7 +249,6 @@ parent.message.on((m) => {
       case "seed": {
         const err = setSeed(m.seedFile);
         core.setState(S);
-        spots.clear();
         computeNow();
         parent.post(result({ err }));
         break;

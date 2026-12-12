@@ -25,7 +25,7 @@ type St = "g" | "y" | "r" | "done";
 // (child, adult: "ok" in logic for that age, "ol" out of logic, "" not at all)
 type Check = [name: string, area: string, kind: string, st: St, stAll: St, child: string, adult: string];
 type Tile = { n: string; label: string; max: number; group: string; actors: string[] };
-type MiniPin = [u: number, v: number, st: St, n: number];
+type MiniPin = [u: number, v: number, st: St, left: number, g: number, y: number];
 type Result = {
   seed: { name: string; seed: string; generator: string } | null; total: number;
   all: Record<St, number>; areas: [area: string, g: number, y: number, r: number, done: number, n: number][];
@@ -148,10 +148,11 @@ mapLoaded.on(() => { again = true; });
 saveWriting.on(() => { again = true; });
 every(0.1, () => { if (again) read(); });
 
-// The game's minimap (MapMenu_00 small) shows the area's whole map picture, north up, at 0.24 of its 2000x1440 size,
-// its top-left at (1490, 720) of the 1920x1080 layout (measured in Goron City, 2026-11-22). The mods' virtual px are
-// that layout's (the height over 1080).
-const MINI_X = 1490, MINI_Y = 720, MINI_SCALE = 0.24, MINI_W = 1920 - MINI_X, MINI_H = 1080 - MINI_Y;
+// The game's minimap (MapMenu_00 small) shows the area's whole map picture, north up, at 0.24 of its 2000x1440 size
+// (480 x 345.6 virtual px: the mods' virtual px are the height over 1080), its right edge on the window's right edge and
+// its top 360 above the bottom: matched in the player's screenshots (Goron City, Death Mountain Trail, 2026-12-12,
+// 2560x1392 with black bars, which the mods' HUD covers too). The HUD root's canvas is that picture's box.
+const MINI_SCALE = 0.24, MINI_W = 2000 * MINI_SCALE, MINI_H = 360;
 
 // ---------- looks ----------
 const C: Record<St, Color> = { g: "#3fb950", y: "#e3b341", r: "#f85149", done: "#6e7681" };
@@ -160,29 +161,33 @@ const ORDER: Record<St, number> = { g: 0, y: 1, r: 2, done: 3 };
 const KIND: Record<string, string> = { chest: "Chest", gs: "Skulltula", npc: "NPC", song: "Song", boss: "Boss", scrub: "Scrub", shop: "Shop",
   cow: "Cow", pot: "Pot", crate: "Crate", rupee: "Rupee", heart: "Heart", key: "Key", grass: "Grass", rock: "Rock", beehive: "Beehive", fairy: "Fairy" };
 const s = styles({
-  top: { flexDirection: "row", gap: 16, alignItems: "center", padding: { left: 4, right: 4 } },
-  stat: { flexDirection: "row", gap: 6, alignItems: "center" },
+  top: { flexDirection: "row", gap: 18, alignItems: "center", padding: { left: 4, right: 4 } },
+  stat: { flexDirection: "row", gap: 6, alignItems: "center", flexShrink: 0 },
+  one: { textWrapMode: "noWrap", flexShrink: 0 },
   dot: { size: { width: 10, height: 10 }, borderRadius: 5 },
   muted: { color: "$muted" },
   danger: { color: "$danger" },
-  side: { size: { width: 300 }, gap: 1 },
+  side: { size: { width: 330 }, flexShrink: 0, gap: 1 },
   head: { color: "$muted", padding: { top: 8, bottom: 2, left: 8 } },
   areaRow: {
-    flexDirection: "row", gap: 8, alignItems: "center", padding: { left: 8, right: 8, top: 3, bottom: 3 }, borderRadius: "$radius",
+    flexDirection: "row", gap: 8, alignItems: "center", minSize: { height: 30 }, padding: { left: 8, right: 8, top: 2, bottom: 2 }, borderRadius: "$radius",
     hover: { background: "$selected" }, focus: { background: "$selected" }, selected: { background: "$selected", fontWeight: "bold" },
   },
   grow: { flexGrow: 1 },
+  name: { flexGrow: 1, flexShrink: 1, minSize: { width: 0 }, textWrapMode: "noWrap" },
+  title: { fontSize: "$text.large", fontWeight: "bold", textWrapMode: "noWrap", flexShrink: 0 },
+  pane: { flexGrow: 1, flexShrink: 1, minSize: { width: 0 }, gap: 8 },
   count: { fontVariantNumeric: "tabular", fontWeight: "bold" },
   checkRow: {
-    flexDirection: "row", gap: 10, alignItems: "center", padding: { left: 8, right: 8, top: 4, bottom: 4 }, borderRadius: "$radius",
+    flexDirection: "row", gap: 10, alignItems: "center", minSize: { height: 32 }, padding: { left: 8, right: 8, top: 2, bottom: 2 }, borderRadius: "$radius",
     hover: { background: "$selected" }, focus: { background: "$selected" },
   },
   doneText: { color: "$muted" },
-  tag: { fontSize: 12, color: "$muted", padding: { left: 6, right: 6 }, borderRadius: 4, background: "$shade" },
-  ageOk: { fontSize: 12, color: "#3fb950" },
-  ageOl: { fontSize: 12, color: "#e3b341" },
+  tag: { fontSize: 13, color: "$muted", padding: { left: 6, right: 6 }, borderRadius: 4, background: "$shade", textWrapMode: "noWrap", flexShrink: 0 },
+  ageOk: { fontSize: 13, color: "#3fb950", textWrapMode: "noWrap", flexShrink: 0 },
+  ageOl: { fontSize: 13, color: "#e3b341", textWrapMode: "noWrap", flexShrink: 0 },
   chip: {
-    flexDirection: "row", gap: 6, alignItems: "center", padding: { left: 10, right: 10, top: 4, bottom: 4 }, borderRadius: 14,
+    flexDirection: "row", gap: 6, alignItems: "center", flexShrink: 0, padding: { left: 10, right: 10, top: 3, bottom: 3 }, borderRadius: 14,
     border: 1, borderColor: "$border", hover: { background: "$selected" }, focus: { borderColor: "$focus" },
   },
   chipOff: { opacity: 0.45 },
@@ -194,6 +199,8 @@ const s = styles({
   tileLabel: { fontSize: 12, textAlign: "center", lineHeight: 1.1 },
   tileOff: { opacity: 0.3 },
   small: { fontSize: "$text.small" },
+  // (a window draws no fill of its own: the game showed through the lists)
+  win: { background: "#10141ae6", borderRadius: "$radius" },
   hud: { flexDirection: "row", gap: 12, alignItems: "center", padding: { left: 10, right: 10, top: 6, bottom: 6 }, background: "$shade", borderRadius: "$radius" },
   mini: { size: { width: MINI_W, height: MINI_H } },
 });
@@ -205,9 +212,9 @@ function TopBar() {
   if (!r) return null;
   return (
     <Box style={s.top}>
-      <Text style={s.muted}>{r.seed ? `Seed ${r.seed.seed}` : "No seed"}</Text>
+      <Text style={[s.muted, s.one]}>{r.seed ? `Seed ${r.seed.seed}` : "No seed"}</Text>
       {(["done", "g", "y", "r"] as St[]).map((k) => (
-        <Box key={k} style={s.stat}><Dot st={k} /><Text>{k === "done" ? `${LABEL[k]} ${r.all.done}/${r.total}` : `${LABEL[k]} ${r.all[k]}`}</Text></Box>
+        <Box key={k} style={s.stat}><Dot st={k} /><Text style={s.one}>{k === "done" ? `${LABEL[k]} ${r.all.done}/${r.total}` : `${LABEL[k]} ${r.all[k]}`}</Text></Box>
       ))}
       <Box style={s.grow} />
       <Button variant="ghost" onPress={() => { worker.post({ t: "seeds" }); set({ choose: true }); }}>Seed…</Button>
@@ -227,10 +234,10 @@ function AreaList() {
     const [, g, y, , done, n] = t, left = n - done;
     return (
       <Pressable key={a} style={s.areaRow} selected={a === u.area} onPress={() => set({ area: a })}>
-        <Text style={[s.grow, left ? null : s.doneText]}>{a === (r && r.here && r.here.area) ? `${a}  •` : a}</Text>
-        {g ? <Text style={[s.count, { color: C.g }]}>{String(g)}</Text> : null}
-        {y ? <Text style={[s.count, { color: C.y }]}>{String(y)}</Text> : null}
-        <Text style={[s.count, s.muted]}>{left ? `${left}` : "✓"}</Text>
+        <Text maxLines={1} style={[s.name, left ? null : s.doneText]}>{a === (r && r.here && r.here.area) ? `${a}  •` : a}</Text>
+        {g ? <Text style={[s.count, s.one, { color: C.g }]}>{String(g)}</Text> : null}
+        {y ? <Text style={[s.count, s.one, { color: C.y }]}>{String(y)}</Text> : null}
+        <Text style={[s.count, s.one, s.muted]}>{left ? `${left}` : "✓"}</Text>
       </Pressable>
     );
   };
@@ -252,7 +259,7 @@ function CheckRow({ c }: { c: Check }) {
   return (
     <Pressable style={s.checkRow} onPress={() => worker.post({ t: "toggle", n })} help={st === "done" ? "Done: press to take the tick off" : "Press to tick it"}>
       <Dot st={st} />
-      <Text style={[s.grow, st === "done" ? s.doneText : null]}>{n}</Text>
+      <Text maxLines={1} style={[s.name, st === "done" ? s.doneText : null]}>{n}</Text>
       {st !== "done" ? age("Child", child) : null}
       {st !== "done" ? age("Adult", adult) : null}
       {KIND[kind] ? <Text style={s.tag}>{KIND[kind]}</Text> : null}
@@ -268,7 +275,7 @@ function Chips() {
     <Row gap={8} wrap>
       {(["g", "y", "r", "done"] as St[]).map((k) => (
         <Pressable key={k} style={[s.chip, u.show[k] ? null : s.chipOff]} onPress={() => set({ show: { ...u.show, [k]: !u.show[k] } })}>
-          <Dot st={k} /><Text>{`${LABEL[k]} ${t[k]}`}</Text>
+          <Dot st={k} /><Text style={s.one}>{`${LABEL[k]} ${t[k]}`}</Text>
         </Pressable>
       ))}
     </Row>
@@ -283,11 +290,11 @@ function AreaChecks() {
   const t = r.areas.find((a) => a[0] === u.area);
   const key = r.keys.find((k) => k[0] === u.area);
   return (
-    <Column gap={8} grow={1}>
-      <Row gap={12} align="center">
-        <Text style={{ fontSize: "$text.large", fontWeight: "bold" }}>{u.area}</Text>
-        {t ? <Text style={s.muted}>{`${t[4]}/${t[5]} done`}</Text> : null}
-        {key ? <Text style={s.muted}>{`Small Keys ${key[1]}/${key[2]}${key[3] === null ? "" : key[3] ? " · Boss Key" : " · no Boss Key"}`}</Text> : null}
+    <Column style={s.pane}>
+      <Row gap={14} align="center">
+        <Text style={s.title}>{u.area}</Text>
+        {t ? <Text style={[s.muted, s.one]}>{`${t[4]}/${t[5]} done`}</Text> : null}
+        {key ? <Text style={[s.muted, s.one]}>{`Small Keys ${key[1]}/${key[2]}${key[3] === null ? "" : key[3] ? " · Boss Key" : " · no Boss Key"}`}</Text> : null}
       </Row>
       <Chips />
       <Scroll style={s.grow}>
@@ -361,7 +368,7 @@ function Tracker() {
       </Tabs>
     );
   return (
-    <Window title="Location Tracker" width={1180} height={660} resizable popOut closeOn="open">
+    <Window title="Location Tracker" style={s.win} width={1280} height={760} density={0.8} resizable popOut closeOn="open">
       <Column gap={8} padding={8} grow={1}>
         {u.err ? <Text style={s.danger}>{u.err}</Text> : null}
         {u.result && u.result.seed && !u.choose ? <TopBar /> : null}
@@ -386,16 +393,18 @@ catch (e) { log.warn(`no room for the tracker's pause menu button: ${e}`); }
 function Mini() {
   const u = useUi(), r = u.result;
   if (!r || !r.mini || !r.mini.pins.length || getSetting("mini") === false) return null;
-  const pins = r.mini.pins;
+  // which pins: 0 in logic, 1 in and out of logic, 2 every check left
+  const show = Number(getSetting("mini_show") ?? 0);
+  const pins = r.mini.pins.filter((p) => (show >= 2 ? true : show === 1 ? p[4] + p[5] > 0 : p[4] > 0));
+  if (!pins.length) return null;
   const dx = Number(getSetting("mini_x") || 0), dy = Number(getSetting("mini_y") || 0), k = Number(getSetting("mini_size") || 100) / 100;
   const pw = 2000 * MINI_SCALE * k, ph = 1440 * MINI_SCALE * k;
   const draw = (d: Draw) => {
-    d.clip({ x: 0, y: 0, w: MINI_W, h: MINI_H }, (d2) => {
-      for (const [pu, pv, st, n] of pins) {
-        const x = dx + pu * pw, y = dy + pv * ph;
-        d2.circle({ x, y, r: n > 1 ? 6 : 4.5, fill: C[st], stroke: "#0d1117", lineWidth: 1.5 });
-      }
-    });
+    for (const [pu, pv, , n, g, y] of pins) {
+      // (a pin's colour: the best its checks reach among those shown)
+      const st: St = g ? "g" : show >= 1 && y ? "y" : "r";
+      d.circle({ x: dx + pu * pw, y: dy + pv * ph, r: n > 1 ? 6 : 4.5, fill: C[st], stroke: "#0d1117", lineWidth: 1.5 });
+    }
   };
   return <Canvas style={s.mini} onDraw={draw} />;
 }

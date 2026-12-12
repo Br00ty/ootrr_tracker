@@ -73,7 +73,7 @@ ok(Object.keys((kept.auto || {}).done || {}).length > 100, `checks ticked from t
 
 // the minimap's pins: a canvas over the corner, drawing circles
 const circles = () => host.circles || 0;
-ok(circles() > 3, `pins drawn on the minimap: ${circles()}`);
+ok(circles() > 0, `pins drawn on the minimap (in logic, the default): ${circles()}`);
 
 // the window, from the pause menu
 host.pause[0].pressed.fire({});
