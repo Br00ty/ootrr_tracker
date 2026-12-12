@@ -32,7 +32,7 @@ namespace OotrrTracker
         public BroadcastForm(string windowName, int width, int height)
         {
             ndiName = windowName != null && windowName.EndsWith("-nightly", StringComparison.Ordinal) ? "OOTRR Tracker Nightly" : "OOTRR Tracker";
-            Text = "OOTRR Tracker · Broadcast";
+            Text = "OOTRR Broadcast View";  // OBS's window capture lists it by this name (the user, 2026-12-12)
             BackColor = Color.FromArgb(0x0c, 0x0b, 0x08);
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
             ClientSize = new Size(width > 0 ? width : 430, height > 0 ? height : 760);
@@ -48,11 +48,15 @@ namespace OotrrTracker
         {
             CoreWebView2 core = View.CoreWebView2;
             core.Settings.IsStatusBarEnabled = false;
-            core.DocumentTitleChanged += (s, e) => { string t = core.DocumentTitle; if (!string.IsNullOrEmpty(t)) Text = t; };
             core.WindowCloseRequested += (s, e) => Close();
         }
 
         public bool NdiOn { get { return ndi != null; } }
+
+        // the page says when the view changed ("ndi:frame"): only then is a new frame captured (and every 2 s, for
+        // anything that changes on its own); between captures the last frame is sent again, which needs no GPU work
+        volatile bool dirty = true;
+        public void MarkDirty() { dirty = true; }
 
         // "missing": no NDI runtime on this PC; "failed": it's there but wouldn't start; null: sending
         public async Task<string> StartNdi()
@@ -81,17 +85,23 @@ namespace OotrrTracker
         {
             string last = null;
             NdiFrame frame = null;
+            int lastCapture = 0;
             try
             {
                 while (ndi == s && !IsDisposed)
                 {
                     int t0 = Environment.TickCount;
-                    string json = await View.CoreWebView2.CallDevToolsProtocolMethodAsync("Page.captureScreenshot", "{\"format\":\"png\",\"fromSurface\":true}");
-                    string b64 = PngData(json);
-                    if (b64 != null && b64 != last)
+                    if (dirty || frame == null || t0 - lastCapture > 2000)
                     {
-                        last = b64;
-                        frame = await Task.Run(() => NdiFrame.FromPng(b64));
+                        dirty = false;
+                        lastCapture = t0;
+                        string json = await View.CoreWebView2.CallDevToolsProtocolMethodAsync("Page.captureScreenshot", "{\"format\":\"png\",\"fromSurface\":true}");
+                        string b64 = PngData(json);
+                        if (b64 != null && b64 != last)
+                        {
+                            last = b64;
+                            frame = await Task.Run(() => NdiFrame.FromPng(b64));
+                        }
                     }
                     if (frame != null && ndi == s) { NdiFrame f = frame; await Task.Run(() => s.Send(f, 15)); }
                     int wait = 66 - (Environment.TickCount - t0);

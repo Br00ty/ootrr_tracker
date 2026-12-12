@@ -176,6 +176,8 @@ namespace OotrrTracker
                     Environment.SetEnvironmentVariable("OOTRR_SAVES", msg.Substring(6));
                 else if (msg == "update:check")
                     BeginInvoke(new Action(async () => await Updater.Check(this, false)));
+                else if (msg == "ndi:frame")
+                    { BroadcastForm f = broadcast; if (f != null) f.MarkDirty(); }
                 else if (msg == "ndi:on" || msg == "ndi:off")
                     BeginInvoke(new Action(async () => await SetNdi(msg == "ndi:on")));
             };
