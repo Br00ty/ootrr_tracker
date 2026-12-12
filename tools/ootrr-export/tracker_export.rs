@@ -57,13 +57,22 @@ fn main() {
     // regions with each logic switch on, for the switches that change the world files
     // menu_scrub_checks: 1.0.0-nightly.47's menu scrubs as checks (scrubs_b/logic.rs)
     // grotto_shuffle_logic: 1.0.0-nightly.60's Grotto Shuffle (grotto_shuffle.rs prepare: two grottos as regions, 38 spots moved into theirs)
-    let switches: [(&str, &str); 7] = [("rock_spots", "on"), ("remake_pot_spots", "on"), ("free_remake_spots", "on"), ("skull_rules", "strict"), ("potion_shop_checks", "on"), ("menu_scrub_checks", "on"), ("grotto_shuffle_logic", "true")];
+    // enemy_kill_rules: 1.0.0-nightly.65's Random enemies (enemy_rando/kill_gen.rs: two grotto chests' rules here; its
+    // can_kill_* helpers go out as switch_helpers below)
+    let switches: [(&str, &str); 8] = [("rock_spots", "on"), ("remake_pot_spots", "on"), ("free_remake_spots", "on"), ("skull_rules", "strict"), ("potion_shop_checks", "on"), ("menu_scrub_checks", "on"), ("grotto_shuffle_logic", "true"), ("enemy_kill_rules", "on")];
     out.push_str(",\"switch_regions\":{");
     for (i, (k, v)) in switches.iter().enumerate() {
         let s: Spec = spec(&d, &[(k, v)]).expect("switch spec");
         if i > 0 { out.push(','); }
         esc(&format!("{k}={v}"), &mut out); out.push(':'); out.push_str(&regions(&s));
     }
+    out.push('}');
+    // helpers a switch brings in place of the base ones: enemy_kill_rules adds its generated helper set last
+    // (slice/logic.rs spec_with: the base helpers without can_kill_*, then kill_gen::helpers())
+    out.push_str(",\"switch_helpers\":{");
+    { let s: Spec = spec(&d, &[("enemy_kill_rules", "on")]).expect("kill spec");
+      esc("enemy_kill_rules=on", &mut out); out.push(':');
+      lj(s.helpers.last().expect("kill helpers"), &mut out); }
     out.push('}');
     // starting items: what each choice adds to the logic on its own
     let sch = ootrr_core::settings::schema();

@@ -585,10 +585,19 @@ const Engine = (() => {
     });
   }
 
+  // 1.0.0-nightly.65 Random enemies (enemy_rando/kill_gen.rs): the base helpers without can_kill_*, then OOTRR's own
+  // generated set (exported as switch_helpers), after the Child's Wallet and Skulltula gates as slice/logic.rs has it
+  const KILLS = "enemy_kill_rules=on";
+  function killHelpers(helpers, set) {
+    const out = {};
+    for (const [k, v] of Object.entries(helpers || {})) if (!k.startsWith("can_kill_")) out[k] = v;
+    return Object.assign(out, set);
+  }
   function buildWorld(data, settings, switches = []) {
     const souls = soulsOf(settings), skN = skullTokens(settings), child = childOn(settings);
     const skM = skullWallets(settings) === null ? null : skullWallets(settings) + (child ? 1 : 0);
-    if (strictOn(settings) || souls.length || skN !== null || skM !== null || child) {
+    const kills = switches.includes(KILLS) && data.switch_helpers && data.switch_helpers[KILLS];
+    if (strictOn(settings) || souls.length || skN !== null || skM !== null || child || kills) {
       // as slice/logic.rs: the switches' patches, then the boss souls, then the Skulltula repeat reward, then the
       // Temporary Logic Fix, then the world
       let list = buildWorld.patched(data, switches);
@@ -611,6 +620,7 @@ const Engine = (() => {
           d = { ...d, helpers, loc_fixes, loc_rules };
         }
       }
+      if (kills) d = { ...d, helpers: killHelpers(d.helpers, kills) };
       if (strictOn(settings)) list = strictRegions(d, list, settings);
       return buildWorld({ ...d, regions: list }, { ...settings, sanity_logic_fix: false, boss_souls: "off", ootrr_skull_repeat_tokens: null, ootrr_skull_repeat_shops: null, ootrr_child_wallet: null }, []);
     }

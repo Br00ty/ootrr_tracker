@@ -1,7 +1,7 @@
 {
   "format": "ootrr-seed",
   "version": 1,
-  "generator": "ootrr-core 1.0.0-nightly.20261210.63",
+  "generator": "ootrr-core 1.0.0-nightly.20261211.65",
   "seed": "7",
   "settings": "OOTRR1-AMAQABABAADACAQJAEAQUAIBBQAQEDQBAYRQCCREAQBQGBQHEUBACAJGAEASOAIBFAAQELQBAEZQCAJZAEAUCAIBIIAQCQYBAFDQCAKLAEAU4AICKMAQCVIBAFLACAK5AEAWSAIANUAQHBIBAEAIOAIBADOACAIB7IAQCAEZJI",
   "game": "oot-remake:4d51612e6228acca",
@@ -371,7 +371,7 @@
     "HF Grotto Near Zora River Green Rupee 1": "Rupees (5)",
     "HF Grotto Near Zora River Green Rupee 2": "Gold Skulltula Token",
     "HF Grotto Near Zora River Green Rupee 3": "Recovery Heart",
-    "HF Rocks Near Cow Grotto Chest": "Recovery Heart",
+    "HF Paradox Chest": "Recovery Heart",
     "HF South Poe Chest": "Rupees (5)",
     "HF Storms Grotto Near Kakariko Redead Chest": "Gold Skulltula Token",
     "HF Storms Grotto Near Moat Adult Remake Crate 1": "Heart Container",
@@ -822,5 +822,5 @@
     "Spirit Temple": "Gerudo Training Ground",
     "Water Temple": "Dodongos Cavern"
   },
-  "checksum": "20f986d7792e694d06ef74fecdcf00c9b33a5de40b713f7323f8f7219a13efb2"
+  "checksum": "440671bf105c7f994e7af9480fa31cf504252522bf013b3637e6fdc356173b63"
 }

@@ -1,7 +1,7 @@
 {
   "format": "ootrr-seed",
   "version": 1,
-  "generator": "ootrr-core 1.0.0-nightly.20261210.63",
+  "generator": "ootrr-core 1.0.0-nightly.20261211.65",
   "seed": "7",
   "settings": "OOTRR1-AMAQABABAADQCAINNQCBER2GEBEEEQJAGE2TAMBAKBXWS3TUOMOUWYLLEAYTAMBAI5XWYZBAKNVXK3DMOR2WYYJAKJSXOYLSMQOEWYLLEA2DAICHN5WGIICTNN2WY3DUOVWGCICSMV3WC4TEDRFWC2ZAGUYCAR3PNRSCAU3LOVWGY5DVNRQSAUTFO5QXEZAQAEAREAIADAAQIGYBBAPACAJEAIARSJQBAETQCAJIAEBCSAIBFYAQCMYBAE3ACAJ2AECUMAICI4AQCSABAFEQCAKKAEBEWAIBJUAQCTQBAJHQCAKQBIEQAAICAMCAKBQHBBJACAKTAEAWAAIBMEAQEYQBAJSACALFAEAWOAIONMAQC3IBAOCQCAIBQ4AQCAEJAEAQDCQBAEAY2AIBAGKQCAIBUEAQCANDAEAQDJABAEA4WAIBAHGACAIBZUAQCDCGBU",
   "game": "oot-remake:4d51612e6228acca",
@@ -154,7 +154,7 @@
     "HF Deku Scrub Grotto": "Business Scrub Seed",
     "HF East Poe Chest": "Piece of Heart",
     "HF Ocarina of Time Item": "Rupees (5)",
-    "HF Rocks Near Cow Grotto Chest": "Progressive Scale",
+    "HF Paradox Chest": "Progressive Scale",
     "HF South Poe Chest": "Ice Trap",
     "HF Storms Grotto Near Kakariko Redead Chest": "Progressive Strength Upgrade",
     "Hideout Gerudo Membership Card": "Rupees (20)",
@@ -642,5 +642,5 @@
       "pool": "Arrows (30)"
     }
   },
-  "checksum": "837e3d3be3f9ae90606836b2ed16c0eeffd3b26790ac55e53bb489b3c644314a"
+  "checksum": "83dc93e181784deb24d347aeb253e4e28c1016a32f84cb09941ac54be0e90991"
 }

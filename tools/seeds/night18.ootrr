@@ -1,7 +1,7 @@
 {
   "format": "ootrr-seed",
   "version": 1,
-  "generator": "ootrr-core 1.0.0-nightly.20261210.63",
+  "generator": "ootrr-core 1.0.0-nightly.20261211.65",
   "seed": "7",
   "settings": "OOTRR1-EYAQCJYBAEZQCAJ2AECU4AICL4AQI2IBACDQCAIA6MAQCAP2AEAQABQ2",
   "game": "oot-remake:4d51612e6228acca",
@@ -144,7 +144,7 @@
     "HC Zeldas Letter": "Rupees (5)",
     "HF Deku Scrub Grotto": "Business Scrub Seed",
     "HF East Poe Chest": "Deku Nuts (5)",
-    "HF Rocks Near Cow Grotto Chest": "Bombchus (20)",
+    "HF Paradox Chest": "Bombchus (20)",
     "HF South Poe Chest": "Heart Container",
     "HF Storms Grotto Near Kakariko Redead Chest": "Business Scrub Seed",
     "Hideout Gerudo Membership Card": "Business Scrub Seed",
@@ -606,5 +606,5 @@
       "pool": "Arrows (30)"
     }
   },
-  "checksum": "4a1ba5146c8a78d0a49158e079490831718ad05b98dfd1c780b2f0f1208d607f"
+  "checksum": "ac4a74e6224ecf7fedd580d6cd6a48507e21e17ec19565149a5c5fb956ece960"
 }

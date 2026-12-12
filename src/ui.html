@@ -570,7 +570,7 @@ if (POP) { S.view = "map"; S.focus = false; S.pinEdit = false; document.body.cla
 const OLD_NAMES = { "Market 10 Big Poes": "Market 5 Big Poes", "Market 10 Big Poes Hint": "Market 5 Big Poes Hint",  // OOTRR 0.6.2
   "HF Lake Poe Chest": "LH Poe Chest", "HF Tunnel Ledge Chest": "LLR Tower Ledge Chest",  // OOTRR 0.8.3 nightly (and 0.9.0)
   ...Seed.SHOP_RENAMES,  // 0.8.3-nightly.20261123.5: shop shelves named by position
-  ...Seed.RENAMES9, ...Seed.RENAMES33, ...Seed.RENAMES57,  // RENAMES57: the moat grotto's crates (after nightly .56)
+  ...Seed.RENAMES9, ...Seed.RENAMES33, ...Seed.RENAMES57, ...Seed.RENAMES65,  // RENAMES65: HF Paradox Chest (.65)  // RENAMES57: the moat grotto's crates (after nightly .56)
   // 1.0.0-nightly.40 Kokiri Forest rupees (not the two Kakariko Skulltulas, a swap: their ticks come back from the save)
   ...Object.fromEntries(Object.entries(Seed.RENAMES40).filter(([, n]) => !(n in Seed.RENAMES40))) };  // 0.9.0-nightly.20261125.9: the remake's rupees, hearts and grotto checks got real names
 // Saria's gift used to be detected by a flag OOTRR sets on every new game, so it could be ticked from the save
@@ -600,6 +600,8 @@ if (!S.fixes.fairyPaid) { if (S.auto) for (const z of ["DMT", "HC", "ZF", "Colos
 if (!S.fixes.fairyOwn) { if (S.auto) for (const z of ["DMT", "HC", "ZF", "Colossus", "OGC", "DMC"]) delete S.auto.done[`${z} Great Fairy Reward`]; S.fixes.fairyOwn = 1; }
 if (!S.fixes.saria0150) { if (S.auto) delete S.auto.done["LW Gift from Saria"]; if (S.ignore) delete S.ignore["LW Gift from Saria"]; S.fixes.saria0150 = 1; }
 // OOTRR 0.7: Dungeon Rewards went from a toggle to a choice (off = Vanilla, on = Anywhere)
+// 1.0.0-nightly.65: the Enemy randomizer toggle became Random enemies, a choice (swap_mix.rs legacy: true = "ground")
+if (S.settings && typeof S.settings.enemy_randomizer === "boolean") S.settings.enemy_randomizer = S.settings.enemy_randomizer ? "ground" : "off";
 if (S.settings && typeof S.settings.shuffle_dungeon_rewards === "boolean") S.settings.shuffle_dungeon_rewards = S.settings.shuffle_dungeon_rewards ? "anywhere" : "vanilla";
 // OOTRR 0.8: Closed Deku and the Kakariko gate's Zelda's Letter are gone (Zelda's Letter is now called Closed),
 // the Open Door of Time toggle became Door of Time = Open, and Random Ganon's Trials became Skip Ganon's Trials

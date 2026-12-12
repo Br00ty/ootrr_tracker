@@ -333,7 +333,7 @@ if len(sys.argv) > 2: MAP_INDEX = map_index(sys.argv[2])
 else:
     try: MAP_INDEX = json.load(open(os.path.join(os.path.dirname(__file__), '..', 'data', 'data.json'))).get('map_index')
     except Exception: MAP_INDEX = None
-out = {'generator': L['generator'], 'regions': base, 'patches': patches, 'helpers': helpers, 'groups': L['groups'], 'root': L['root'],
+out = {'generator': L['generator'], 'regions': base, 'patches': patches, 'helpers': helpers, 'switch_helpers': L.get('switch_helpers', {}), 'groups': L['groups'], 'root': L['root'],
        'settings': L['settings'], 'items': items, 'vanilla': L['vanilla'], 'checks': checks, 'classic': classic, 'detect': det, 'maps': maps,
        'schema': schema, 'start_items': L['start_items'], 'item_actors': L['item_actors'], 'cow_flags': L['cow_flags'], 'entrances': L['entrances'], 'skull_notes': skull_notes, 'shop_rules': L['shop_rules'], 'shop_rules_cw': L.get('shop_rules_cw', {}), 'child_paid': L.get('child_paid', []), 'key_rings': L.get('key_rings', []), 'spawn_spots': L.get('spawn_spots', {}), 'shop_goods': L.get('shop_goods', {}), 'labels': {s['id']: {c['id']: c['label'] for c in s.get('choices', [])} | {'_': s['label']} for s in SCH['settings']},
        # OOTRR's settings page: its groups (tabs), presets and the help text of each setting and choice

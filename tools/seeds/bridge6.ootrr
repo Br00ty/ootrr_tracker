@@ -1,7 +1,7 @@
 {
   "format": "ootrr-seed",
   "version": 1,
-  "generator": "ootrr-core 1.0.0-nightly.20261210.63",
+  "generator": "ootrr-core 1.0.0-nightly.20261211.65",
   "seed": "7",
   "settings": "OOTRR1-DAAQGJQBAETQCAJTAEAU4AICKUAQC2IBACDQCAIA7IAQCAEDOA",
   "game": "oot-remake:4d51612e6228acca",
@@ -140,7 +140,7 @@
     "HC Zeldas Letter": "Rupees (5)",
     "HF Deku Scrub Grotto": "Rupees (5)",
     "HF East Poe Chest": "Rupees (20)",
-    "HF Rocks Near Cow Grotto Chest": "Weird Egg",
+    "HF Paradox Chest": "Piece of Heart",
     "HF South Poe Chest": "Piece of Heart",
     "HF Storms Grotto Near Kakariko Redead Chest": "Rupees (50)",
     "Hideout Gerudo Membership Card": "Piece of Heart",
@@ -155,7 +155,7 @@
     "Jabu Jabus Belly Map Chest": "Map (Jabu Jabus Belly)",
     "KF Kokiri Rock Lifting Reward": "Progressive Hookshot",
     "KF Kokiri Weeding Reward": "Progressive Strength Upgrade",
-    "KF Midos Bottom Left Chest": "Rupees (20)",
+    "KF Midos Bottom Left Chest": "Weird Egg",
     "KF Midos Bottom Right Chest": "Lens of Truth",
     "KF Midos Top Left Chest": "Boomerang",
     "KF Midos Top Right Chest": "Dins Fire",
@@ -187,7 +187,7 @@
     "LW Ocarina Memory Game": "Piece of Heart",
     "LW Skull Kid": "Rupees (20)",
     "LW Target in Woods": "Rutos Letter",
-    "Market 5 Big Poes": "Piece of Heart",
+    "Market 5 Big Poes": "Rupees (20)",
     "Market Bombchu Bowling Bombchus": "Rupees (20)",
     "Market Bombchu Bowling First Prize": "Business Scrub Seed",
     "Market Bombchu Bowling Second Prize": "Rupees (20)",
@@ -265,5 +265,5 @@
     "Spirit Temple": "Dodongos Cavern",
     "Water Temple": "Shadow Temple"
   },
-  "checksum": "51ee8e1c8913d748c29f6b935035dcc7d06eea804b9326289ebb30f1aa84b722"
+  "checksum": "3ff22c5ca4bf6e77cdf6d477fe5d10bc464b94280a46c2179079329e5c73a78e"
 }

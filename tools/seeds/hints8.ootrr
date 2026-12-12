@@ -1,7 +1,7 @@
 {
   "format": "ootrr-seed",
   "version": 1,
-  "generator": "ootrr-core 1.0.0-nightly.20261210.63",
+  "generator": "ootrr-core 1.0.0-nightly.20261211.65",
   "seed": "7",
   "settings": "OOTRR1-AMAQABYBAIPACAJGAEASOAIBFEAQCMYBAFHACASVAEAWSAIANUAQDBQBAEAIOAIBADMQCAIC7IAQCAHWZE",
   "game": "oot-remake:4d51612e6228acca",
@@ -82,7 +82,7 @@
     "GC Maze Left Chest": "Rupees (20)",
     "GC Maze Right Chest": "Piece of Heart",
     "GC Maze Silver Chest": "Rupees (20)",
-    "GC Pot Freestanding PoH": "Rupees (50)",
+    "GC Pot Freestanding PoH": "Magic Meter",
     "GC Rolling Goron as Adult": "Hylian Shield",
     "GC Rolling Goron as Child": "Business Scrub Seed",
     "GF Chest": "Rupees (5)",
@@ -135,12 +135,12 @@
     "Graveyard Freestanding PoH": "Rupees (20)",
     "Graveyard Heart Piece Grave Chest": "Megaton Hammer",
     "Graveyard Shield Grave Chest": "Heart Container",
-    "HC Great Fairy Reward": "Magic Meter",
+    "HC Great Fairy Reward": "Stone of Agony",
     "HC Malon Egg": "Rupees (50)",
     "HC Zeldas Letter": "Slingshot",
     "HF Deku Scrub Grotto": "Rupees (5)",
     "HF East Poe Chest": "Rupees (20)",
-    "HF Rocks Near Cow Grotto Chest": "Stone of Agony",
+    "HF Paradox Chest": "Piece of Heart",
     "HF South Poe Chest": "Piece of Heart",
     "HF Storms Grotto Near Kakariko Redead Chest": "Rupees (50)",
     "Hideout Gerudo Membership Card": "Piece of Heart",
@@ -165,7 +165,7 @@
     "Kak 20 Gold Skulltula Reward": "Rupees (20)",
     "Kak 30 Gold Skulltula Reward": "Business Scrub Seed",
     "Kak 40 Gold Skulltula Reward": "Rupees (5)",
-    "Kak 50 Gold Skulltula Reward": "Rupees (5)",
+    "Kak 50 Gold Skulltula Reward": "Rupees (50)",
     "Kak Anju as Child": "Piece of Heart",
     "Kak Impas House Freestanding PoH": "Progressive Wallet",
     "Kak Man on Roof": "Deku Nut Capacity",
@@ -187,7 +187,7 @@
     "LW Ocarina Memory Game": "Ice Arrows",
     "LW Skull Kid": "Bomb Bag",
     "LW Target in Woods": "Light Arrows",
-    "Market 5 Big Poes": "Piece of Heart",
+    "Market 5 Big Poes": "Rupees (5)",
     "Market Bombchu Bowling Bombchus": "Rupees (20)",
     "Market Bombchu Bowling First Prize": "Rupees (5)",
     "Market Bombchu Bowling Second Prize": "Rupees (20)",
@@ -273,5 +273,5 @@
     "Spirit Temple": "Dodongos Cavern",
     "Water Temple": "Shadow Temple"
   },
-  "checksum": "e24715fc17d5061b9cdceea1316a38a592f1ff7d2b3195c168442ba53275f670"
+  "checksum": "427c46fb7de4052dbbf78b6c638d79d75bd9e34efc028a5a9d55b4f47e3dde21"
 }

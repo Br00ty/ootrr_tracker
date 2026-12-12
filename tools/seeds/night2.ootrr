@@ -1,7 +1,7 @@
 {
   "format": "ootrr-seed",
   "version": 1,
-  "generator": "ootrr-core 1.0.0-nightly.20261210.63",
+  "generator": "ootrr-core 1.0.0-nightly.20261211.65",
   "seed": "7",
   "settings": "OOTRR1-CIAQCJQBAETQCAJTAEATUAIFJYAQE2IBACDQCAIAUAAQCCFBAEAQDIYBAEA2IAIBAGVACAIA7IAQCAHAGM",
   "game": "oot-remake:4d51612e6228acca",
@@ -144,7 +144,7 @@
     "HC Zeldas Letter": "Bombs (5)",
     "HF Deku Scrub Grotto": "Rupees (20)",
     "HF East Poe Chest": "Rupees (20)",
-    "HF Rocks Near Cow Grotto Chest": "Business Scrub Seed",
+    "HF Paradox Chest": "Business Scrub Seed",
     "HF South Poe Chest": "Piece of Heart",
     "HF Storms Grotto Near Kakariko Redead Chest": "Piece of Heart",
     "Ice Cavern Compass Chest": "Compass (Ice Cavern)",
@@ -605,5 +605,5 @@
       "pool": "Arrows (30)"
     }
   },
-  "checksum": "e2ad9e521fe02604e47629acfac639af923bc380af1e98f4e9d12b4a8a76c025"
+  "checksum": "a1a3ed31177e35c4449c2a08eaf3a1cd0d877d35684bb6a70eb481e87040fb20"
 }

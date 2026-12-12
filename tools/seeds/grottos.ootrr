@@ -1,7 +1,7 @@
 {
   "format": "ootrr-seed",
   "version": 1,
-  "generator": "ootrr-core 1.0.0-nightly.20261210.63",
+  "generator": "ootrr-core 1.0.0-nightly.20261211.65",
   "seed": "7",
   "settings": "OOTRR1-BEAQGCQBAMGACARGAEASOAIBGMAQCTQBAJUQCAEHAEAQBXQBAEA7UAIBACUD2",
   "game": "oot-remake:4d51612e6228acca",
@@ -348,7 +348,7 @@
     "HF Grotto Near Zora River Green Rupee 1": "Rupees (5)",
     "HF Grotto Near Zora River Green Rupee 2": "Rupees (5)",
     "HF Grotto Near Zora River Green Rupee 3": "Recovery Heart",
-    "HF Rocks Near Cow Grotto Chest": "Rupees (5)",
+    "HF Paradox Chest": "Rupees (5)",
     "HF South Poe Chest": "Recovery Heart",
     "HF Storms Grotto Near Kakariko Redead Chest": "Rupees (5)",
     "HF Storms Grotto Near Moat Adult Remake Crate 1": "Rupees (20)",
@@ -786,5 +786,5 @@
     "Grotto ZR Open Grotto": "Colossus Grotto",
     "Grotto ZR Storms Grotto": "DMC Hammer Grotto"
   },
-  "checksum": "50b36b16a645d815c0f2dd163baf30ed98403acb5420a8ff2f2ca958e3668dcc"
+  "checksum": "3b76c2886ecefcc2f8e83592b5c42408995e4c14856cc911f086086a1b13960e"
 }
