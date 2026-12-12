@@ -18,7 +18,7 @@ const ROOTS = [
   "ADULT_TRADE", "SOULS", "MASTER_SWORD", "DUNGEONS", "TCG_ROW", "keyRows", "COUNTERS", "shownCounters", "maxOf",
   "triforceHunt", "TRIFORCE", "areaName", "listArea", "grottoShuffled", "bossMoved", "bossOfCheck", "grottoOfCheck",
   "gotFromChecks", "heartContainersGot", "catOf", "excludedSet", "trackedNames", "HIDDEN_CHECKS", "FLOORS", "RENAMES", "CAPS",
-  "PINS", "capOf", "floorAt", "FLOOR_KEY", "MAP_DUNGEON_IDS", "realName", "pinKey",
+  "PINS", "capOf", "floorAt", "FLOOR_KEY", "MAP_DUNGEON_IDS", "realName", "pinKey", "ICON",
 ];
 // Where the page's DOM, storage, network and renderers start: never pulled in. The mod defines the ones the logic calls.
 const STOP = new Set([

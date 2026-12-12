@@ -108,7 +108,15 @@ function setSeed(file) {
 
 // ---------- what the mod shows ----------
 function tiles() {
-  const list = (rows, group) => rows.map((t) => ({ n: t[0], label: t[1], max: typeof t[2] === "number" ? t[2] : 1, group, actors: (DATA.item_actors[t[0]] || {}).a || [] }));
+  // (each tile's pictures, a tier each, as the tracker page shows them: its ICON table, the game's UI/Tex/Icon names)
+  // (the actor names worked in the game for these, 2026-12-12; for the rest the page's names: Deku Sticks, the swords,
+  //  the tunics, the boots and others showed no picture by their actor names)
+  const ACTORS_WORK = new Set(["Ocarina", "Bomb Bag", "Boomerang", "Progressive Hookshot", "Megaton Hammer", "Magic Meter", "Dins Fire",
+    "Farores Wind", "Nayrus Love", "Magic Bean", "Rutos Letter", "Bottle", "Fire Arrows", "Ice Arrows", "Light Arrows", "Progressive Scale",
+    "Progressive Wallet", "Gerudo Membership Card"]);
+  const actorsOf = (n) => (DATA.item_actors[n] || {}).a || [];
+  const pics = (n) => { const p = core.ICON[n]; return ACTORS_WORK.has(n) && actorsOf(n).length ? actorsOf(n) : p ? [].concat(p) : actorsOf(n); };
+  const list = (rows, group) => rows.map((t) => ({ n: t[0], label: t[1], max: typeof t[2] === "number" ? t[2] : 1, group, actors: pics(t[0]) }));
   return [
     ...list(core.INV, "inv"), ...list(core.ARROWS, "inv"), ...list(core.GEAR, "gear"), ...list(core.SONGS, "songs"),
     ...list(core.REWARDS, "rewards"), ...list(core.CHILD_TRADE, "trade"), ...list(core.ADULT_TRADE, "trade"),
