@@ -16,7 +16,7 @@ import { action } from "longshot/input";
 import { every } from "longshot/time";
 import { get as getSetting } from "longshot/settings";
 import log from "longshot/log";
-import { Box, Canvas, Icon, Pressable, Scroll, Text, Window, mount, styles, useSyncExternalStore } from "longshot/ui";
+import { Box, Canvas, Icon, Pressable, Scroll, Text, Window, mount, screen, styles, useSyncExternalStore } from "longshot/ui";
 import type { Color, Draw } from "longshot/ui";
 import { Button, Column, Row, Tabs } from "longshot/ui/kit";
 
@@ -149,10 +149,17 @@ saveWriting.on(() => { again = true; });
 every(0.1, () => { if (again) read(); });
 
 // The game's minimap (MapMenu_00 small) shows the area's whole map picture, north up, at 0.24 of its 2000x1440 size
-// (480 x 345.6 virtual px: the mods' virtual px are the height over 1080), its right edge on the window's right edge and
-// its top 360 above the bottom: matched in the player's screenshots (Goron City, Death Mountain Trail, 2026-12-12,
-// 2560x1392 with black bars, which the mods' HUD covers too). The HUD root's canvas is that picture's box.
-const MINI_SCALE = 0.24, MINI_W = 2000 * MINI_SCALE, MINI_H = 360;
+// (480 x 345.6), its top-left at (1490, 720) of the game's 1920x1080 picture: measured in Goron City 2026-11-22, and in
+// the player's screenshots 2026-12-12 (2560x1440, and 2560x1392 with black bars). The mods' virtual px are the height
+// over 1080, over the whole window: with black bars beside a 16:9 picture, the picture (and the minimap) starts one bar
+// in. The HUD root's canvas runs from the picture's top-left at (1490, 720) to the window's bottom-right corner.
+const MINI_X = 1490, MINI_Y = 720, MINI_SCALE = 0.24, MINI_H = 1080 - MINI_Y;
+/** the black bar beside the game's 16:9 picture, virtual px (0 without) */
+function sideBar(): number {
+  const sc = screen();
+  if (!sc || !sc.scale) return 0;
+  return Math.max(0, (sc.width / sc.scale - 1920) / 2);
+}
 
 // ---------- looks ----------
 const C: Record<St, Color> = { g: "#3fb950", y: "#e3b341", r: "#f85149", done: "#6e7681" };
@@ -167,7 +174,8 @@ const s = styles({
   dot: { size: { width: 10, height: 10 }, borderRadius: 5 },
   muted: { color: "$muted" },
   danger: { color: "$danger" },
-  side: { size: { width: 330 }, flexShrink: 0, gap: 1 },
+  side: { size: { width: 330 }, flexShrink: 0, minSize: { height: 0 }, gap: 1 },
+  fill: { flexGrow: 1, flexShrink: 1, minSize: { height: 0, width: 0 } },
   head: { color: "$muted", padding: { top: 8, bottom: 2, left: 8 } },
   areaRow: {
     flexDirection: "row", gap: 8, alignItems: "center", minSize: { height: 30 }, padding: { left: 8, right: 8, top: 2, bottom: 2 }, borderRadius: "$radius",
@@ -176,7 +184,7 @@ const s = styles({
   grow: { flexGrow: 1 },
   name: { flexGrow: 1, flexShrink: 1, minSize: { width: 0 }, textWrapMode: "noWrap" },
   title: { fontSize: "$text.large", fontWeight: "bold", textWrapMode: "noWrap", flexShrink: 0 },
-  pane: { flexGrow: 1, flexShrink: 1, minSize: { width: 0 }, gap: 8 },
+  pane: { flexGrow: 1, flexShrink: 1, minSize: { width: 0, height: 0 }, gap: 8 },
   count: { fontVariantNumeric: "tabular", fontWeight: "bold" },
   checkRow: {
     flexDirection: "row", gap: 10, alignItems: "center", minSize: { height: 32 }, padding: { left: 8, right: 8, top: 2, bottom: 2 }, borderRadius: "$radius",
@@ -202,7 +210,7 @@ const s = styles({
   // (a window draws no fill of its own: the game showed through the lists)
   win: { background: "#10141ae6", borderRadius: "$radius" },
   hud: { flexDirection: "row", gap: 12, alignItems: "center", padding: { left: 10, right: 10, top: 6, bottom: 6 }, background: "$shade", borderRadius: "$radius" },
-  mini: { size: { width: MINI_W, height: MINI_H } },
+
 });
 const Dot = ({ st }: { st: St }) => <Box style={[s.dot, { background: C[st] }]} />;
 
@@ -297,7 +305,7 @@ function AreaChecks() {
         {key ? <Text style={[s.muted, s.one]}>{`Small Keys ${key[1]}/${key[2]}${key[3] === null ? "" : key[3] ? " · Boss Key" : " · no Boss Key"}`}</Text> : null}
       </Row>
       <Chips />
-      <Scroll style={s.grow}>
+      <Scroll style={s.fill}>
         {list.length ? list.map((c) => <CheckRow key={c[0]} c={c} />)
           : <Text style={s.muted}>{all.length ? "Nothing to show with these filters." : "No checks here with this seed."}</Text>}
       </Scroll>
@@ -310,7 +318,7 @@ function ItemsPane() {
   if (!r) return null;
   const groups: [string, string][] = [["inv", "Items"], ["gear", "Equipment"], ["songs", "Songs"], ["rewards", "Dungeon rewards"], ["trade", "Trade quests"]];
   return (
-    <Scroll style={s.grow}>
+    <Scroll style={s.fill}>
       <Column gap={10}>
         {groups.map(([g, title]) => (
           <Column key={g} gap={4}>
@@ -362,14 +370,14 @@ function Tracker() {
   const body = !u.ready ? <Text style={s.muted}>Starting…</Text>
     : !u.result || !u.result.seed || u.choose ? <NoSeed />
     : (
-      <Tabs titles={["Locations", "Items"]} selected={u.tab} onChange={(i) => set({ tab: i })}>
-        <Row gap={14} align="stretch" grow={1}><AreaList /><AreaChecks /></Row>
+      <Tabs titles={["Locations", "Items"]} selected={u.tab} onChange={(i) => set({ tab: i })} style={s.fill}>
+        <Row gap={14} align="stretch" grow={1} style={s.fill}><AreaList /><AreaChecks /></Row>
         <ItemsPane />
       </Tabs>
     );
   return (
     <Window title="Location Tracker" style={s.win} width={1280} height={760} density={0.8} resizable popOut closeOn="open">
-      <Column gap={8} padding={8} grow={1}>
+      <Column gap={8} padding={8} grow={1} style={s.fill}>
         {u.err ? <Text style={s.danger}>{u.err}</Text> : null}
         {u.result && u.result.seed && !u.choose ? <TopBar /> : null}
         {body}
@@ -399,6 +407,7 @@ function Mini() {
   if (!pins.length) return null;
   const dx = Number(getSetting("mini_x") || 0), dy = Number(getSetting("mini_y") || 0), k = Number(getSetting("mini_size") || 100) / 100;
   const pw = 2000 * MINI_SCALE * k, ph = 1440 * MINI_SCALE * k;
+  const bar = sideBar(), w = 1920 - MINI_X + bar;
   const draw = (d: Draw) => {
     for (const [pu, pv, , n, g, y] of pins) {
       // (a pin's colour: the best its checks reach among those shown)
@@ -406,7 +415,7 @@ function Mini() {
       d.circle({ x: dx + pu * pw, y: dy + pv * ph, r: n > 1 ? 6 : 4.5, fill: C[st], stroke: "#0d1117", lineWidth: 1.5 });
     }
   };
-  return <Canvas style={s.mini} onDraw={draw} />;
+  return <Canvas style={{ size: { width: w, height: MINI_H } }} onDraw={draw} />;
 }
 mount(<Mini />, { surface: "hud", region: "bottom-right", anchor: "end", margin: 0, id: "minimap", title: "OOTRR pins on the minimap" });
 
