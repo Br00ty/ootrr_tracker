@@ -286,8 +286,12 @@ body.popout .mapareas,body.popout .mapside{display:none!important}
 .ck .seenat img{width:24px;height:24px;object-fit:contain}
 .droptgt{outline:2px dashed var(--gold);outline-offset:2px}
 [data-drag]{-webkit-user-drag:element}
-.linkmark{position:absolute;width:42px;height:42px;margin:-21px 0 0 -21px;z-index:4;pointer-events:none;transition:left .9s linear,top .9s linear;filter:drop-shadow(0 0 2px #000) drop-shadow(0 0 4px rgba(0,0,0,.6))}
-.linkmark>*{width:100%;height:100%;display:block;transition:transform .3s}
+/* Link's marker: a layer the map's size slid by transform (its percentages are the map's), so each live move is the
+   compositor's alone; moving left/top relaid and repainted the map every frame (2026-12-12: 237 layouts and 434
+   paints in 5 s of live play) */
+.linkmark{position:absolute;left:0;top:0;width:100%;height:100%;z-index:4;pointer-events:none;transition:transform .9s linear}
+.linkmark>.dot{position:absolute;left:0;top:0;width:42px;height:42px;margin:-21px 0 0 -21px;filter:drop-shadow(0 0 2px #000) drop-shadow(0 0 4px rgba(0,0,0,.6))}
+.linkmark>.dot>*{width:100%;height:100%;display:block;transition:transform .3s}
 .linkmark.old{opacity:.6}
 .pinpop{position:absolute;z-index:4;min-width:260px;max-width:360px;background:var(--panel);border:1px solid var(--gold);border-radius:8px;box-shadow:0 4px 18px #000c;max-height:60%;overflow:auto}
 .pinpop .ck{padding:4px 10px}
@@ -1597,7 +1601,7 @@ function openBroadcast() {
   BW = window.open("", NIGHTLY_PAGE ? "ootrr-broadcast-nightly" : "ootrr-broadcast", "popup=yes,width=430,height=760");
   if (!BW) { $("#dlgBody").replaceChildren(h("h3", {}, "Broadcast view"), h("p", {}, "The browser blocked the new window. Allow pop-ups for this page (the icon at the right end of the address bar), then click Broadcast view again."), h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); return; }
   const d = BW.document;
-  d.title = "{{TITLE}} · Broadcast";
+  d.title = "OOTRR Broadcast View";  // the window's name, which OBS's window capture lists (the user, 2026-12-12)
   d.head.replaceChildren(Object.assign(d.createElement("style"), { textContent: CAST_CSS }));
   d.body.replaceChildren();
   BW.addEventListener("beforeunload", () => { BW = null; });
@@ -1724,6 +1728,8 @@ function renderBroadcast() {
   d.body.classList.toggle("key", !!key);
   d.body.classList.toggle("ndi", ndi);
   if (NDI_OK && ndiSent !== ndi) { ndiSent = ndi; try { window.chrome.webview.postMessage(ndi ? "ndi:on" : "ndi:off"); } catch (e) {} }
+  // the app captures a new NDI frame only after the view changed (and every 2 s), and resends the last one between
+  if (ndi) try { window.chrome.webview.postMessage("ndi:frame"); } catch (e) {}
   d.body.style.setProperty("--key", KEYS[key] || "transparent");
   const tip = Date.now() < castTipUntil ? h("div", { class: "tip" }, "Hover over this window for layouts and see-through backgrounds") : null;
   d.body.replaceChildren(d.adoptNode(panel), d.adoptNode(opts), ...(tip && !ndiHelp ? [d.adoptNode(tip)] : []), ...(ndiHelp ? [d.adoptNode(ndiHelpBox(d))] : []));
@@ -2705,14 +2711,16 @@ function linkSpot(area, key) {
 const LINK_SVG = '<svg viewBox="0 0 32 32"><path d="M16 2 L28 29 L16 22 L4 29 Z" fill="#c8202a" stroke="#f6e7c1" stroke-width="2.5" stroke-linejoin="round"/></svg>';
 function linkMark(spot) {
   // clicks go through Link to the pins under him (so no tooltip of his own)
-  const el = h("div", { class: `linkmark ${LINK.live ? "" : "old"}` });
-  if (pic("Map_Player")) el.append(h("img", { src: pic("Map_Player"), alt: "Link" })); else el.innerHTML = LINK_SVG;
+  const el = h("div", { class: `linkmark ${LINK.live ? "" : "old"}` }), dot = h("div", { class: "dot" });
+  if (pic("Map_Player")) dot.append(h("img", { src: pic("Map_Player"), alt: "Link" })); else dot.innerHTML = LINK_SVG;
+  el.append(dot);
   setLink(el, spot);
   return el;
 }
 function setLink(el, [u, v]) {
-  el.style.left = `${u * 100}%`; el.style.top = `${v * 100}%`;
-  el.firstChild.style.transform = `rotate(${LINK.head || 0}deg)`;
+  el.style.transform = `translate(${u * 100}%, ${v * 100}%)`;
+  el.dataset.u = u; el.dataset.v = v;
+  el.firstChild.firstChild.style.transform = `rotate(${LINK.head || 0}deg)`;
   el.classList.toggle("old", !LINK.live);
 }
 // move the marker on the open map without redrawing it (each live read)
@@ -2771,7 +2779,7 @@ function cropBox(key, pins) {
 function mapWithPins(area, key, list) {
   const fit = mapPins(area, key, list);
   if (S.pinEdit) return fit;  // placing pins: the whole picture, so a pin can go anywhere
-  const spots = [...fit.querySelectorAll(":scope > .pin, :scope > .linkmark")].map((el) => [parseFloat(el.style.left) / 100, parseFloat(el.style.top) / 100]).filter(([u, v]) => u >= 0 && v >= 0);
+  const spots = [...fit.querySelectorAll(":scope > .pin, :scope > .linkmark")].map((el) => el.dataset.u !== undefined ? [+el.dataset.u, +el.dataset.v] : [parseFloat(el.style.left) / 100, parseFloat(el.style.top) / 100]).filter(([u, v]) => u >= 0 && v >= 0);
   const box = cropBox(key, spots);
   if (!box) return fit;
   const [u0, v0, u1, v1] = box, w = u1 - u0, hh = v1 - v0;
