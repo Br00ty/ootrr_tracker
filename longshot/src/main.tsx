@@ -37,11 +37,11 @@ type Result = {
 type Ui = {
   ready: boolean; tiles: Tile[]; overworld: string[]; dungeons: string[]; seeds: string[];
   result: Result | null; area: string; show: Record<St, boolean>;
-  tab: number; items: number; err: string; slot: number | null; choose: boolean; diag: string;
+  tab: number; items: number; err: string; slot: number | null; choose: boolean; diag: string; paused: boolean;
 };
 let ui: Ui = {
   ready: false, tiles: [], overworld: [], dungeons: [], seeds: [], result: null, area: "Kokiri Forest",
-  show: { g: true, y: true, r: true, done: false }, tab: 0, items: 0, err: "", slot: null, choose: false, diag: "",
+  show: { g: true, y: true, r: true, done: false }, tab: 0, items: 0, err: "", slot: null, choose: false, diag: "", paused: false,
 };
 const watchers = new Set<() => void>();
 function set(patch: Partial<Ui>) {
@@ -147,13 +147,42 @@ every(1, read);
 mapLoaded.on(() => { again = true; });
 saveWriting.on(() => { again = true; });
 every(0.1, () => { if (again) read(); });
+// the pins go away while the game is paused (its pause menu covers the minimap's corner)
+every(0.1, () => { const p = gameState().mode === "paused"; if (p !== ui.paused) set({ paused: p }); });
 
-// The game's minimap (MapMenu_00 small) shows the area's whole map picture, north up, at 0.24 of its 2000x1440 size
-// (480 x 345.6), its top-left at (1490, 720) of the game's 1920x1080 picture: measured in Goron City 2026-11-22, and in
-// the player's screenshots 2026-12-12 (2560x1440, and 2560x1392 with black bars). The mods' virtual px are the height
-// over 1080, over the whole window: with black bars beside a 16:9 picture, the picture (and the minimap) starts one bar
-// in. The HUD root's canvas runs from the picture's top-left at (1490, 720) to the window's bottom-right corner.
-const MINI_X = 1490, MINI_Y = 720, MINI_SCALE = 0.24, MINI_H = 1080 - MINI_Y;
+// The game's minimap (MapMenu_00 small) draws the area's Mini_ picture, north up, at a fixed size: 0.45 virtual px per
+// pixel of a 1067x1067 Mini_ picture, 0.3375 per pixel of a 2000x2000 one (Death Mountain Trail, Gerudo's Fortress,
+// Sacred Forest Meadow). Where it puts that picture is the area's own: no rule found in the game's map tables
+// (MapMenuInfo, MapCaptureInfo, MapParam), and it doesn't follow Link (Kakariko: Link moved, the picture didn't). So each
+// area's spot is measured from the players' screenshots (the Mini_ picture matched against the screen, 2026-12-12) and
+// kept in MINI_AT; an area not measured yet uses MINI_GUESS, Goron City's. Positions are virtual px of the game's 1920x1080
+// picture, the Mini_ picture's top-left corner. The mods' virtual px are the height over 1080, over the whole window:
+// with black bars beside a 16:9 picture, the picture (and the minimap) starts one bar in.
+// A Mini_ picture is the area's 2000x1440 map picture shrunk to fit its width and centred: (x, y) of the map picture is
+// (x * f + ox, y * f + oy) of the Mini_ one; Lost Woods and the Haunted Wasteland are shrunk more (measured).
+type MiniAt = [number, number];
+const MINI_AT: Record<string, MiniAt> = {
+  KokiriForest_Child: [1416.0, 687.0],
+  KakarikoVillage_Child: [1474.8, 649.4],
+  GoronCity_Child: [1490.0, 652.4],
+  HyruleField_Child: [1464.8, 662.1],
+  ZoraRiver_Child: [1405.0, 683.7],
+  DeathMountainTrail_Child: [1460.6, 490.0],
+};
+const MINI_GUESS: MiniAt = [1490.0, 652.4];
+const BIG = /^(DeathMountainTrail|GerudoFortress|SacredForestMeadow)_/;
+const SHRUNK: Record<string, [number, number, number]> = { LostWood: [0.4237, 109.8, 227.3], HountedWasteland: [0.4225, 111.3, 229.4] };
+/** where a map picture's point (u, v of its 2000x1440) is on the game's picture: virtual px, no bar */
+function miniPlace(key: string): ((u: number, v: number) => [number, number]) {
+  const big = BIG.test(key), place = key.replace(/_(Child|Adult).*$/, "");
+  const px = big ? 0.3375 : 0.45, n = big ? 2000 : 1067;
+  const [f, ox, oy] = SHRUNK[place] || [n / 2000, 0, (n - 1440 * (n / 2000)) / 2];
+  // the adult map's spot, until measured: the child's
+  const at = MINI_AT[key] || MINI_AT[key.replace("_Adult", "_Child")] || MINI_GUESS;
+  return (u, v) => [at[0] + (u * 2000 * f + ox) * px, at[1] + (v * 1440 * f + oy) * px];
+}
+// The HUD root's canvas runs from (MINI_X, MINI_Y) of the picture to the window's bottom-right corner.
+const MINI_X = 1300, MINI_Y = 420, MINI_H = 1080 - MINI_Y;
 /** the black bar beside the game's 16:9 picture, virtual px (0 without) */
 function sideBar(): number {
   const sc = screen();
@@ -405,19 +434,22 @@ catch (e) { log.warn(`no room for the tracker's pause menu button: ${e}`); }
 // where the map tracker has it on the map's picture (MINI_*, above). It hides with the game's HUD.
 function Mini() {
   const u = useUi(), r = u.result;
-  if (!r || !r.mini || !r.mini.pins.length || getSetting("mini") === false) return null;
+  if (!r || !r.mini || !r.mini.pins.length || u.paused || getSetting("mini") === false) return null;
   // which pins: 0 in logic, 1 in and out of logic, 2 every check left
   const show = Number(getSetting("mini_show") ?? 0);
   const pins = r.mini.pins.filter((p) => (show >= 2 ? true : show === 1 ? p[4] + p[5] > 0 : p[4] > 0));
   if (!pins.length) return null;
   const dx = Number(getSetting("mini_x") || 0), dy = Number(getSetting("mini_y") || 0), k = Number(getSetting("mini_size") || 100) / 100;
-  const pw = 2000 * MINI_SCALE * k, ph = 1440 * MINI_SCALE * k;
+  const at = miniPlace(r.mini.key);
   const bar = sideBar(), w = 1920 - MINI_X + bar;
+  // (the size setting grows the pins' spread about the picture's bottom-right corner, where the minimap sits)
   const draw = (d: Draw) => {
     for (const [pu, pv, , n, g, y] of pins) {
       // (a pin's colour: the best its checks reach among those shown)
       const st: St = g ? "g" : show >= 1 && y ? "y" : "r";
-      d.circle({ x: dx + pu * pw, y: dy + pv * ph, r: n > 1 ? 6 : 4.5, fill: C[st], stroke: "#0d1117", lineWidth: 1.5 });
+      const [x, yy] = at(pu, pv);
+      const cx = 1920 - (1920 - x) * k - MINI_X + bar + dx, cy = 1080 - (1080 - yy) * k - MINI_Y + dy;
+      d.circle({ x: cx, y: cy, r: n > 1 ? 6 : 4.5, fill: C[st], stroke: "#0d1117", lineWidth: 1.5 });
     }
   };
   return <Canvas style={{ size: { width: w, height: MINI_H } }} onDraw={draw} />;

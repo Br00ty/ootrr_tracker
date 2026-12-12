@@ -74,6 +74,12 @@ ok(Object.keys((kept.auto || {}).done || {}).length > 100, `checks ticked from t
 // the minimap's pins: a canvas over the corner, drawing circles
 const circles = () => host.circles || 0;
 ok(circles() > 0, `pins drawn on the minimap (in logic, the default): ${circles()}`);
+const canvases = () => [...nodes.values()].filter((n) => n.host === "Canvas").length;
+const withPins = canvases();
+host.mode = "paused"; await frames(12);
+ok(canvases() === withPins - 1, `the pins go away while the game is paused (${withPins} -> ${canvases()} canvases)`);
+host.mode = "play"; await frames(12);
+ok(canvases() === withPins, "and come back after");
 
 // the window, from the pause menu
 host.pause[0].pressed.fire({});
