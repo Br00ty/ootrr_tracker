@@ -1,7 +1,7 @@
 {
   "format": "ootrr-seed",
   "version": 1,
-  "generator": "ootrr-core 1.0.0-nightly.20261210.63",
+  "generator": "ootrr-core 1.0.0-nightly.20261211.65",
   "seed": "7",
   "settings": "OOTRR1-EYAQCJYBAEUQCAJTAEATQAIBHIAQGTQBAJUQCAEHAEAQB4QBAEA7UAIBADEKY",
   "game": "oot-remake:4d51612e6228acca",
@@ -84,7 +84,7 @@
     "GC Maze Left Chest": "Business Scrub Seed",
     "GC Maze Right Chest": "Piece of Heart",
     "GC Maze Silver Chest": "Rupees (50)",
-    "GC Pot Freestanding PoH": "Rupees (20)",
+    "GC Pot Freestanding PoH": "Business Scrub Seed",
     "GC Rolling Goron as Adult": "Magic Jar (Large)",
     "GC Rolling Goron as Child": "Business Scrub Seed",
     "GC Shop Right Side Top Left": "Biggoron Sword",
@@ -138,7 +138,7 @@
     "Graveyard Dampe Race Hookshot Chest": "Progressive Strength Upgrade",
     "Graveyard Freestanding PoH": "Bottle with Milk",
     "Graveyard Heart Piece Grave Chest": "Progressive Scale",
-    "Graveyard Shield Grave Chest": "Business Scrub Seed",
+    "Graveyard Shield Grave Chest": "Boomerang",
     "HC Great Fairy Reward": "Deku Nuts (5)",
     "HC Malon Egg": "Rupees (20)",
     "HC Zeldas Letter": "Piece of Heart",
@@ -147,7 +147,7 @@
     "HF Grotto South of LLR Wall Business Scrub Bombs": "Arrows (10)",
     "HF Grotto South of LLR Wall Business Scrub Nuts": "Progressive Hookshot",
     "HF Grotto South of LLR Wall Business Scrub Seeds": "Bomb Bag",
-    "HF Rocks Near Cow Grotto Chest": "Boomerang",
+    "HF Paradox Chest": "Rupees (20)",
     "HF South Poe Chest": "Business Scrub Seed",
     "HF Storms Grotto Near Kakariko Redead Chest": "Deku Shield",
     "Hideout Gerudo Membership Card": "Zora Tunic",
@@ -568,5 +568,5 @@
       "pool": "Arrows (30)"
     }
   },
-  "checksum": "9204f95915e7328cee98614ffee8a831412d491c11269232ca966ea2a586b5e5"
+  "checksum": "c660e8465f5506b72336238194429296a5ad259334760c8f373ad55f653965f0"
 }

@@ -1,7 +1,7 @@
 {
   "format": "ootrr-seed",
   "version": 1,
-  "generator": "ootrr-core 1.0.0-nightly.20261210.63",
+  "generator": "ootrr-core 1.0.0-nightly.20261211.65",
   "seed": "7",
   "settings": "OOTRR1-AIAQCJQBAETQCAJTAEAU4AICNEAQBBYBAEAOQAIBAH5ACAIA5MUA",
   "game": "oot-remake:4d51612e6228acca",
@@ -140,7 +140,7 @@
     "HC Zeldas Letter": "Bottle",
     "HF Deku Scrub Grotto": "Piece of Heart",
     "HF East Poe Chest": "Progressive Scale",
-    "HF Rocks Near Cow Grotto Chest": "Piece of Heart",
+    "HF Paradox Chest": "Piece of Heart",
     "HF South Poe Chest": "Business Scrub Seed",
     "HF Storms Grotto Near Kakariko Redead Chest": "Piece of Heart",
     "Hideout Gerudo Membership Card": "Rupees (50)",
@@ -256,5 +256,5 @@
     "adult": "Gerudo Valley",
     "child": "Sacred Forest Meadow"
   },
-  "checksum": "bf01ebddd9b176d48dc7d559a495a7e371be4ebcc0890847f52dcd8ab70bcb41"
+  "checksum": "87c9606ae6cd893763b12a659459441be83a916d412bd559d313ef10d7e3c4ec"
 }

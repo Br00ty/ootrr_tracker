@@ -1,7 +1,7 @@
 {
   "format": "ootrr-seed",
   "version": 1,
-  "generator": "ootrr-core 1.0.0-nightly.20261210.63",
+  "generator": "ootrr-core 1.0.0-nightly.20261211.65",
   "seed": "7",
   "settings": "OOTRR1-A4AQCHYBAYTACAJHAEAS4AIBGMAQCTQBAJIQCADLAEAW2AICQUAQCAP2AEAQAKRR",
   "game": "oot-remake:4d51612e6228acca",
@@ -141,7 +141,7 @@
     "HF Deku Scrub Grotto": "Heart Container",
     "HF East Poe Chest": "Rupees (5)",
     "HF Ocarina of Time Item": "Piece of Heart",
-    "HF Rocks Near Cow Grotto Chest": "Piece of Heart",
+    "HF Paradox Chest": "Piece of Heart",
     "HF South Poe Chest": "Progressive Hookshot",
     "HF Storms Grotto Near Kakariko Redead Chest": "Piece of Heart",
     "Hideout Gerudo Membership Card": "Piece of Heart",
@@ -257,5 +257,5 @@
     "ZR Near Open Grotto Freestanding PoH": "Magic Meter",
     "ZR Open Grotto Chest": "Rupees (20)"
   },
-  "checksum": "7b2eed6b2f2258f9b9efc4234e222f118bf1bec8ae29f5f55ab95c5c3c74cb2a"
+  "checksum": "a975b94ae2b46899147a27881dd98e6b41b5a9aa68105015b25abafe0f5933c3"
 }

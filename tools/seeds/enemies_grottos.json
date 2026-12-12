@@ -1,0 +1,11 @@
+{
+ "id": "enemies_grottos",
+ "name": "enemies_grottos",
+ "tip": "test: Random enemies + Grotto Shuffle",
+ "order": 99,
+ "settings": {
+  "enemy_randomizer": "nightmare",
+  "grotto_shuffle": true,
+  "shuffle_freestanding_items": "all"
+ }
+}

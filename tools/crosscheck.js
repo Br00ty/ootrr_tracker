@@ -17,6 +17,12 @@ for (const d of ['Forest Temple','Fire Temple','Water Temple','Spirit Temple','S
 // 1.0.0-nightly.61: late as adult without the Iron Boots (Longshot and Gold Scale): with Boss Shuffle moving Morpha, the
 // Lake Hylia way into the Water Temple needs the boots
 kits.noboots={...kits.late,'Time Travel':1}; delete kits.noboots['Iron Boots'];
+// 1.0.0-nightly.65 Random enemies: OOTRR's own can_kill_* helpers (enemy_rando/kill_gen.rs) differ from the base ones mostly
+// for weapon-poor kits, so two of those: a child with no sword, and an adult with no sword use beyond the Master Sword
+kits.childtools={'Boomerang':1,'Slingshot':1,'Deku Shield':1,'Bomb Bag':1,'Deku Stick Capacity':1};
+kits.adulttools={'Time Travel':1,'Megaton Hammer':1,'Bow':1,'Progressive Hookshot':1,'Hylian Shield':1,'Dins Fire':1,'Magic Meter':1};
+// found by trying random kits (/tmp/p/killdiff.js): here the kill rules shut KF Storms Grotto Chest (has_shield)
+kits.killkit={'Kokiri Sword':1,'Megaton Hammer':1,'Hylian Shield':1,'Magic Meter':1,'Iron Boots':1,'Ocarina':1,'Zeldas Lullaby':1,'Song of Storms':1,'Mirror Shield':1,'Lens of Truth':1};
 let bad=0;
 const LIST=['default','keysanity','wild','dungeons','dungeons_plain','rewards','rewards_own','door08a','door08b','door08c','prel08','night1','night2','night3','night4','night5','night6','night7','night8','night9','night10','night11','night12','night13','night14','night15','night16','night17','bridge6','bridge3','block1','block2','night18','night19','night20','night21','night22','night23','bosses','bosses_age','tcg','grottos','grottos_er'];
 for (const f of (process.env.ONLY ? process.env.ONLY.split(',') : LIST)) {

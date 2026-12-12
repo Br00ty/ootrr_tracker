@@ -1,7 +1,7 @@
 {
   "format": "ootrr-seed",
   "version": 1,
-  "generator": "ootrr-core 1.0.0-nightly.20261210.63",
+  "generator": "ootrr-core 1.0.0-nightly.20261211.65",
   "seed": "7",
   "settings": "OOTRR1-AMAQABYBAIPACAJGAEASOAIBFEAQCMYBAFHACASVAEAWSAIANUAQDBQBAEAIOAIBAD5ACAIAJHBQ",
   "game": "oot-remake:4d51612e6228acca",
@@ -140,7 +140,7 @@
     "HC Zeldas Letter": "Slingshot",
     "HF Deku Scrub Grotto": "Rupees (5)",
     "HF East Poe Chest": "Rupees (20)",
-    "HF Rocks Near Cow Grotto Chest": "Piece of Heart",
+    "HF Paradox Chest": "Piece of Heart",
     "HF South Poe Chest": "Piece of Heart",
     "HF Storms Grotto Near Kakariko Redead Chest": "Rupees (50)",
     "Hideout Gerudo Membership Card": "Piece of Heart",
@@ -265,5 +265,5 @@
     "Spirit Temple": "Dodongos Cavern",
     "Water Temple": "Shadow Temple"
   },
-  "checksum": "4e3a4dede645872ac63a040fe622833cc10c824f512b7b88f73d0efaf3318017"
+  "checksum": "be0a4ec073a75e21d13fb027e5f85d8cb033c205e2c6047b88e62969ccb0dd5f"
 }

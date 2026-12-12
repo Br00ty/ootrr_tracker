@@ -1,7 +1,7 @@
 {
   "format": "ootrr-seed",
   "version": 1,
-  "generator": "ootrr-core 1.0.0-nightly.20261210.63",
+  "generator": "ootrr-core 1.0.0-nightly.20261211.65",
   "seed": "7",
   "settings": "OOTRR1-DAAQIGYBAYTACAJHAEATGAIBHIAQCSQBAJHACATJAEAIOAIBAD5ACAIA6FQQ",
   "game": "oot-remake:4d51612e6228acca",
@@ -142,7 +142,7 @@
     "HC Zeldas Letter": "Rupees (20)",
     "HF Deku Scrub Grotto": "Piece of Heart",
     "HF East Poe Chest": "Piece of Heart",
-    "HF Rocks Near Cow Grotto Chest": "Deku Sticks (3)",
+    "HF Paradox Chest": "Deku Sticks (3)",
     "HF South Poe Chest": "Progressive Scale",
     "HF Storms Grotto Near Kakariko Redead Chest": "Progressive Strength Upgrade",
     "Hideout Gerudo Membership Card": "Rupees (5)",
@@ -519,5 +519,5 @@
       "price": 140
     }
   },
-  "checksum": "fe6335e61c52b9ffd5d7d3203ccdd3370b7353f2a82149d36894b15292853e09"
+  "checksum": "aac4ec8e1ea23f8a159832bb2dad298b2e8b134a92b8d2342620ccf676b70416"
 }

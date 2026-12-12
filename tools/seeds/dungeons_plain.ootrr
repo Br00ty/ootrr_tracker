@@ -1,7 +1,7 @@
 {
   "format": "ootrr-seed",
   "version": 1,
-  "generator": "ootrr-core 1.0.0-nightly.20261210.63",
+  "generator": "ootrr-core 1.0.0-nightly.20261211.65",
   "seed": "7",
   "settings": "OOTRR1-AMAQADQBAYTACAJHAEATGAIBJYAQEVIBAFUQCAEHAEAQB6QBAEAA6VI",
   "game": "oot-remake:4d51612e6228acca",
@@ -45,7 +45,7 @@
     "Dodongos Cavern King Dodongo Heart": "Small Key (Fire Temple)",
     "Dodongos Cavern Lobby Bombable Chest": "Rutos Letter",
     "Dodongos Cavern Lower Lizalfos Chest": "Map (Dodongos Cavern)",
-    "Dodongos Cavern Map Chest": "Slingshot",
+    "Dodongos Cavern Map Chest": "Rupees (5)",
     "Dodongos Cavern Staircase Top Bombable Chest": "Rupees (5)",
     "Dodongos Cavern Upper Lizalfos Chest": "Boomerang",
     "Fire Temple Big Lava Room Blocked Door Chest": "Piece of Heart",
@@ -130,18 +130,18 @@
     "Gerudo Training Ground Near Scarecrow Chest": "Heart Container",
     "Gerudo Training Ground Stalfos Chest": "Arrows (5)",
     "Gerudo Training Ground Underwater Silver Rupee Chest": "Business Scrub Seed",
-    "Graveyard Dampe Gravedigging Tour": "Rupees (5)",
+    "Graveyard Dampe Gravedigging Tour": "Slingshot",
     "Graveyard Dampe Race Freestanding PoH": "Piece of Heart",
     "Graveyard Dampe Race Hookshot Chest": "Rupees (20)",
     "Graveyard Freestanding PoH": "Rupees (20)",
     "Graveyard Heart Piece Grave Chest": "Progressive Wallet",
-    "Graveyard Shield Grave Chest": "Rupees (5)",
+    "Graveyard Shield Grave Chest": "Small Key (Spirit Temple)",
     "HC Great Fairy Reward": "Small Key (Spirit Temple)",
     "HC Malon Egg": "Rupees (20)",
     "HC Zeldas Letter": "Small Key (Spirit Temple)",
     "HF Deku Scrub Grotto": "Piece of Heart",
     "HF East Poe Chest": "Small Key (Gerudo Training Ground)",
-    "HF Rocks Near Cow Grotto Chest": "Small Key (Spirit Temple)",
+    "HF Paradox Chest": "Rupees (5)",
     "HF South Poe Chest": "Heart Container",
     "HF Storms Grotto Near Kakariko Redead Chest": "Piece of Heart",
     "Hideout Gerudo Membership Card": "Piece of Heart",
@@ -267,5 +267,5 @@
     "Spirit Temple": "Dodongos Cavern",
     "Water Temple": "Shadow Temple"
   },
-  "checksum": "1d9db70908cfda1c145b3247cfa93eff504e96a3c9446ebb86bee6b82b88cf53"
+  "checksum": "cc361188af7d41f3b516479c17b1a3e876f79950019bdd03bbaaebebc0b8c57f"
 }

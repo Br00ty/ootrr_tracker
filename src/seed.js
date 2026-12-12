@@ -130,7 +130,7 @@ const Seed = (() => {
   }
 
   // settings/list.rs RETIRED: settings OOTRR has removed, which older seeds still carry (0.6.2)
-  const RETIRED = { 52: "Gold Skulltulas (old choice)", 153: "More owl rides", 127: "Zora's Domain ambush", 128: "Bean Seller's sales pitch", 106: "Short item get text", 130: "Special encounters", 55: "Remake chests", 59: "Shop prices", 60: "Shop price max", 61: "Shop price min", 62: "Shop deal items", 63: "Shop deal gear", 92: "Remake only pots" };
+  const RETIRED = { 760: "Enemy mix (before Random enemies)", 52: "Gold Skulltulas (old choice)", 153: "More owl rides", 127: "Zora's Domain ambush", 128: "Bean Seller's sales pitch", 106: "Short item get text", 130: "Special encounters", 55: "Remake chests", 59: "Shop prices", 60: "Shop price max", 61: "Shop price min", 62: "Shop deal items", 63: "Shop deal gear", 92: "Remake only pots" };
   // one plain note for the retired settings a seed carries, in place of a line each
   // "Shuffle adult trade items" (171) is on: with the NPC rewards shuffled, and (strings before nightly .30) with
   // the old trade checks (53) on too. A string from .30 on can't say 53, so only an older one turning it off counts.
@@ -301,6 +301,9 @@ const Seed = (() => {
     if (v.shuffle_treasure_reward === "keys") out.push(["shuffle_tcgkeys", "any"]);
     // 1.0.0-nightly.60 (support.rs grottos): Grotto Shuffle's logic patch (two grottos as regions, spots moved in)
     if (v.grotto_shuffle === true) out.push(["grotto_shuffle_logic", "true"]);
+    // 1.0.0-nightly.65 Random enemies (support.rs: difficulty.mix.on(), any mode but off; the old toggle's true reads as
+    // "ground"): enemy_rando/kill_gen.rs's own can_kill_* helpers and two grotto chests' rules. Older seeds had no such rules
+    if (v.enemy_randomizer !== undefined && v.enemy_randomizer !== "off" && v.enemy_randomizer !== false && !olderThan(gen, NIGHTLY65)) out.push(["enemy_kill_rules", "on"]);
     // child_wallet.rs: the Child's Wallet is an item (the wallet rules count one more, see childWallet)
     if (v.shuffle_child_wallet === true) out.push(["ootrr_child_wallet", "true"]);
     // No Logic (slice/no_logic.rs) turns every rule True in OOTRR's own world (its LOGIC_KEY). The tracker keeps the
@@ -381,7 +384,7 @@ const Seed = (() => {
     for (const [k, v] of sw) s[k] = /^-?\d+$/.test(v) ? parseInt(v, 10) : v;
     return s;
   }
-  const PATCHED = ["rock_spots=on", "remake_pot_spots=on", "free_remake_spots=on", "skull_rules=strict", "potion_shop_checks=on", "menu_scrub_checks=on", "grotto_shuffle_logic=true"];
+  const PATCHED = ["rock_spots=on", "remake_pot_spots=on", "free_remake_spots=on", "skull_rules=strict", "potion_shop_checks=on", "menu_scrub_checks=on", "grotto_shuffle_logic=true", "enemy_kill_rules=on"];
   const patchesOf = (sw) => sw.map(([k, v]) => `${k}=${v}`).filter((x) => PATCHED.includes(x));
   // A seed that places items in checks only a logic patch adds needs that patch, whatever its settings
   // say: seeds from an older OOTRR can carry a setting this version retired (0.6.0's shuffle_remake_pots).
@@ -645,6 +648,9 @@ const Seed = (() => {
     "Lon Lon Ranch Adult Remake Crate 1": "HF Storms Grotto Near Moat Adult Remake Crate 1",
     "Lon Lon Ranch Adult Remake Crate 2": "HF Storms Grotto Near Moat Adult Remake Crate 2",
   };
+  // 1.0.0-nightly.65: OOTRR renamed the chest in the rocks east of the cow grotto hole (the same save key)
+  const NIGHTLY65 = "1.0.0-nightly.20261211.65";
+  const RENAMES65 = { "HF Rocks Near Cow Grotto Chest": "HF Paradox Chest" };
   const HIDEOUT33 = [["Hideout Break Room Pot 2", "GF Hideout Hole Pot"], ["Hideout 4 Torch Jail Pot 1", "Hideout Break Room Pot 2"], ["Hideout 2 Torch Jail Pot 2", "Hideout Kitchen Pot 1"]];
   function upgradeHideout(pl) {
     if (!pl || !("Hideout 4 Torch Jail Pot 1" in pl || "Hideout 2 Torch Jail Pot 2" in pl)) return pl;
@@ -657,9 +663,9 @@ const Seed = (() => {
     if (!pl) return pl;
     pl = upgradeHideout(pl);
     const old = (ren) => Object.keys(ren).some((o) => o in pl && !data.checks[o] && data.checks[ren[o]]);
-    const old082 = old(OLD_DATA_RENAMES), oldShops = old(SHOP_RENAMES), old9 = old(RENAMES9), old33 = old(RENAMES33), old57 = old(RENAMES57);
-    if (!old082 && !oldShops && !old9 && !old33 && !old57) return pl;
-    const ren = { ...(old082 ? OLD_DATA_RENAMES : {}), ...(oldShops ? SHOP_RENAMES : {}), ...(old9 ? RENAMES9 : {}), ...(old33 ? RENAMES33 : {}), ...(old57 ? RENAMES57 : {}) }, out = {};
+    const old082 = old(OLD_DATA_RENAMES), oldShops = old(SHOP_RENAMES), old9 = old(RENAMES9), old33 = old(RENAMES33), old57 = old(RENAMES57), old65 = old(RENAMES65) || old9;
+    if (!old082 && !oldShops && !old9 && !old33 && !old57 && !old65) return pl;
+    const ren = { ...(old082 ? OLD_DATA_RENAMES : {}), ...(oldShops ? SHOP_RENAMES : {}), ...(old9 ? RENAMES9 : {}), ...(old33 ? RENAMES33 : {}), ...(old57 ? RENAMES57 : {}), ...(old65 ? RENAMES65 : {}) }, out = {};
     // a chain of renames is followed to the end (0.8.2's HF Tunnel Ledge Chest → LLR Tunnel → LLR Tower Ledge Chest)
     for (const [n, it] of Object.entries(pl)) { let m = n; for (let i = 0; i < 4 && ren[m] && !data.checks[m]; i++) m = ren[m]; out[m] = it; }
     if (old082) for (const [a, b] of OLD_DATA_SWAPS) { const x = out[a], y = out[b]; delete out[a]; delete out[b]; if (x !== undefined) out[b] = x; if (y !== undefined) out[a] = y; }
@@ -667,7 +673,10 @@ const Seed = (() => {
   }
   // the names the seed's generator used, for the hints: a 0.8.2-data seed's stones were written from its own names
   function generatorNames(pl, gen) {
-    if (!pl || !olderThan(gen, NIGHTLY57)) return pl;
+    if (!pl || !olderThan(gen, NIGHTLY65)) return pl;
+    // up to .64: HF Paradox Chest was HF Rocks Near Cow Grotto Chest
+    { const out = { ...pl }; for (const [o, nw] of Object.entries(RENAMES65)) if (nw in out && !(o in out)) { out[o] = out[nw]; delete out[nw]; } pl = out; }
+    if (!olderThan(gen, NIGHTLY57)) return pl;
     // up to .56: the grotto's two crates went by their Lon Lon Ranch names
     if (!olderThan(gen, NIGHTLY40)) { const out = { ...pl }; for (const [o, nw] of Object.entries(RENAMES57)) if (nw in out && !(o in out)) { out[o] = out[nw]; delete out[nw]; } return out; }
     const out = {};
@@ -1759,6 +1768,6 @@ const Seed = (() => {
     }
     return out.length ? out : null;
   }
-  return { GROTTOS, grottoPairing, applyGrottos, rollBosses, BOSSES, bossPairing, dungeonDoors, applyBosses, hintMix, startReward, rollDoors, soulItems, doorWires, wireDoors, hintsFromModOnly, RENAMES40, NIGHTLY40, followsStable, stableVersion, tooNew, tooNewText, enabled, poolOf, hintsFromGame, tradeShuffle, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, parseRace, applyEntrances, applySpawns, withFixes, shopFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9, RENAMES33, RENAMES57 };
+  return { GROTTOS, grottoPairing, applyGrottos, rollBosses, BOSSES, bossPairing, dungeonDoors, applyBosses, hintMix, startReward, rollDoors, soulItems, doorWires, wireDoors, hintsFromModOnly, RENAMES40, NIGHTLY40, followsStable, stableVersion, tooNew, tooNewText, enabled, poolOf, hintsFromGame, tradeShuffle, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, parseRace, applyEntrances, applySpawns, withFixes, shopFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9, RENAMES33, RENAMES57, RENAMES65, NIGHTLY65 };
 })();
 if (typeof module !== "undefined") module.exports = Seed;

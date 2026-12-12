@@ -1,7 +1,7 @@
 {
   "format": "ootrr-seed",
   "version": 1,
-  "generator": "ootrr-core 1.0.0-nightly.20261210.63",
+  "generator": "ootrr-core 1.0.0-nightly.20261211.65",
   "seed": "7",
   "settings": "OOTRR1-BEAQGCQBAMTACAJHAEATGAIBJYAQE2IBACDQCAIA2QAQCAO4AEAQF6QBAEACA4I",
   "game": "oot-remake:4d51612e6228acca",
@@ -326,7 +326,7 @@
     "HF Cow Grotto Pot 2": "Mirror Shield",
     "HF Deku Scrub Grotto": "Rupees (5)",
     "HF East Poe Chest": "Rupees (50)",
-    "HF Rocks Near Cow Grotto Chest": "Arrows (10)",
+    "HF Paradox Chest": "Arrows (10)",
     "HF South Poe Chest": "Rupees (20)",
     "HF Storms Grotto Near Kakariko Redead Chest": "Rupees (5)",
     "HF Storms Grotto Near Moat Adult Remake Crate 1": "Rupees (5)",
@@ -682,5 +682,5 @@
     "Zoras Fountain Child Remake Pot 3": "Recovery Heart",
     "Zoras Fountain Child Remake Pot 4": "Recovery Heart"
   },
-  "checksum": "2b47506389d8d2735456b8d39a91bcadeb6319619af2e4a43be12ec82094ab22"
+  "checksum": "8d0db198fa3b7433002e081a3c1ae869b936a1ec7c986ae70fef12ad0bc9cb40"
 }

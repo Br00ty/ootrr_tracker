@@ -1,7 +1,7 @@
 {
   "format": "ootrr-seed",
   "version": 1,
-  "generator": "ootrr-core 1.0.0-nightly.20261210.63",
+  "generator": "ootrr-core 1.0.0-nightly.20261211.65",
   "seed": "7",
   "settings": "OOTRR1-AMAQABABAADACAQJAEAQUAIBBQAQEDQBAYRQCCREAQBQGBQHEUBACAJGAEASOAIBFAAQELQBAEZQCAJZAEAUCAIBIIAQCQYBAFDQCAKLAEAU4AICKMAQCVQBAFOQCALJAEAG2AIDQUAQCAEHAEAQBXABAEA7UAIBAC6EG",
   "game": "oot-remake:4d51612e6228acca",
@@ -371,7 +371,7 @@
     "HF Grotto Near Zora River Green Rupee 1": "Rupees (5)",
     "HF Grotto Near Zora River Green Rupee 2": "Gold Skulltula Token",
     "HF Grotto Near Zora River Green Rupee 3": "Recovery Heart",
-    "HF Rocks Near Cow Grotto Chest": "Rupees (5)",
+    "HF Paradox Chest": "Rupees (5)",
     "HF South Poe Chest": "Recovery Heart",
     "HF Storms Grotto Near Kakariko Redead Chest": "Iron Boots",
     "HF Storms Grotto Near Moat Adult Remake Crate 1": "Heart Container",
@@ -809,5 +809,5 @@
     "Zoras Fountain Child Remake Pot 3": "Recovery Heart",
     "Zoras Fountain Child Remake Pot 4": "Small Key (Bottom of the Well)"
   },
-  "checksum": "31c9c1c2cc9fbf0db7ae2fbb352ec5831fe16c70c79c73301696b5d231cc27ef"
+  "checksum": "edee783f3d3ba4d7d710cae67c1e0dc455753486a79bccd0b7e0187711888262"
 }

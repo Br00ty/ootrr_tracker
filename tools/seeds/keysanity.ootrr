@@ -1,7 +1,7 @@
 {
   "format": "ootrr-seed",
   "version": 1,
-  "generator": "ootrr-core 1.0.0-nightly.20261210.63",
+  "generator": "ootrr-core 1.0.0-nightly.20261211.65",
   "seed": "7",
   "settings": "OOTRR1-BYAQMDYBAYIACAISAEECMAIBE4AQCMYBAFHACATJAEAIOAIBAD5ACAIA53OA",
   "game": "oot-remake:4d51612e6228acca",
@@ -141,7 +141,7 @@
     "HC Zeldas Letter": "Rupees (50)",
     "HF Deku Scrub Grotto": "Piece of Heart",
     "HF East Poe Chest": "Bottle",
-    "HF Rocks Near Cow Grotto Chest": "Small Key (Forest Temple)",
+    "HF Paradox Chest": "Small Key (Forest Temple)",
     "HF South Poe Chest": "Small Key (Shadow Temple)",
     "HF Storms Grotto Near Kakariko Redead Chest": "Small Key (Gerudo Training Ground)",
     "Hideout Gerudo Membership Card": "Small Key (Spirit Temple)",
@@ -254,5 +254,5 @@
     "ZR Near Open Grotto Freestanding PoH": "Nayrus Love",
     "ZR Open Grotto Chest": "Rupees (5)"
   },
-  "checksum": "1191dc5e5e039510ea8b9b618b3f7300a89960e1cfc8cf2f200282f6ef6d3a1c"
+  "checksum": "84e7983b9cad2bb8b4ab871f87356b920b7c43a86ade64975d86d4f14ebaaf33"
 }

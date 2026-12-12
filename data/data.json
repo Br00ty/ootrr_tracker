@@ -1,5 +1,5 @@
 {
- "generator":"ootrr-core 1.0.0-nightly.20261210.63",
+ "generator":"ootrr-core 1.0.0-nightly.20261211.65",
  "regions":[
   {
    "n":"Root",
@@ -246,7 +246,7 @@
     "HF East Poe Chest":"is_adult",
     "HF GS Lone Tree East of LLR":"is_child and can_bonk",
     "HF South Poe Chest":"is_adult",
-    "HF Rocks Near Cow Grotto Chest":"is_child",
+    "HF Paradox Chest":"is_child and 'HF Paradox Chest Note Read'",
     "HF Ocarina of Time Item":"is_child and (door_of_time_escape == 'moat' or story_stones) and Ocarina",
     "Song from Ocarina of Time":"is_child and (door_of_time_escape == 'moat' or story_stones) and Ocarina",
     "Big Poe Kill":"can_ride_epona and Bow and has_bottle and Hookshot",
@@ -254,6 +254,7 @@
     "HF Child Above Drawbridge Wonderitem 2":"is_child",
     "HF Child Above Drawbridge Wonderitem 3":"is_child"
    },
+   "e":{"HF Paradox Chest Note Read":"is_adult"},
    "x":{
     "LW Bridge":"True",
     "Lake Hylia":"True",
@@ -4006,7 +4007,8 @@
      "Kak Hole Beehive 7":"can_open_bomb_grotto and can_break_hole_beehive"
     }
    }
-  }
+  },
+  "enemy_kill_rules=on":{"KF Storms Grotto":{"l":{"KF Storms Grotto Chest":"has_shield"}},"GV Octorok Grotto":{"l":{"GV Octorok Grotto Chest":"can_use(Iron_Boots)"}}}
  },
  "helpers":{
   "has_soul(soul)":"True",
@@ -4201,6 +4203,63 @@
   "can_gtg_vine_clip":"glitch_gtg_vine_clip and can_live_dmg(1.5,False) and         ( (is_adult and Bombs             )         or (is_child and Bombs                 )         )",
   "can_hover_jabu_cow":"can_hover and can_gdv",
   "Child_Shadow":"is_child and glitch_child_shadow"
+ },
+ "switch_helpers":{
+  "enemy_kill_rules=on":{
+   "can_kill_anubis":"can_use(Dins_Fire)",
+   "can_kill_armos":"has_soul(Armos) and (Bombs or can_use(Megaton_Hammer))",
+   "can_kill_baby_dodongo":"has_soul(Baby_Dodongo) and (has_sword or Bombs or can_use(Boomerang) or can_use(Slingshot) or can_use(Megaton_Hammer))",
+   "can_kill_bari_enemy":"has_soul(Biri_and_Bari) and (has_sword or Bombs or can_use(Boomerang) or can_use(Megaton_Hammer) or can_use(Dins_Fire))",
+   "can_kill_beamos":"has_soul(Beamos) and (Bombs or can_use(Megaton_Hammer) or can_use(Dins_Fire))",
+   "can_kill_big_octo":"(has_sword and can_use(Boomerang))",
+   "can_kill_biri":"has_soul(Biri_and_Bari) and (has_sword or Bombs or can_use(Boomerang) or can_use(Megaton_Hammer) or can_use(Dins_Fire) or can_use(Hookshot) or can_use(Bow))",
+   "can_kill_blue_bubble":"has_soul(Bubble) and (has_sword or Bombs or can_use(Boomerang) or can_use(Slingshot) or can_use(Megaton_Hammer) or can_use(Hookshot) or ((is_child and Deku_Shield) or Hylian_Shield or (is_adult and Mirror_Shield)) or can_use(Bow))",
+   "can_kill_bubble_red":"has_sword or Bombs or can_use(Slingshot) or can_use(Megaton_Hammer)",
+   "can_kill_dark_link":"has_sword or can_use(Megaton_Hammer)",
+   "can_kill_dead_hand":"has_sword or can_use(Megaton_Hammer)",
+   "can_kill_deku_baba":"has_soul(Deku_Baba) and (has_sword or can_use(Megaton_Hammer))",
+   "can_kill_dinolfos":"has_soul(Lizalfos_and_Dinalfos) and (has_sword or can_use(Megaton_Hammer) or can_use(Dins_Fire))",
+   "can_kill_dodongo":"has_soul(Dodongo) and (has_sword or Bombs or can_use(Slingshot) or can_use(Megaton_Hammer))",
+   "can_kill_flare_dancer":"has_soul(Flare_Dancer) and (Bombs or can_use(Megaton_Hammer))",
+   "can_kill_floormaster":"has_soul(Floormaster) and (has_sword or Bombs or can_use(Slingshot) or can_use(Megaton_Hammer) or can_use(Dins_Fire))",
+   "can_kill_flying_peahat":"has_soul(Peahat) and (can_use(Slingshot) or can_use(Dins_Fire))",
+   "can_kill_freezard":"has_soul(Freezard) and (has_sword or Bombs or can_use(Megaton_Hammer) or can_use(Dins_Fire))",
+   "can_kill_gerudo_fighter":"has_sword or can_use(Megaton_Hammer)",
+   "can_kill_gohma_larva":"has_soul(Gohma_Larvae) and (has_sword or Bombs or can_use(Boomerang) or can_use(Slingshot) or can_use(Megaton_Hammer) or can_use(Dins_Fire))",
+   "can_kill_green_bubble":"has_soul(Bubble) and (has_sword or Bombs or can_use(Slingshot) or can_use(Megaton_Hammer) or can_use(Dins_Fire) or can_use(Hookshot))",
+   "can_kill_guay":"has_soul(Guay) and (has_sword or can_use(Boomerang) or can_use(Slingshot) or can_use(Megaton_Hammer) or can_use(Dins_Fire))",
+   "can_kill_iron_knuckle":"has_soul(Iron_Knuckle) and (has_sword or Bombs or can_use(Megaton_Hammer))",
+   "can_kill_keese":"has_soul(Keese) and (has_sword or can_use(Boomerang) or can_use(Slingshot) or can_use(Megaton_Hammer))",
+   "can_kill_leever_gate":"Bombs or can_use(Megaton_Hammer) or can_use(Dins_Fire)",
+   "can_kill_like_like":"has_soul(Like_Like) and (has_sword or Bombs or can_use(Slingshot) or can_use(Megaton_Hammer) or can_use(Dins_Fire))",
+   "can_kill_lizalfos":"has_soul(Lizalfos_and_Dinalfos) and (has_sword or Bombs or can_use(Slingshot) or can_use(Megaton_Hammer))",
+   "can_kill_meg":"Bombs or (has_sword and can_use(Boomerang)) or (has_sword and can_use(Slingshot))",
+   "can_kill_moblin":"has_sword or Bombs or can_use(Boomerang) or can_use(Slingshot) or can_use(Megaton_Hammer) or can_use(Dins_Fire)",
+   "can_kill_octorok":"has_soul(Octorok) and (can_use(Boomerang) or can_use(Slingshot) or can_use(Hookshot) or ((is_child and Deku_Shield) or Hylian_Shield or (is_adult and Mirror_Shield)) or can_use(Bow))",
+   "can_kill_peahat":"has_soul(Peahat) and (has_sword or Bombs or can_use(Slingshot) or can_use(Megaton_Hammer) or can_use(Dins_Fire))",
+   "can_kill_poe":"has_sword or Bombs or can_use(Boomerang) or can_use(Megaton_Hammer)",
+   "can_kill_poe_fire":"can_use(Boomerang) or can_use(Slingshot)",
+   "can_kill_poe_sister":"has_sword or can_use(Megaton_Hammer)",
+   "can_kill_redead":"has_soul(Redead_and_Gibdo) and (has_sword or can_use(Megaton_Hammer) or can_use(Dins_Fire))",
+   "can_kill_scrub":"has_soul(Deku_Scrub) and (has_sword or can_use(Boomerang) or can_use(Slingshot) or can_use(Megaton_Hammer) or can_use(Dins_Fire))",
+   "can_kill_shabom":"has_sword or can_use(Megaton_Hammer)",
+   "can_kill_shell_blade":"has_sword or can_use(Megaton_Hammer)",
+   "can_kill_skull_kid":"has_sword or can_use(Megaton_Hammer)",
+   "can_kill_skulltula":"has_soul(Skulltula) and (has_sword or Bombs or can_use(Slingshot) or can_use(Megaton_Hammer) or can_use(Dins_Fire))",
+   "can_kill_skullwalltula":"has_sword or Bombs or can_use(Megaton_Hammer) or can_use(Hookshot)",
+   "can_kill_spike":"has_sword or can_use(Megaton_Hammer)",
+   "can_kill_stalchild":"has_sword or Bombs or can_use(Slingshot) or can_use(Megaton_Hammer) or can_use(Dins_Fire) or can_use(Bow)",
+   "can_kill_stalfos":"has_soul(Stalfos) and (has_sword or can_use(Megaton_Hammer) or can_use(Dins_Fire))",
+   "can_kill_stinger":"has_soul(Stinger) and (has_sword or Bombs or can_use(Slingshot) or can_use(Megaton_Hammer))",
+   "can_kill_tailsparan":"has_soul(Tailpasaran) and (has_sword or can_use(Boomerang) or can_use(Megaton_Hammer))",
+   "can_kill_tektite":"has_soul(Tektite) and (has_sword or Bombs or can_use(Slingshot) or can_use(Megaton_Hammer))",
+   "can_kill_torch_slug":"has_soul(Torch_Slug) and (has_sword or Bombs or can_use(Megaton_Hammer))",
+   "can_kill_wallmaster":"has_soul(Wallmaster) and (has_sword or Bombs or can_use(Boomerang) or can_use(Megaton_Hammer) or can_use(Dins_Fire))",
+   "can_kill_white_bubble":"has_sword or can_use(Megaton_Hammer) or can_use(Dins_Fire)",
+   "can_kill_withered_deku_baba":"has_soul(Deku_Baba) and (has_sword or can_use(Boomerang) or can_use(Megaton_Hammer))",
+   "can_kill_wolfos":"has_soul(Wolfos) and (has_sword or can_use(Slingshot) or can_use(Megaton_Hammer) or can_use(Dins_Fire))",
+   "has_sword":"adult_sword or child_only(Kokiri_Sword)"
+  }
  },
  "groups":{
   "stones":["Kokiri Emerald","Goron Ruby","Zora Sapphire"],
@@ -5293,7 +5352,7 @@
   "HF Ocarina of Time Item":"Ocarina",
   "HF Open Grotto Beehive 1":"Rupees (5)",
   "HF Open Grotto Beehive 2":"Rupees (20)",
-  "HF Rocks Near Cow Grotto Chest":"Piece of Heart",
+  "HF Paradox Chest":"Piece of Heart",
   "HF Southeast Grotto Beehive 1":"Rupees (5)",
   "HF Southeast Grotto Beehive 2":"Rupees (20)",
   "Hideout 1 Torch Jail Crate":"Rupee (1)",
@@ -6162,7 +6221,7 @@
   "HF East Poe Chest":["Hyrule Field","chest","Hyrule Field","is_adult"],
   "HF GS Lone Tree East of LLR":["Hyrule Field","gs","Hyrule Field","is_child and can_bonk"],
   "HF South Poe Chest":["Hyrule Field","chest","Hyrule Field","is_adult"],
-  "HF Rocks Near Cow Grotto Chest":["Hyrule Field","chest","Hyrule Field","is_child"],
+  "HF Paradox Chest":["Hyrule Field","chest","Hyrule Field","is_child and 'HF Paradox Chest Note Read'"],
   "HF Ocarina of Time Item":["Hyrule Field","npc","Hyrule Field","is_child and (door_of_time_escape == 'moat' or story_stones) and Ocarina"],
   "Song from Ocarina of Time":["Hyrule Field","song","Hyrule Field","is_child and (door_of_time_escape == 'moat' or story_stones) and Ocarina"],
   "Big Poe Kill":["Hyrule Field","npc","Hyrule Field","can_ride_epona and Bow and has_bottle and Hookshot"],
@@ -8234,7 +8293,7 @@
   "LW GS Bean Patch Near Bridge",
   "LW GS Bean Patch Near Theater",
   "SFM GS",
-  "HF Rocks Near Cow Grotto Chest",
+  "HF Paradox Chest",
   "HF Deku Scrub Grotto",
   "HF GS Grotto South of LLR Tower",
   "HF GS South Gossip Stone Grotto Crate",
@@ -8970,7 +9029,7 @@
   "LH Adult Lakebed Water Temple Gate Green Rupee 3":[{"k":["9989181491842997674"]}],
   "LH GS Lab Crate":[{"k":["7388645484070660331"]}],
   "LH Gravestone Grotto Torches Chest":[{"f":["IsTreasureBoxOpen.6900843020594897860"]}],
-  "HF Rocks Near Cow Grotto Chest":[{"f":["IsTreasureBoxOpen.2967378296224661060"]}],
+  "HF Paradox Chest":[{"f":["IsTreasureBoxOpen.2967378296224661060"]}],
   "LLR Tower Ledge Chest":[{"f":["IsTreasureBoxOpen.17445672702269453589"]}],
   "HF Storms Grotto Near Kakariko Redead Chest":[{"f":["IsTreasureBoxOpen.5755485285664292988"]}],
   "HF Cow Grotto Cow":[{"f":["HavePlayedEvent.Animal_Cow_GiveMilk"],"c":1}],
@@ -11316,7 +11375,18 @@
    "choices":["normal","double","quadruple","one_hit","god"]
   },
   {"num":149,"id":"skip_area_intros","kind":"toggle","default":false,"wire":false,"deps":[],"label":"Skip area intros","group":"world","tag":"common"},
-  {"num":150,"id":"enemy_randomizer","kind":"toggle","default":false,"wire":false,"deps":[],"label":"Enemy randomizer","group":"difficulty","tag":"common"},
+  {
+   "num":150,
+   "id":"enemy_randomizer",
+   "kind":"choice",
+   "default":"off",
+   "wire":"off",
+   "deps":[],
+   "label":"Random enemies",
+   "group":"difficulty",
+   "tag":"common",
+   "choices":["off","ground","any","logic","all","every","even","shuffle","easier","random","harder","nightmare"]
+  },
   {"num":151,"id":"random_fuses","kind":"toggle","default":false,"wire":false,"deps":[],"label":"Random fuses","group":"difficulty","tag":"common"},
   {
    "num":155,
@@ -12868,7 +12938,21 @@
   "shorter_timers":{"off":"Off","three_quarters":"75%","half":"50%","_":"Shorter timers"},
   "damage_taken":{"normal":"Normal","double":"Double","quadruple":"Quadruple","one_hit":"One hit kills","god":"God mode","_":"Damage Link takes"},
   "skip_area_intros":{"_":"Skip area intros"},
-  "enemy_randomizer":{"_":"Enemy randomizer"},
+  "enemy_randomizer":{
+   "off":"Off",
+   "ground":"Same ground",
+   "any":"Any kind",
+   "logic":"Any kind, with logic",
+   "all":"All kinds",
+   "every":"Every enemy",
+   "even":"Even",
+   "shuffle":"Shuffle",
+   "easier":"Easier",
+   "random":"Pure Random",
+   "harder":"Harder",
+   "nightmare":"Nightmare",
+   "_":"Random enemies"
+  },
   "random_fuses":{"_":"Random fuses"},
   "harder_talon_cuccos":{"_":"Harder cucco game at Lon Lon Ranch"},
   "heart_pool":{"random":"Random","pieces":"Pieces of Heart","containers":"Heart Containers","_":"Heart pool adjustment"},
@@ -13336,7 +13420,7 @@
   "no_bottles_in_combat":{"_":"No bottles during battles or boss fights. A bottled fairy still revives you."},
   "enemy_regen":{"_":"Enemies heal if you stop hitting them."},
   "more_enemies":{
-   "_":"More enemies in each area, up to 10x, with new kinds from 5x. Towns and boss rooms get no extra enemies. Above 1x, about 1 in 4 broken pots and grass tufts anywhere holds one."
+   "_":"More enemies in each area, up to 10x, adding extra enemy spots (all at 10x). With Random enemies on, extra enemies can be any kind that fits. Towns and boss rooms get none. Above 1x, about 1 in 4 broken pots and grass tufts holds one."
   },
   "boss_minibosses":{"_":"A Stalfos or Dinolfos joins some boss fights. Only tested with Gohma and Phantom Ganon."},
   "boss_minions":{"_":"Bosses bring Keese, Biri or Baby Dodongos. Only tested with Gohma and Phantom Ganon."},
@@ -13345,7 +13429,7 @@
   "no_z_targeting":{"_":"You can't lock on to enemies."},
   "fairy_helps_enemies":{"_":"Using a fairy heals every awake enemy and boss too."},
   "enemy_backup":{"_":"An enemy you fight too long calls in one weaker helper."},
-  "enemy_gates":{"_":"Barriers block ten narrow paths until you beat their guards. Off with shuffled entrances."},
+  "enemy_gates":{"_":"Barriers block narrow paths until you beat their guards. Off with shuffled entrances."},
   "cucco_revenge":{"_":"Hit any Cucco once and the whole flock attacks."},
   "enemy_spawn_combo":{"_":"Hold both sticks in and press D-pad Down to spawn a random enemy, or Up for the same kind again."},
   "door_of_time_escape":{
@@ -13386,7 +13470,21 @@
    "_":"How much damage Link takes. God mode takes none and doesn't knock Link back. Stacks with Enemy damage."
   },
   "skip_area_intros":{"_":"Skip the scene that shows off an area the first time you enter it."},
-  "enemy_randomizer":{"_":"Enemies are swapped for other kinds."},
+  "enemy_randomizer":{
+   "off":"Every foe stays where it belongs.",
+   "ground":"Each enemy becomes another kind that lives on the same kind of ground: walkers stay walkers, fliers stay fliers.",
+   "any":"Walkers can also become fliers, and fliers walkers where there is floor below. Rooms that lock their doors or count their enemies, and places the logic needs, keep their enemies.",
+   "logic":"As Any kind, and Beamos may appear among the new enemies. Some rooms that open when their enemies are beaten get other enemies too.",
+   "all":"As Any kind, with logic, but every enemy that is safe to change does change.",
+   "every":"The same as Pure Random.",
+   "even":"The same as Pure Random.",
+   "shuffle":"Foes across Hyrule trade places, keeping the same count of each kind.",
+   "easier":"Weaker foes appear more often, and fearsome ones are rare.",
+   "random":"Every kind of foe is just as likely to cross your path.",
+   "harder":"Tougher foes appear more often, and weak ones are rare.",
+   "nightmare":"Hyrule is filled with the fiercest foes.",
+   "_":"Foes across Hyrule trade places with other kinds, chosen as you wish. Experimental."
+  },
   "random_fuses":{"_":"Bombs, Bombchus and lit Deku Sticks get random fuse times."},
   "harder_talon_cuccos":{"_":"Talon's cucco game has more cuccos and only 20 seconds."},
   "heart_pool":{
@@ -13845,7 +13943,7 @@
    "HC Zeldas Letter",
    "HF Deku Scrub Grotto",
    "HF East Poe Chest",
-   "HF Rocks Near Cow Grotto Chest",
+   "HF Paradox Chest",
    "HF South Poe Chest",
    "HF Storms Grotto Near Kakariko Redead Chest",
    "Hideout Gerudo Membership Card",
@@ -21007,7 +21105,7 @@
    "LW GS Bean Patch Near Bridge":"the Lost Woods",
    "LW GS Bean Patch Near Theater":"the Lost Woods",
    "SFM GS":"the Sacred Forest Meadow",
-   "HF Rocks Near Cow Grotto Chest":"Hyrule Field",
+   "HF Paradox Chest":"Hyrule Field",
    "HF Deku Scrub Grotto":"Hyrule Field",
    "HF GS Grotto South of LLR Tower":"Hyrule Field",
    "HF GS South Gossip Stone Grotto Crate":"Hyrule Field",
@@ -22869,6 +22967,7 @@
    "Ganons Castle Spirit Trial Second Room Front Remake Pot 1":"Ganon's Castle",
    "Market Potion Shop Free Bottle":"the Market",
    "Market Potion Shop Red Potion":"the Market",
+   "HF Rocks Near Cow Grotto Chest":"Hyrule Field",
    "KF Adult Ledge Near Deku Tree Path Green Rupee 1":"Kokiri Forest",
    "KF Adult Ledge Near Deku Tree Path Green Rupee 2":"Kokiri Forest",
    "KF Adult Ledge Near Deku Tree Path Green Rupee 3":"Kokiri Forest",
