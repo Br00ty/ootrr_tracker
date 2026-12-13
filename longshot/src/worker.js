@@ -202,6 +202,10 @@ function miniPins() {
   const here = hereOf();
   if (!here) return null;
   const id = core.MAP_DUNGEONS[here.area];
+  // The tracker's maps put Lon Lon Ranch on Hyrule Field's (here.area says Hyrule Field there), but the game's
+  // minimap has the ranch's own picture: the area Link is in, before that merge, decides.
+  const raw = Auto.areaOf(where.map, DATA.maps, where.pos);
+  const area = raw && raw !== here.area && core.MAP_ZONES[raw] && !id ? raw : here.area;
   let key;
   if (id) { if (!here.floor) return null; key = `${id}_${here.floor}`; }
   else {
@@ -212,9 +216,9 @@ function miniPins() {
     const m = /^([A-Za-z]+?)(?:_(Child|Adult))?(?:_|$)/.exec(where.map); if (!m) return null;
     const age = m[2] || (where.age === "adult" ? "Adult" : where.age === "child" ? "Child" : null);
     if (!age) return null;
-    key = `${core.MAP_ZONES[here.area] || m[1]}_${age}`;
+    key = `${core.MAP_ZONES[area] || m[1]}_${age}`;
   }
-  const v = mapView(here.area, here.floor, key);
+  const v = mapView(area, here.floor, key);
   const pins = [];
   for (const p of v.pins) {
     const [u, vv, , g, y, r] = p, left = g + y + r;
