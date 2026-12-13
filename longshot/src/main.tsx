@@ -170,6 +170,7 @@ const MINI_AT: Record<string, MiniAt> = {
   LakeHylia_Child: [1465.0, 661.8],
   GerudoValley_Child: [1470.4, 624.8],
   LonLonRanch_Child: [1464.4, 661.2],
+  Market_Child: [1459.0, 641.3],
   DeathMountainTrail_Child: [1460.6, 490.0],
 };
 const MINI_GUESS: MiniAt = [1490.0, 652.4];
