@@ -205,11 +205,11 @@ function miniPins() {
   let key;
   if (id) { if (!here.floor) return null; key = `${id}_${here.floor}`; }
   else {
-    // The game loads Lake Hylia and Lon Lon Ranch as parts of Hyrule Field (where.map says HyruleField_...). In Lake
-    // Hylia the minimap shows Lake Hylia's own picture; around Lon Lon Ranch it keeps Hyrule Field's (the player,
-    // 2026-12-12). So Lake Hylia's pins go on its own picture, and the map's age stays.
+    // The game loads Lake Hylia and Lon Lon Ranch as parts of Hyrule Field (where.map says HyruleField_...), but in
+    // each the minimap shows the area's own picture (the player's screenshots, 2026-12-12): the area Link is in
+    // decides the picture, the map its age.
     const m = /^([A-Za-z]+)_(Child|Adult)/.exec(where.map); if (!m) return null;
-    key = `${here.area === "Lake Hylia" ? "LakeHylia" : m[1]}_${m[2]}`;
+    key = `${core.MAP_ZONES[here.area] || m[1]}_${m[2]}`;
   }
   const v = mapView(here.area, here.floor, key);
   const pins = [];
