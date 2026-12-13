@@ -168,6 +168,7 @@ const MINI_AT: Record<string, MiniAt> = {
   HyruleField_Child: [1464.8, 662.1],
   ZoraRiver_Child: [1405.0, 683.7],
   LakeHylia_Child: [1465.0, 661.8],
+  GerudoValley_Child: [1470.4, 624.8],
   DeathMountainTrail_Child: [1460.6, 490.0],
 };
 const MINI_GUESS: MiniAt = [1490.0, 652.4];
