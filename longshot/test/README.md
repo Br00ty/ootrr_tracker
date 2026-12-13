@@ -14,3 +14,10 @@ in `longshot/seed/test-grottos.ootrr` (a copy of `tools/seeds/grottos.ootrr`).
 
 Type checks: `tsc -p longshot/tsconfig.json` against Longshot's UI types and `test/types/longshot-min.d.ts` (the
 parts of the API the mod uses, written from Longshot's reference; `Longshot.exe mod types` writes the game's own).
+
+## qjs_shuffles.js
+The minimap's door pins with Dungeon Entrance, Boss and Grotto Shuffle: a dungeon door, boss door or grotto hole is a
+"?" until Link has been through, then a pin with the checks behind it. Its seed, `test/test-shuffles.ootrr` (not in
+git, like the other seeds), is seed/test-grottos.ootrr with the dungeon doors of a nightly .53 seed added and three
+child boss doors moved round ("Boss Door Deku Tree": "Dodongos Cavern", "Boss Door Dodongos Cavern": "Jabu Jabus
+Belly", "Boss Door Jabu Jabus Belly": "Deku Tree").

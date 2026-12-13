@@ -6,3 +6,4 @@ types/
 node_modules/
 test/fakes/longshot/ui/kit.js
 src/.e2e-main.js
+test/*.ootrr

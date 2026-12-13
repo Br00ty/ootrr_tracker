@@ -2,6 +2,7 @@
 // Longshot's own UI runtime and kit, over a fake game whose flags come from a player's save. Runs from the repo root:
 //   FAKES=longshot/test/fakes qjsrun longshot/test/qjs_e2e.js   (after test/build_e2e.js)
 import { host } from "longshot/_host";
+import * as W from "longshot/worker";
 import * as game from "longshot/game";
 import { save } from "longshot/storage";
 import { pump } from "longshot/worker";
@@ -19,7 +20,7 @@ const nodes = new Map();   // id -> { host, props, parent, text, kids: [] }
 function applyOps() {
   for (const op of host.ops.splice(0)) {
     const [k, id] = op;
-    if (k === "draw") { const n = op[2].filter((c) => c[0] === "circle").length; host.lastCircles = n; if (n) host.circles = n; }
+    if (k === "draw") { const n = op[2].filter((c) => c[0] === "circle").length; host.lastCircles = n; if (n) { host.circles = n; host.lastDraw = op[2]; } }
     if (k === "create") nodes.set(id, { host: op[2], props: op[3], parent: 0, text: "", kids: [] });
     else if (k === "text") { const n = nodes.get(id); if (n) n.text = String(op[2]); }
     else if (k === "insert") { const p = nodes.get(id), c = nodes.get(op[2]); if (c) { c.parent = id; if (p && !p.kids.includes(op[2])) p.kids.push(op[2]); } }
@@ -74,6 +75,21 @@ ok(Object.keys((kept.auto || {}).done || {}).length > 100, `checks ticked from t
 // the minimap's pins: a canvas over the corner, drawing circles
 const circles = () => host.circles || 0;
 ok(circles() > 0, `pins drawn on the minimap (in logic, the default): ${circles()}`);
+ok(host.lastDraw.some((c) => c[0] === "text" && c[3] === "?"), "the Storms Grotto's hole (Grotto Shuffle in this seed) is a \"?\" pin");
+// A spot whose checks are in more than one state is a pie, as on the page: one wedge (a path) per state shown, clockwise
+// from the top, then the ring. The test's seed and save have no such spot, so a result is doctored: one pin of 1 green,
+// 1 yellow and 2 red, and one of 2 green and 1 red.
+{ const r = JSON.parse(JSON.stringify(W.lastResult));
+  const [u, v] = r.mini.pins[0];
+  r.mini.pins = [[u, v, "g", 4, 1, 1, 2, 0], [u + 0.05, v, "g", 3, 2, 0, 1, 0]];
+  const wedges = () => host.lastDraw.filter((c) => c[0] === "path").length;
+  for (const [show, want] of [[0, 0], [1, 2], [2, 3 + 2]]) {
+    host.settings.mini_show = show;
+    W.toMod_(r); await frames(2);
+    ok(wedges() === want, `"which pins" ${show}: ${want} wedges (${wedges()}): ${show === 0 ? "green only, plain dots" : show === 1 ? "green and yellow: the first pin a pie, the second plain green" : "every state: a three-part and a two-part pie"}`);
+  }
+  print("DRAW " + JSON.stringify(host.lastDraw));
+  host.settings.mini_show = 0; await frames(80); }
 const shown = () => host.lastCircles || 0;
 const pinsBefore = shown();
 host.mode = "paused"; game.paused.fire({ frame: host.frame, paused: true, game: true, mod: false }); await frames(1);

@@ -231,30 +231,31 @@ function miniPins() {
   // each one pin with the checks behind it, or "?" until Link has been through. One with nothing left goes, like the
   // done pins.
   const R = core.R, ag = /_(Child|Adult)$/.exec(key);
-  const add = (p, hid, all) => {
+  // (unknown says which: 1 a dungeon door, 2 a grotto hole, 3 a boss door)
+  const add = (p, hid, all, kind) => {
     const n = { g: 0, y: 0, r: 0 };
     for (const c of all) if (c.st in n) n[c.st]++;
     const left = n.g + n.y + n.r;
     if (!hid && !left) return;
-    pins.push([p[1], p[2], hid ? "q" : n.g ? "g" : n.y ? "y" : "r", left, n.g, n.y, n.r, hid ? 1 : 0]);
+    pins.push([p[1], p[2], hid ? "q" : n.g ? "g" : n.y ? "y" : "r", left, n.g, n.y, n.r, hid ? kind : 0]);
   };
   for (const d of core.doorsOn(key)) {
     const p = core.pinOwn(core.doorKey(d), key);
     if (!p) continue;
     const hid = core.doorHidden(d), dun = core.behindDoor(d);
-    add(p, hid, hid ? [] : [...R.values()].filter((c) => c.a === dun));
+    add(p, hid, hid ? [] : [...R.values()].filter((c) => c.a === dun), 1);
   }
   if (core.grottoShuffled()) for (const i of core.holesIn(area).filter((k) => core.holeOnMap(k, key))) {
     const p = core.holeSpot(i, key);
     if (!p) continue;
     const hid = !core.grottoKnown(i);
-    add(p, hid, hid ? [] : core.grottoChecks(core.GROTTO_TO[i]).map((c) => (ag ? { ...c, st: core.ageSt(c, ag[1] === "Child" ? 0 : 1) } : c)));
+    add(p, hid, hid ? [] : core.grottoChecks(core.GROTTO_TO[i]).map((c) => (ag ? { ...c, st: core.ageSt(c, ag[1] === "Child" ? 0 : 1) } : c)), 2);
   }
   { const i = core.bossMoved(area);
     const p = i >= 0 ? [...R.values()].filter((c) => core.bossOfCheck(c.n) === i).map((c) => core.pinOf(core.pinKey(c), key)).find(Boolean) : null;
     if (p) {
       const hid = !(S.bossSeen[area] || core.bossRoomDone(area));
-      add(p, hid, hid ? [] : [...R.values()].filter((c) => core.bossOfCheck(c.n) === core.BOSS_TO[i]));
+      add(p, hid, hid ? [] : [...R.values()].filter((c) => core.bossOfCheck(c.n) === core.BOSS_TO[i]), 3);
     } }
   return { key, pins };
 }

@@ -13,6 +13,9 @@ export function start(path) {
 export async function pump() {
   if (started) await started;
   while (toWorker.length) workerSide.fire(toWorker.shift());
-  while (toMod.length) modSide.fire(toMod.shift());
+  while (toMod.length) { const m = toMod.shift(); if (m && m.t === "result") lastResult = m; modSide.fire(m); }
 }
+/** (tests) the last result the worker sent the mod, and a doctored one sent in its place */
+export let lastResult = null;
+export function toMod_(m) { toMod.push(JSON.parse(JSON.stringify(m))); }
 export default { start, parent };
