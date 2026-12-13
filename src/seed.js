@@ -1378,7 +1378,6 @@ const Seed = (() => {
     "DMC Fire Temple Entrance Green Rupee 1 needs the Longshot (adult Link); OOTRR has it with no requirement.",
     "Market Bombchu Bowling Bombchus needs nothing: the alley lends you its own Bombchus. OOTRR asks for Bombchus of your own (found_bombchus).",
     "HF Ocarina of Time Item and Song from Ocarina of Time need no Ocarina when Zelda's Escape is Not Required. OOTRR asks for an Ocarina.",
-    "HF GS Lone Tree East of LLR can be taken by child or adult Link. OOTRR has it child only.",
     "Spirit Temple Early Adult Right Chest needs Song of Time as well as the room's silver rupees.",
     "Ganons Castle Shadow Trial Front Chest can also be reached with the Bow (OOTRR's coming fix).",
     "GF GS Top Floor needs no Gerudo Membership Card (OOTRR's strict Skulltula rules guess it does).",
@@ -1428,9 +1427,8 @@ const Seed = (() => {
     // needs an ocarina in hand"); its rule stays for the other Zelda's Escape settings
     "HF Ocarina of Time Item": "is_child and (door_of_time_escape == 'moat' or (story_stones and Ocarina))",
     "Song from Ocarina of Time": "is_child and (door_of_time_escape == 'moat' or (story_stones and Ocarina))",
-    // the user 2026-11-22: shown as HF GS Tree By KF, a Hyrule Field tree either age can bonk (OOTRR: is_child and can_bonk)
-    // (0.9.0-nightly.20261125.9 renamed it from LLR GS Rain Shed and moved it to Hyrule Field, still child only)
-    "HF GS Lone Tree East of LLR": "can_bonk",
+    // (HF GS Lone Tree East of LLR, once HF GS Tree By KF: the tracker let either age bonk it from 2026-11-22; the user,
+    // 2026-12-13: adult can't get it, so OOTRR's rule, is_child and can_bonk, stands)
     // (the six DMT rupees by the Song of Storms grotto: 0.9.0-nightly.20261125.9 names them DMT Storms Grotto ... and
     // puts them in the DMT Storms Grotto region, which needs can_open_storm_grotto, as the user found 2026-11-23)
     // (Spirit Temple's child area past the metal bridges: OOTRR's 0.9.0-nightly.20261127.23 region rule now needs the
@@ -1559,10 +1557,21 @@ const Seed = (() => {
   // world_with): the wallet for the price, and for a good sold as itself a bottle (potions, bugs …) or Dodongo's
   // Cavern beaten (Bombchus). A seed's shelves (Shop Shuffle moves the goods, deals sell other items) come from its
   // shop list; without one, the vanilla shelves' rules (data.shop_rules).
-  function shopFixes(data, placed, shops, child) {
+  function shopFixes(data, placed, shops, child, vals) {
     const out = {}, home = (child && data.shop_rules_cw) || data.shop_rules || {};
     const list = shops && Object.keys(shops).length ? shops : null;
-    if (!list) { for (const [loc, rule] of Object.entries(home)) if (!(placed && loc in placed)) out[loc] = rule; return out; }
+    if (!list) {
+      // A seed with no shop list (an Archipelago .apootrr: OOTRR draws the prices when it builds the player's mod) leaves
+      // a shuffled shelf's price unknown. With the Child's Wallet shuffled any price above 0 needs a wallet (price.rs
+      // need()), and the Affordable, Adult's and Giant's ranges never draw 0 (10, 10-500, 10-995; Cheap and the Wallet
+      // weights can), so such a shelf needs one (the user, 2026-12-13: AP seed, no wallet, the shops showed in logic).
+      const lo = { affordable: 10, adult: 10, giant: 10 }[vals && vals.shopsanity_prices] || 0;
+      for (const [loc, rule] of Object.entries(home)) {
+        if (!(placed && loc in placed)) out[loc] = rule;
+        else if (child && lo > 0) out[loc] = "Progressive_Wallet";
+      }
+      return out;
+    }
     const goods = data.shop_goods || {}, bottle = new Set(goods.bottle || []), bombs = new Set(goods.bombs || []);
     for (const loc of Object.keys(home)) if (!(loc in list) && !(placed && loc in placed)) out[loc] = home[loc];
     for (const [loc, sh] of Object.entries(list)) {
@@ -1580,7 +1589,7 @@ const Seed = (() => {
     const bagLogic = /\bBombchu_Bag\b/.test(helpers.found_bombchus || "") && !(gen && olderThan(gen, NIGHTLY40));
     if (!bagLogic && helpers.found_bombchus) helpers.found_bombchus = `Bomb_Bag and (${helpers.found_bombchus})`;
     if (!bagLogic && helpers.has_bombchus) helpers.has_bombchus = `Bomb_Bag and (${helpers.has_bombchus})`;
-    const loc_fixes = shopFixes(data, placed, shops, !!vals && vals.shuffle_child_wallet === true);
+    const loc_fixes = shopFixes(data, placed, shops, !!vals && vals.shuffle_child_wallet === true, vals);
     for (const [loc, age] of Object.entries(AGE_ONLY)) loc_fixes[loc] = loc_fixes[loc] ? `${loc_fixes[loc]} and ${age}` : age;
     for (const [loc, r] of Object.entries(AGE_EXTRA)) loc_fixes[loc] = loc_fixes[loc] ? `${loc_fixes[loc]} and ${r}` : r;
     // locations the tracker moves to another region, keeping their rule
