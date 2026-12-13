@@ -8,7 +8,7 @@
 //   - the checks' pins over the game's own minimap (a HUD root over its corner);
 //   - the Location Tracker and the items in a window (F3, or the pause menu's System page);
 //   - a line on the HUD with the counts.
-import { state as gameState, flags, pauseMenu, mapLoaded, saveWriting } from "longshot/game";
+import { state as gameState, flags, pauseMenu, mapLoaded, saveWriting, paused as gamePaused } from "longshot/game";
 import player from "longshot/player";
 import { save } from "longshot/storage";
 import { start } from "longshot/worker";
@@ -16,7 +16,7 @@ import { action } from "longshot/input";
 import { every } from "longshot/time";
 import { get as getSetting } from "longshot/settings";
 import log from "longshot/log";
-import { Box, Canvas, Icon, Pressable, Scroll, Text, Window, mount, screen, styles, useSyncExternalStore } from "longshot/ui";
+import { Box, Canvas, Icon, Pressable, Scroll, Text, Window, createCanvas, mount, screen, styles, useSyncExternalStore } from "longshot/ui";
 import type { Color, Draw } from "longshot/ui";
 import { Button, Column, Row, Tabs } from "longshot/ui/kit";
 
@@ -147,8 +147,11 @@ every(1, read);
 mapLoaded.on(() => { again = true; });
 saveWriting.on(() => { again = true; });
 every(0.1, () => { if (again) read(); });
-// the pins go away while the game is paused (its pause menu covers the minimap's corner)
-every(0.1, () => { const p = gameState().mode === "paused"; if (p !== ui.paused) set({ paused: p }); });
+// The pins go away while the game's pause menu is open, and come back as it closes: the game's paused event, told at
+// the first frame its pause manager says so (a mod's pause() leaves them; the game's own pause is `game`).
+gamePaused.on((e) => { if (e.game !== ui.paused) set({ paused: e.game }); });
+// (the pause as it was when the mod started is not told: read it once)
+if (gameState().mode === "paused") set({ paused: true });
 
 // The game's minimap (MapMenu_00 small) draws the area's Mini_ picture, north up, at a fixed size: 0.45 virtual px per
 // pixel of a 1067x1067 Mini_ picture, 0.3375 per pixel of a 2000x2000 one (Death Mountain Trail, Gerudo's Fortress,
@@ -172,6 +175,7 @@ const MINI_AT: Record<string, MiniAt> = {
   LonLonRanch_Child: [1464.4, 661.2],
   Market_Child: [1459.0, 641.3],
   HyruleCastle_Child: [1505.4, 647.5],
+  Graveyard_Child: [1409.9, 722.5],
   DeathMountainTrail_Child: [1460.6, 490.0],
 };
 const MINI_GUESS: MiniAt = [1490.0, 652.4];
@@ -439,18 +443,18 @@ catch (e) { log.warn(`no room for the tracker's pause menu button: ${e}`); }
 // ---------- the pins on the game's minimap ----------
 // A HUD root in the bottom-right corner covers the minimap from its top-left to the screen's edges, and draws each pin
 // where the map tracker has it on the map's picture (MINI_*, above). It hides with the game's HUD.
-function Mini() {
-  const u = useUi(), r = u.result;
-  if (!r || !r.mini || !r.mini.pins.length || u.paused || getSetting("mini") === false) return null;
+/** what the pins draw now (null: no pins to show) */
+function pinsDraw(): ((d: Draw) => void) | null {
+  const r = ui.result;
+  if (!r || !r.mini || !r.mini.pins.length || getSetting("mini") === false) return null;
   // which pins: 0 in logic, 1 in and out of logic, 2 every check left
   const show = Number(getSetting("mini_show") ?? 0);
   const pins = r.mini.pins.filter((p) => (show >= 2 ? true : show === 1 ? p[4] + p[5] > 0 : p[4] > 0));
   if (!pins.length) return null;
   const dx = Number(getSetting("mini_x") || 0), dy = Number(getSetting("mini_y") || 0), k = Number(getSetting("mini_size") || 100) / 100;
   const at = miniPlace(r.mini.key);
-  const bar = sideBar(), w = 1920 - MINI_X + bar;
   // (the size setting grows the pins' spread about the picture's bottom-right corner, where the minimap sits)
-  const draw = (d: Draw) => {
+  return (d: Draw) => {
     for (const [pu, pv, , n, g, y] of pins) {
       // (a pin's colour: the best its checks reach among those shown)
       const st: St = g ? "g" : show >= 1 && y ? "y" : "r";
@@ -459,7 +463,19 @@ function Mini() {
       d.circle({ x: cx, y: cy, r: n > 1 ? 6 : 4.5, fill: C[st], stroke: "#0d1117", lineWidth: 1.5 });
     }
   };
-  return <Canvas style={{ size: { width: w, height: MINI_H } }} onDraw={draw} />;
+}
+// The pins are drawn through a canvas handle, not by rendering: redraw() sends the drawing at once, so a pause takes
+// them away and an unpause brings them back in the same frame (a render waited a frame or two). Every change of the
+// UI's state redraws them; while the game is paused they draw nothing.
+const pinCanvas = createCanvas();
+const noPins = (_d: Draw) => {};
+function redrawPins() { const f = pinsDraw(); pinCanvas.redraw(f && !ui.paused ? f : noPins); }
+watchers.add(redrawPins);
+function Mini() {
+  useUi();
+  if (!pinsDraw()) return null;
+  const bar = sideBar(), w = 1920 - MINI_X + bar;
+  return <Canvas canvas={pinCanvas} style={{ size: { width: w, height: MINI_H } }} />;
 }
 mount(<Mini />, { surface: "hud", region: "bottom-right", anchor: "end", margin: 0, id: "minimap", title: "OOTRR pins on the minimap" });
 

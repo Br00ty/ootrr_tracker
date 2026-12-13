@@ -19,7 +19,7 @@ const nodes = new Map();   // id -> { host, props, parent, text, kids: [] }
 function applyOps() {
   for (const op of host.ops.splice(0)) {
     const [k, id] = op;
-    if (k === "draw") { const n = op[2].filter((c) => c[0] === "circle").length; if (n) host.circles = n; }
+    if (k === "draw") { const n = op[2].filter((c) => c[0] === "circle").length; host.lastCircles = n; if (n) host.circles = n; }
     if (k === "create") nodes.set(id, { host: op[2], props: op[3], parent: 0, text: "", kids: [] });
     else if (k === "text") { const n = nodes.get(id); if (n) n.text = String(op[2]); }
     else if (k === "insert") { const p = nodes.get(id), c = nodes.get(op[2]); if (c) { c.parent = id; if (p && !p.kids.includes(op[2])) p.kids.push(op[2]); } }
@@ -74,12 +74,13 @@ ok(Object.keys((kept.auto || {}).done || {}).length > 100, `checks ticked from t
 // the minimap's pins: a canvas over the corner, drawing circles
 const circles = () => host.circles || 0;
 ok(circles() > 0, `pins drawn on the minimap (in logic, the default): ${circles()}`);
-const canvases = () => [...nodes.values()].filter((n) => n.host === "Canvas").length;
-const withPins = canvases();
-host.mode = "paused"; await frames(12);
-ok(canvases() === withPins - 1, `the pins go away while the game is paused (${withPins} -> ${canvases()} canvases)`);
-host.mode = "play"; await frames(12);
-ok(canvases() === withPins, "and come back after");
+const shown = () => host.lastCircles || 0;
+const pinsBefore = shown();
+host.mode = "paused"; game.paused.fire({ frame: host.frame, paused: true, game: true, mod: false }); await frames(1);
+ok(pinsBefore > 0 && shown() === 0, `the pins go away the frame the game pauses (${pinsBefore} -> ${shown()})`);
+host.mode = "play"; game.paused.fire({ frame: host.frame, paused: false, game: false, mod: false });
+await frames(1);
+ok(shown() === pinsBefore, `and come back the frame it runs again (${shown()})`);
 
 // the window, from the pause menu
 host.pause[0].pressed.fire({});
