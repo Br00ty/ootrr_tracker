@@ -1411,6 +1411,7 @@ const Seed = (() => {
     "DMC Fire Temple Entrance Green Rupee 1 needs the Longshot (adult Link); OOTRR has it with no requirement.",
     "Market Bombchu Bowling Bombchus needs nothing: the alley lends you its own Bombchus. OOTRR asks for Bombchus of your own (found_bombchus).",
     "HF Ocarina of Time Item and Song from Ocarina of Time need no Ocarina when Zelda's Escape is Not Required. OOTRR asks for an Ocarina.",
+    "HF GS Lone Tree East of LLR can be taken by child or adult Link, adult with a weapon of his own (a sword, the Hammer, Bombs, the Bow or Din's Fire). OOTRR has it child only.",
     "Spirit Temple Early Adult Right Chest needs Song of Time as well as the room's silver rupees.",
     "Ganons Castle Shadow Trial Front Chest can also be reached with the Bow (OOTRR's coming fix).",
     "GF GS Top Floor needs no Gerudo Membership Card (OOTRR's strict Skulltula rules guess it does).",
@@ -1460,8 +1461,10 @@ const Seed = (() => {
     // needs an ocarina in hand"); its rule stays for the other Zelda's Escape settings
     "HF Ocarina of Time Item": "is_child and (door_of_time_escape == 'moat' or (story_stones and Ocarina))",
     "Song from Ocarina of Time": "is_child and (door_of_time_escape == 'moat' or (story_stones and Ocarina))",
-    // (HF GS Lone Tree East of LLR, once HF GS Tree By KF: the tracker let either age bonk it from 2026-11-22; the user,
-    // 2026-12-13: adult can't get it, so OOTRR's rule, is_child and can_bonk, stands)
+    // the user 2026-11-22: shown as HF GS Tree By KF, a Hyrule Field tree either age can bonk (OOTRR: is_child and can_bonk)
+    // (0.9.0-nightly.20261125.9 renamed it from LLR GS Rain Shed and moved it to Hyrule Field, still child only).
+    // The user, 2026-12-13: adult needs a weapon of his own for the Skulltula that drops (adult_attack: no Sticks)
+    "HF GS Lone Tree East of LLR": "can_bonk and (is_child or adult_attack)",
     // (the six DMT rupees by the Song of Storms grotto: 0.9.0-nightly.20261125.9 names them DMT Storms Grotto ... and
     // puts them in the DMT Storms Grotto region, which needs can_open_storm_grotto, as the user found 2026-11-23)
     // (Spirit Temple's child area past the metal bridges: OOTRR's 0.9.0-nightly.20261127.23 region rule now needs the
