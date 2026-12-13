@@ -219,13 +219,54 @@ function miniPins() {
     key = `${core.MAP_ZONES[area] || m[1]}_${age}`;
   }
   const v = mapView(area, here.floor, key);
+  // a pin: [u, v, best state, checks left, green, yellow, red, unknown]. The counts make a pin with checks in more than
+  // one state a pie (the page's pieOf); unknown is a door, hole or boss door whose other side isn't known yet: a "?".
   const pins = [];
   for (const p of v.pins) {
     const [u, vv, , g, y, r] = p, left = g + y + r;
     if (!left) continue;
-    pins.push([u, vv, g ? "g" : y ? "y" : "r", left, g, y]);
+    pins.push([u, vv, g ? "g" : y ? "y" : "r", left, g, y, r, 0]);
   }
+  // The page's door pins (mapPins): a shuffled dungeon door, a grotto hole (Grotto Shuffle) and a shuffled boss door are
+  // each one pin with the checks behind it, or "?" until Link has been through. One with nothing left goes, like the
+  // done pins.
+  const R = core.R, ag = /_(Child|Adult)$/.exec(key);
+  const add = (p, hid, all) => {
+    const n = { g: 0, y: 0, r: 0 };
+    for (const c of all) if (c.st in n) n[c.st]++;
+    const left = n.g + n.y + n.r;
+    if (!hid && !left) return;
+    pins.push([p[1], p[2], hid ? "q" : n.g ? "g" : n.y ? "y" : "r", left, n.g, n.y, n.r, hid ? 1 : 0]);
+  };
+  for (const d of core.doorsOn(key)) {
+    const p = core.pinOwn(core.doorKey(d), key);
+    if (!p) continue;
+    const hid = core.doorHidden(d), dun = core.behindDoor(d);
+    add(p, hid, hid ? [] : [...R.values()].filter((c) => c.a === dun));
+  }
+  if (core.grottoShuffled()) for (const i of core.holesIn(area).filter((k) => core.holeOnMap(k, key))) {
+    const p = core.holeSpot(i, key);
+    if (!p) continue;
+    const hid = !core.grottoKnown(i);
+    add(p, hid, hid ? [] : core.grottoChecks(core.GROTTO_TO[i]).map((c) => (ag ? { ...c, st: core.ageSt(c, ag[1] === "Child" ? 0 : 1) } : c)));
+  }
+  { const i = core.bossMoved(area);
+    const p = i >= 0 ? [...R.values()].filter((c) => core.bossOfCheck(c.n) === i).map((c) => core.pinOf(core.pinKey(c), key)).find(Boolean) : null;
+    if (p) {
+      const hid = !(S.bossSeen[area] || core.bossRoomDone(area));
+      add(p, hid, hid ? [] : [...R.values()].filter((c) => core.bossOfCheck(c.n) === core.BOSS_TO[i]));
+    } }
   return { key, pins };
+}
+
+// What the page's followLink learns from where Link is: inside a dungeon, its shuffled door is no secret any more; and a
+// grotto drop (Grotto Shuffle) makes its hole known (grottoHold: the map turning to the grotto's while he stands at the
+// hole, or a drop at its centre). Both are kept in the save scope with the rest of S.
+function noteWhere() {
+  if (!where.map || !where.pos) return;
+  try { core.grottoHold(where.map, where.pos); } catch { /* no seed yet */ }
+  const area = Auto.areaOf(where.map, DATA.maps, where.pos);
+  if (area && core.DUNGEON_AREAS.includes(area) && core.entrancesShuffled()) S.reveal[area] = true;
 }
 
 function makeS() {
@@ -280,6 +321,7 @@ parent.message.on((m) => {
         const want = { names: book.takeFresh(), keys: book.takeFreshKeys() };
         if (want.names.length || want.keys.length) { parent.post({ t: "want", want }); break; }
         core.applyPeek(makeReader(book, values, keys, where), "live");
+        noteWhere();
         computeNow();
         parent.post(result());
         break;

@@ -34,3 +34,10 @@ const [tg] = take(); print(`toggle: done ${tg.all.done}`);
 const t2 = nowMs(); deliver({ t: "map", area: "Kokiri Forest" }); const [mv] = take();
 print(`map Kokiri Forest: ${mv.key}, ${mv.pins.length} pins, ${mv.loose.length} without a pin (${(nowMs() - t2) | 0} ms)`);
 deliver({ t: "map", area: "Forest Temple" }); const [mf] = take(); print(`map Forest Temple: ${mf.key} floors ${mf.floors} pins ${mf.pins.length}`);
+// the minimap's pins in a place with grotto holes (Grotto Shuffle in this seed): a hole not gone down is a "?" pin
+{ const read = (map, pos) => { deliver({ t: "read", values: [...names].map((n) => [n, full.val(n) ?? null]), keys: [...keys].filter((k) => full.keys.has(k)), where: { map, pos } }); return take().pop(); };
+  const m = read("KakarikoVillage_Child", [-10, 0, 20]);
+  const q = m.mini ? m.mini.pins.filter((p) => p[7]) : [];
+  if (!q.length) throw new Error("no question-mark pin for the grotto holes");
+  print(`minimap in Kakariko: ${m.mini && m.mini.key}, ${m.mini ? m.mini.pins.length : 0} pins, ${q.length} "?"; pies ${m.mini ? m.mini.pins.filter((p) => !p[7] && [p[4], p[5], p[6]].filter(Boolean).length > 1).length : 0}`);
+}

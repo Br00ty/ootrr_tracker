@@ -25,7 +25,8 @@ type St = "g" | "y" | "r" | "done";
 // (child, adult: "ok" in logic for that age, "ol" out of logic, "" not at all)
 type Check = [name: string, area: string, kind: string, st: St, stAll: St, child: string, adult: string];
 type Tile = { n: string; label: string; max: number; group: string; actors: string[] };
-type MiniPin = [u: number, v: number, st: St, left: number, g: number, y: number];
+// [u, v, best state ("q": a door, hole or boss door not known yet), checks left, green, yellow, red, unknown]
+type MiniPin = [number, number, St | "q", number, number, number, number, number];
 type Result = {
   seed: { name: string; seed: string; generator: string } | null; total: number;
   all: Record<St, number>; areas: [area: string, g: number, y: number, r: number, done: number, n: number][];
@@ -467,18 +468,38 @@ function pinsDraw(): ((d: Draw) => void) | null {
   if (!r || !r.mini || !r.mini.pins.length || getSetting("mini") === false) return null;
   // which pins: 0 in logic, 1 in and out of logic, 2 every check left
   const show = Number(getSetting("mini_show") ?? 0);
-  const pins = r.mini.pins.filter((p) => (show >= 2 ? true : show === 1 ? p[4] + p[5] > 0 : p[4] > 0));
+  // (a "?" pin shows whatever the filter: there's something to find behind it)
+  const pins = r.mini.pins.filter((p) => p[7] || (show >= 2 ? true : show === 1 ? p[4] + p[5] > 0 : p[4] > 0));
   if (!pins.length) return null;
   const dx = Number(getSetting("mini_x") || 0), dy = Number(getSetting("mini_y") || 0), k = Number(getSetting("mini_size") || 100) / 100;
   const at = miniPlace(r.mini.key);
   // (the size setting grows the pins' spread about the picture's bottom-right corner, where the minimap sits)
   return (d: Draw) => {
-    for (const [pu, pv, , n, g, y] of pins) {
-      // (a pin's colour: the best its checks reach among those shown)
-      const st: St = g ? "g" : show >= 1 && y ? "y" : "r";
+    for (const [pu, pv, , n, g, y, rr, q] of pins) {
       const [x, yy] = at(pu, pv);
       const cx = 1920 - (1920 - x) * k - MINI_X + dx, cy = 1080 - (1080 - yy) * k - MINI_Y + dy;
-      d.circle({ x: cx, y: cy, r: n > 1 ? 6 : 4.5, fill: C[st], stroke: "#0d1117", lineWidth: 1.5 });
+      if (q) {
+        // a door, hole or boss door not known yet: the page's grey "?"
+        d.circle({ x: cx, y: cy, r: 7.5, fill: "#30363d", stroke: "#0d1117", lineWidth: 1.5 });
+        d.text("?", { x: cx, y: cy - 7, size: 12, weight: "bold", align: "center", color: "#e6edf3" });
+        continue;
+      }
+      // the states shown (the filter), as the page's pie: green, yellow, red clockwise from the top, by how many
+      const parts = ([["g", g], ["y", show >= 1 ? y : 0], ["r", show >= 2 ? rr : 0]] as [St, number][]).filter(([, c]) => c > 0);
+      const total = parts.reduce((a, [, c]) => a + c, 0);
+      const rad = n > 1 ? 6 : 4.5;
+      if (parts.length < 2) d.circle({ x: cx, y: cy, r: rad, fill: C[parts.length ? parts[0][0] : "r"], stroke: "#0d1117", lineWidth: 1.5 });
+      else {
+        let from = -Math.PI / 2;
+        for (const [st, c] of parts) {
+          const to = from + (c / total) * Math.PI * 2, steps = Math.max(2, Math.ceil(((to - from) / (Math.PI * 2)) * 24));
+          const pts: [number, number][] = [[cx, cy]];
+          for (let i = 0; i <= steps; i++) { const a = from + ((to - from) * i) / steps; pts.push([cx + Math.cos(a) * rad, cy + Math.sin(a) * rad]); }
+          d.path({ points: pts, closed: true, fill: C[st] });
+          from = to;
+        }
+        d.circle({ x: cx, y: cy, r: rad, stroke: "#0d1117", lineWidth: 1.5 });
+      }
     }
   };
 }

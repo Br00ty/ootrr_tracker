@@ -19,6 +19,9 @@ const ROOTS = [
   "triforceHunt", "TRIFORCE", "areaName", "listArea", "grottoShuffled", "bossMoved", "bossOfCheck", "grottoOfCheck",
   "gotFromChecks", "heartContainersGot", "catOf", "excludedSet", "trackedNames", "HIDDEN_CHECKS", "FLOORS", "RENAMES", "CAPS",
   "PINS", "capOf", "floorAt", "FLOOR_KEY", "MAP_DUNGEON_IDS", "realName", "pinKey", "ICON",
+  // the doors, holes and boss doors of the map pins ("?" until known), and the grotto drops that make a hole known
+  "doorsOn", "pinOwn", "doorKey", "doorHidden", "behindDoor", "holesIn", "holeOnMap", "holeSpot", "grottoKnown",
+  "grottoChecks", "holeName", "bossRoomDone", "grottoHold", "entrancesShuffled", "DUNGEON_AREAS",
 ];
 // Where the page's DOM, storage, network and renderers start: never pulled in. The mod defines the ones the logic calls.
 const STOP = new Set([
