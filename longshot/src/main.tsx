@@ -172,7 +172,10 @@ save.loaded.on(() => readMapOff());
 // with black bars beside a 16:9 picture, the picture (and the minimap) starts one bar in.
 // A Mini_ picture is the area's 2000x1440 map picture shrunk to fit its width and centred: (x, y) of the map picture is
 // (x * f + ox, y * f + oy) of the Mini_ one; Lost Woods and the Haunted Wasteland are shrunk more (measured).
-type MiniAt = [number, number];
+// [x, y] of the Mini_ picture's top-left, and its virtual px per Mini_ pixel where it isn't the usual (0.45; 0.3375 for
+// a 2000x2000 one): Gerudo's Fortress draws larger, and outside Ganon's Castle the game shows its second picture (the
+// castle and its bridge, the first one shrunk to 0.45 inside it at (310.4, 481.2)), folded in here as a spot and a size.
+type MiniAt = [number, number, number?];
 const MINI_AT: Record<string, MiniAt> = {
   KokiriForest_Child: [1416.0, 687.0],
   KakarikoVillage_Child: [1474.8, 649.4],
@@ -186,6 +189,10 @@ const MINI_AT: Record<string, MiniAt> = {
   Market_Adult: [1459.1, 641.3],
   HyruleCastle_Child: [1505.4, 647.5],
   Graveyard_Child: [1409.9, 722.5],
+  GerudoValley_Adult: [1470.2, 624.8],
+  LakeHylia_Adult: [1465.1, 662.6],
+  GerudoFortress_Adult: [1450.8, 525.7, 0.4331],
+  GanonCastle_Adult: [1530.2 + 310.4 * 0.45, 657.5 + 481.2 * 0.45, 0.45 * 0.45],
   DeathMountainTrail_Child: [1460.6, 490.0],
 };
 const MINI_GUESS: MiniAt = [1490.0, 652.4];
@@ -194,10 +201,11 @@ const SHRUNK: Record<string, [number, number, number]> = { LostWood: [0.4237, 10
 /** where a map picture's point (u, v of its 2000x1440) is on the game's picture: virtual px, no bar */
 function miniPlace(key: string): ((u: number, v: number) => [number, number]) {
   const big = BIG.test(key), place = key.replace(/_(Child|Adult).*$/, "");
-  const px = big ? 0.3375 : 0.45, n = big ? 2000 : 1067;
+  const n = big ? 2000 : 1067;
   const [f, ox, oy] = SHRUNK[place] || [n / 2000, 0, (n - 1440 * (n / 2000)) / 2];
   // the adult map's spot, until measured: the child's
   const at = MINI_AT[key] || MINI_AT[key.replace("_Adult", "_Child")] || MINI_GUESS;
+  const px = at[2] ?? (big ? 0.3375 : 0.45);
   return (u, v) => [at[0] + (u * 2000 * f + ox) * px, at[1] + (v * 1440 * f + oy) * px];
 }
 // The HUD root's canvas runs from (MINI_X, MINI_Y) of the picture to the window's bottom-right corner: it is one bar
