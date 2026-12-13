@@ -1413,6 +1413,7 @@ const Seed = (() => {
     "HF Ocarina of Time Item and Song from Ocarina of Time need no Ocarina when Zelda's Escape is Not Required. OOTRR asks for an Ocarina.",
     "HF GS Lone Tree East of LLR can be taken by child or adult Link, adult with a weapon of his own (a sword, the Hammer, Bombs, the Bow or Din's Fire). OOTRR has it child only.",
     "Spirit Temple Early Adult Right Chest needs Song of Time as well as the room's silver rupees.",
+    "Spirit Temple GS Boulder Room doesn't need Song of Time. OOTRR has it needing it.",
     "Ganons Castle Shadow Trial Front Chest can also be reached with the Bow (OOTRR's coming fix).",
     "GF GS Top Floor needs no Gerudo Membership Card (OOTRR's strict Skulltula rules guess it does).",
     "Bottom of the Well Front Center Bombable Chest needs Zelda's Lullaby, not explosives.",
@@ -1474,7 +1475,9 @@ const Seed = (() => {
     "Spirit Temple Early Adult Right Chest": "(Silver_Rupee_Spirit_Temple_Adult_Boulders, 5) and can_play(Song_of_Time)",
     // the user, 2026-11-26: the Bow reaches it too; OOTRR will be fixing it (OOTRR: no Bow). Drop once it lands
     "Ganons Castle Shadow Trial Front Chest": "is_child or can_use(Fire_Arrows) or Hookshot or Hover_Boots or can_play(Song_of_Time) or Bow",
-    // (Spirit Temple GS Boulder Room: free once in the room, the user 2026-11-27; OOTRR made it True in .27)
+    // the user 2026-11-27 and again 2026-12-13: no Song of Time once in the room (OOTRR made it True in .27, then put
+    // can_play(Song_of_Time) back; OOTRR now: (can_play(Song_of_Time)) and armed_any)
+    "Spirit Temple GS Boulder Room": "armed_any",
     // the user, 2026-11-28: no explosives needed, but Zelda's Lullaby is (OOTRR: Bombs; has_explosives before .29)
     "Bottom of the Well Front Center Bombable Chest": "can_play(Zeldas_Lullaby)",
     // the user, 2026-11-28: taken without Zelda's Lullaby (OOTRR: Raise_Water_Level, which needs it); the way into
