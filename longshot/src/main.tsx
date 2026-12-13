@@ -27,6 +27,8 @@ type Check = [name: string, area: string, kind: string, st: St, stAll: St, child
 type Tile = { n: string; label: string; max: number; group: string; actors: string[] };
 // [u, v, best state ("q": a door, hole or boss door not known yet), checks left, green, yellow, red, unknown]
 type MiniPin = [number, number, St | "q", number, number, number, number, number];
+// a check's logic as the page's describe() shows it (the worker's logicOf)
+type Logic = { notes: string[]; region: string; rule: string; ways: [from: string, rule: string][]; more: number };
 type Result = {
   seed: { name: string; seed: string; generator: string } | null; total: number;
   all: Record<St, number>; areas: [area: string, g: number, y: number, r: number, done: number, n: number][];
@@ -39,10 +41,13 @@ type Ui = {
   ready: boolean; tiles: Tile[]; overworld: string[]; dungeons: string[]; seeds: string[];
   result: Result | null; area: string; show: Record<St, boolean>;
   tab: number; items: number; err: string; slot: number | null; choose: boolean; diag: string; paused: boolean; mapHidden: boolean;
+  // the Location Tracker's logic: every row's (the Logic chip), or the row the keys or pad are on; the worker's text
+  showLogic: boolean; focusCheck: string | null; logic: Record<string, Logic | null>;
 };
 let ui: Ui = {
   ready: false, tiles: [], overworld: [], dungeons: [], seeds: [], result: null, area: "Kokiri Forest",
   show: { g: true, y: true, r: true, done: false }, tab: 0, items: 0, err: "", slot: null, choose: false, diag: "", paused: false, mapHidden: false,
+  showLogic: false, focusCheck: null, logic: {},
 };
 const watchers = new Set<() => void>();
 function set(patch: Partial<Ui>) {
@@ -63,6 +68,15 @@ let again = false;        // read again as soon as the worker answers
 let loaded = false;       // the slot's state is with the worker
 let lastHere = "";        // where Link was at the last read
 
+// the checks whose logic was asked of the worker (each once a seed)
+const asked = new Set<string>();
+let logicSeed = "";
+function needLogic(ns: string[]) {
+  const want = ns.filter((n) => !asked.has(n));
+  if (!want.length) return;
+  for (const n of want) asked.add(n);
+  worker.post({ t: "logic", ns: want });
+}
 worker.message.on((m: any) => {
   switch (m.t) {
     case "ready":
@@ -89,9 +103,13 @@ worker.message.on((m: any) => {
       const here = r.here ? r.here.area : "";
       if (here && here !== lastHere && getSetting("follow") !== false) area = here;
       lastHere = here;
-      set({ result: r, err: r.err || "", area });
+      // (the logic text is the seed's: a new seed asks again)
+      const seedId = r.seed ? `${r.seed.name}|${r.seed.seed}` : "";
+      if (seedId !== logicSeed) { logicSeed = seedId; asked.clear(); set({ result: r, err: r.err || "", area, logic: {} }); }
+      else set({ result: r, err: r.err || "", area });
       break;
     }
+    case "logic": set({ logic: { ...ui.logic, ...m.logic } }); break;
     case "error": waiting = false; set({ err: `The tracker's logic failed (${m.of}): ${m.message}` }); break;
   }
 });
@@ -250,6 +268,10 @@ const s = styles({
     hover: { background: "$selected" }, focus: { background: "$selected" },
   },
   doneText: { color: "$muted" },
+  logic: { gap: 2, margin: { left: 30, right: 8, bottom: 6 }, padding: { left: 10, right: 10, top: 6, bottom: 6 }, borderRadius: "$radius", background: "$shade" },
+  logicText: { fontSize: 14, color: "$muted" },
+  logicNote: { fontSize: 14, color: "#e3b341" },
+  rule: { fontSize: 14, color: "#a5d6ff" },
   tag: { fontSize: 13, color: "$muted", padding: { left: 6, right: 6 }, borderRadius: 4, background: "$shade", textWrapMode: "noWrap", flexShrink: 0 },
   ageOk: { fontSize: 13, color: "#3fb950", textWrapMode: "noWrap", flexShrink: 0 },
   ageOl: { fontSize: 13, color: "#e3b341", textWrapMode: "noWrap", flexShrink: 0 },
@@ -321,16 +343,42 @@ function AreaList() {
 }
 
 function CheckRow({ c }: { c: Check }) {
+  const u = useUi();
   const [n, , kind, st, , child, adult] = c;
   const age = (who: string, v: string) => (v === "ok" ? <Text style={s.ageOk}>{who}</Text> : v === "ol" ? <Text style={s.ageOl}>{who}</Text> : null);
+  const open = u.showLogic || u.focusCheck === n;
+  if (open) needLogic([n]);
+  const lg = open ? u.logic[n] : undefined;
   return (
-    <Pressable style={s.checkRow} onPress={() => worker.post({ t: "toggle", n })} help={st === "done" ? "Done: press to take the tick off" : "Press to tick it"}>
-      <Dot st={st} />
-      <Text maxLines={1} style={[s.name, st === "done" ? s.doneText : null]}>{n}</Text>
-      {st !== "done" ? age("Child", child) : null}
-      {st !== "done" ? age("Adult", adult) : null}
-      {KIND[kind] ? <Text style={s.tag}>{KIND[kind]}</Text> : null}
-    </Pressable>
+    <Column>
+      <Pressable style={s.checkRow} focusKey={`check:${n}`} onPress={() => worker.post({ t: "toggle", n })}
+        onFocus={() => { if (ui.focusCheck !== n) set({ focusCheck: n }); }}
+        onBlur={() => { if (ui.focusCheck === n) set({ focusCheck: null }); }}
+        help={st === "done" ? "Done: press to take the tick off" : "Press to tick it"}>
+        <Dot st={st} />
+        <Text maxLines={1} style={[s.name, st === "done" ? s.doneText : null]}>{n}</Text>
+        {st !== "done" ? age("Child", child) : null}
+        {st !== "done" ? age("Adult", adult) : null}
+        {KIND[kind] ? <Text style={s.tag}>{KIND[kind]}</Text> : null}
+      </Pressable>
+      {open ? <LogicBox lg={lg} /> : null}
+    </Column>
+  );
+}
+
+// a check's logic, under its row: the page's describe() (its notes, region, the rule the logic uses, the ways in)
+function LogicBox({ lg }: { lg: Logic | null | undefined }) {
+  if (lg === undefined) return <Box style={s.logic}><Text style={s.muted}>…</Text></Box>;
+  if (lg === null) return <Box style={s.logic}><Text style={s.muted}>No logic for this check in the tracker's data.</Text></Box>;
+  return (
+    <Column style={s.logic}>
+      {lg.notes.map((t, i) => <Text key={`n${i}`} style={s.logicNote}>{t}</Text>)}
+      <Text style={s.logicText}>{`Region: ${lg.region}`}</Text>
+      <Text style={s.rule}>{lg.rule}</Text>
+      {lg.ways.length ? <Text style={s.logicText}>{`Way in (${lg.ways.length + lg.more === 1 ? "1 entrance" : `${lg.ways.length + lg.more} entrances`}):`}</Text> : null}
+      {lg.ways.map(([from, q], i) => <Text key={`w${i}`} style={s.rule}>{`${from} → ${q}`}</Text>)}
+      {lg.more ? <Text style={s.muted}>{`+ ${lg.more} more`}</Text> : null}
+    </Column>
   );
 }
 
@@ -341,10 +389,14 @@ function Chips() {
   return (
     <Row gap={8} wrap>
       {(["g", "y", "r", "done"] as St[]).map((k) => (
-        <Pressable key={k} style={[s.chip, u.show[k] ? null : s.chipOff]} onPress={() => set({ show: { ...u.show, [k]: !u.show[k] } })}>
+        <Pressable key={k} style={[s.chip, u.show[k] ? null : s.chipOff]} onPress={() => set({ show: { ...ui.show, [k]: !ui.show[k] } })}>
           <Dot st={k} /><Text style={s.one}>{`${LABEL[k]} ${t[k]}`}</Text>
         </Pressable>
       ))}
+      <Pressable style={[s.chip, u.showLogic ? null : s.chipOff]} onPress={() => set({ showLogic: !ui.showLogic })}
+        help="Show every check's logic under it (the row the keys or pad are on shows its logic anyway)">
+        <Text style={s.one}>Logic</Text>
+      </Pressable>
     </Row>
   );
 }
@@ -354,6 +406,8 @@ function AreaChecks() {
   if (!r) return null;
   const all = r.checks.filter((c) => c[1] === u.area);
   const list = all.filter((c) => u.show[c[3]]).sort((a, b) => ORDER[a[3]] - ORDER[b[3]] || (a[0] < b[0] ? -1 : 1));
+  // (every row's logic in one ask, not a message a row)
+  if (u.showLogic) needLogic(list.map((c) => c[0]));
   const t = r.areas.find((a) => a[0] === u.area);
   const key = r.keys.find((k) => k[0] === u.area);
   return (

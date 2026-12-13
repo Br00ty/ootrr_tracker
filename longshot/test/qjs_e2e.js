@@ -135,6 +135,21 @@ ok(ft.length >= 1, `Forest Temple in the area list (${ft.map(textOf).join(" | ")
 if (ft.length) { host.onEvents([[ft[0], "press", null]]); await frames(130); }
 ok(allText().some((t) => /^Small Keys \d+\/5/.test(t)), "the Forest Temple's keys in its header");
 
+// the Logic chip: every row's logic under it (the page's describe(): region, rule, ways in), asked of the worker once
+const logicChip = find("Pressable", (t) => t.trim() === "Logic");
+ok(logicChip.length === 1, "the Logic chip");
+if (logicChip.length) { host.onEvents([[logicChip[0], "press", null]]); for (let i = 1; i <= 30; i++) { await frames(1); if (allText().some((t) => /^Region: /.test(t))) { print(`  (logic shown ${i} frames after the press)`); break; } } await frames(10); }
+const regions = allText().filter((t) => /^Region: /.test(t));
+ok(regions.length > 3 && regions.some((t) => /Forest Temple/.test(t)), `with Logic on, each Forest Temple row has its logic: ${regions.length} regions (${regions[0]})`);
+{ const c = find("Pressable", (t) => t.trim() === "Logic"); if (c.length) { host.onEvents([[c[0], "press", null]]); await frames(30); } }
+ok(!allText().some((t) => /^Region: /.test(t)), "and off again");
+// the row the keys or pad are on shows its logic anyway
+{ const rows = find("Pressable", (t, n) => n.props && /^check:/.test(n.props.focusKey || ""));
+  if (rows.length) { host.onEvents([[rows[0], "focus", null]]); await frames(30); }
+  ok(rows.length && allText().filter((t) => /^Region: /.test(t)).length === 1, `a focused row shows its logic (${allText().filter((t) => /^Region: /.test(t)).join(" | ") || "none"})`);
+  if (rows.length) { host.onEvents([[rows[0], "blur", null]]); await frames(30); }
+  ok(!allText().some((t) => /^Region: /.test(t)), "and not once the focus leaves it"); }
+
 // Link walks into the Deku Tree: the list follows
 host.map = "InsideTheDekuTree"; host.pos = [0, 50, 0];
 game.mapLoaded.fire({ frame: host.frame, map: host.map, from: "KokiriForest_Child" });

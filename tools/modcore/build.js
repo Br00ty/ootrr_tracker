@@ -22,6 +22,8 @@ const ROOTS = [
   // the doors, holes and boss doors of the map pins ("?" until known), and the grotto drops that make a hole known
   "doorsOn", "pinOwn", "doorKey", "doorHidden", "behindDoor", "holesIn", "holeOnMap", "holeSpot", "grottoKnown",
   "grottoChecks", "holeName", "bossRoomDone", "grottoHold", "entrancesShuffled", "DUNGEON_AREAS",
+  // a check's logic, as the page's describe() shows it (the Location Tracker's Logic)
+  "crossNotes", "renamed", "gpg", "ruleShown", "waysIn", "shownName",
 ];
 // Where the page's DOM, storage, network and renderers start: never pulled in. The mod defines the ones the logic calls.
 const STOP = new Set([

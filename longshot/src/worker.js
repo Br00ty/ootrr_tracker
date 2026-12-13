@@ -270,6 +270,19 @@ function noteWhere() {
   if (area && core.DUNGEON_AREAS.includes(area) && core.entrancesShuffled()) S.reveal[area] = true;
 }
 
+function logicOf(n) {
+  const c = DATA.checks[n];
+  if (!c) return null;
+  const [area, , region, rule] = c;
+  const notes = core.crossNotes(n).map((x) => `${x.first === "child" ? "C" : "A"}→${x.then === "child" ? "C" : "A"}  ${x.text}`);
+  const sn = (DATA.skull_notes || {})[n];
+  if (sn && sn[0] !== "release") notes.push(`GS  ${sn[0] === "tour" ? "This name is OOTRR's placeholder for a remake Skulltula" : "OOTRR thinks this name fits this remake Skulltula, but it isn't settled"}: ${String(sn[1]).replace(/^placeholder, /, "")}.`);
+  if (core.renamed(n)) notes.push(`OOTRR name: ${n}`);
+  const ways = core.DUNGEON_AREAS.includes(area) ? [] : core.waysIn(region);
+  return { notes, region: core.gpg(region), rule: core.ruleShown(n, rule) || "True",
+    ways: ways.slice(0, 6).map(([from, q]) => [core.gpg(from), String(q)]), more: Math.max(0, ways.length - 6) };
+}
+
 function makeS() {
   core = makeCore(DATA, Engine, Seed, Auto, host);
   S = fresh(); core.setState(S);
@@ -325,6 +338,15 @@ parent.message.on((m) => {
         noteWhere();
         computeNow();
         parent.post(result());
+        break;
+      }
+      case "logic": {
+        // a check's logic, as the page's describe() shows it: its notes (one age first, then the other; OOTRR's note on
+        // a remake Skulltula's name; OOTRR's own name), its region, the rule the logic uses (after the seed's patches and
+        // the tracker's fixes) and, outside the dungeons, the ways into the region (6 at most, and how many more)
+        const out = {};
+        for (const n of (m.ns || []).slice(0, 200)) out[n] = logicOf(n);
+        parent.post({ t: "logic", logic: out });
         break;
       }
       case "toggle": {
