@@ -1924,6 +1924,7 @@ const Seed = (() => {
     "HF Ocarina of Time Item and Song from Ocarina of Time need no Ocarina when Zelda's Escape is Not Required. OOTRR asks for an Ocarina.",
     "HF GS Lone Tree East of LLR can be taken by child or adult Link, adult with a weapon of his own (a sword, the Hammer, Bombs, the Bow or Din's Fire). OOTRR has it child only.",
     "Spirit Temple Early Adult Right Chest needs Song of Time as well as the room's silver rupees.",
+    "Spirit Temple GS Boulder Room doesn't need Song of Time. OOTRR has it needing it.",
     "Ganons Castle Shadow Trial Front Chest can also be reached with the Bow (OOTRR's coming fix).",
     "GF GS Top Floor needs no Gerudo Membership Card (OOTRR's strict Skulltula rules guess it does).",
     "Bottom of the Well Front Center Bombable Chest needs Zelda's Lullaby, not explosives.",
@@ -1986,7 +1987,9 @@ const Seed = (() => {
     "Spirit Temple Early Adult Right Chest": "(Silver_Rupee_Spirit_Temple_Adult_Boulders, 5) and can_play(Song_of_Time)",
     // the user, 2026-11-26: the Bow reaches it too; OOTRR will be fixing it (OOTRR: no Bow). Drop once it lands
     "Ganons Castle Shadow Trial Front Chest": "is_child or can_use(Fire_Arrows) or Hookshot or Hover_Boots or can_play(Song_of_Time) or Bow",
-    // (Spirit Temple GS Boulder Room: free once in the room, the user 2026-11-27; OOTRR made it True in .27)
+    // the user 2026-11-27 and again 2026-12-13: no Song of Time once in the room (OOTRR made it True in .27, then put
+    // can_play(Song_of_Time) back; OOTRR now: can_play(Song_of_Time))
+    "Spirit Temple GS Boulder Room": "True",
     // the user, 2026-11-28: no explosives needed, but Zelda's Lullaby is (OOTRR: Bombs; has_explosives before .29)
     "Bottom of the Well Front Center Bombable Chest": "can_play(Zeldas_Lullaby)",
     // the user, 2026-11-28: taken without Zelda's Lullaby (OOTRR: Raise_Water_Level, which needs it); the way into
@@ -6269,11 +6272,11 @@ $("#aboutBtn").onclick = () => {
 // Popout Map Tracker (the user, 2026-11-30, in place of "Hide all but Map"): the map in a window of its own,
 // to put on a second screen while the main window keeps everything else
 let PW = null;
-// The popout's address carries this page's build (8dec9e4125, from tools/assemble.py), so a browser never shows it
+// The popout's address carries this page's build (4eef2c49c7, from tools/assemble.py), so a browser never shows it
 // from a copy it kept of an older page (2026-12-02: the popout kept its side columns after an update), and the
 // button always (re)loads it: an open popout from an older page is brought up to date too.
 function openPopout() {
-  const u = new URL(location.href); u.search = "?popout&v=8dec9e4125"; u.hash = "";
+  const u = new URL(location.href); u.search = "?popout&v=4eef2c49c7"; u.hash = "";
   PW = window.open(u.href, "ootrr-popout-map", "popup=yes,width=1000,height=800");
   if (PW) try { PW.focus(); } catch (e) {}
   if (!PW) { $("#dlgBody").replaceChildren(h("h3", {}, "Popout Map Tracker"), h("p", {}, "The browser blocked the new window. Allow pop-ups for this page (the icon at the right end of the address bar), then click Popout Map Tracker again."), h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); }
@@ -6881,7 +6884,7 @@ function b64(u8) { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += 
 function saveDiag() {
   const { seed, ...state } = S;
   const rep = {
-    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "0.9.1", build: "8dec9e4125",
+    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "0.9.1", build: "4eef2c49c7",
     app: window.OOTRR_APP ? { version: window.OOTRR_APP.version || null, linux: !!window.OOTRR_APP.linux } : null,
     browser: navigator.userAgent, url: location.href.split("?")[0],
     seed: seed || null, state,
