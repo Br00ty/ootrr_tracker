@@ -8,7 +8,7 @@
 //   - the checks' pins over the game's own minimap (a HUD root over its corner);
 //   - the Location Tracker and the items in a window (F3, or the pause menu's System page);
 //   - a line on the HUD with the counts.
-import { state as gameState, flags, pauseMenu, mapLoaded, saveWriting, paused as gamePaused } from "longshot/game";
+import { state as gameState, flags, pauseMenu, mapLoaded, saveWriting, paused as gamePaused, flagChanged } from "longshot/game";
 import player from "longshot/player";
 import { save } from "longshot/storage";
 import { start } from "longshot/worker";
@@ -37,11 +37,11 @@ type Result = {
 type Ui = {
   ready: boolean; tiles: Tile[]; overworld: string[]; dungeons: string[]; seeds: string[];
   result: Result | null; area: string; show: Record<St, boolean>;
-  tab: number; items: number; err: string; slot: number | null; choose: boolean; diag: string; paused: boolean;
+  tab: number; items: number; err: string; slot: number | null; choose: boolean; diag: string; paused: boolean; mapHidden: boolean;
 };
 let ui: Ui = {
   ready: false, tiles: [], overworld: [], dungeons: [], seeds: [], result: null, area: "Kokiri Forest",
-  show: { g: true, y: true, r: true, done: false }, tab: 0, items: 0, err: "", slot: null, choose: false, diag: "", paused: false,
+  show: { g: true, y: true, r: true, done: false }, tab: 0, items: 0, err: "", slot: null, choose: false, diag: "", paused: false, mapHidden: false,
 };
 const watchers = new Set<() => void>();
 function set(patch: Partial<Ui>) {
@@ -152,6 +152,15 @@ every(0.1, () => { if (again) read(); });
 gamePaused.on((e) => { if (e.game !== ui.paused) set({ paused: e.game }); });
 // (the pause as it was when the mod started is not told: read it once)
 if (gameState().mode === "paused") set({ paused: true });
+// The game hides its minimap in some places (a saved switch its areas set while Link is in them): the pins go and come
+// back with it, the frame the switch changes. Read once too at the start and after each load (a listener's first read
+// tells nothing).
+const MAP_OFF = "MapIconDeactivateByAreaActor";
+flagChanged.on((e) => { const h = !!e.value; if (h !== ui.mapHidden) set({ mapHidden: h }); }, { flag: MAP_OFF });
+function readMapOff() { try { const h = !!(flags.getMany([MAP_OFF]) as (number | null)[])[0]; if (h !== ui.mapHidden) set({ mapHidden: h }); } catch { /* not in a game yet */ } }
+readMapOff();
+mapLoaded.on(() => readMapOff());
+save.loaded.on(() => readMapOff());
 
 // The game's minimap (MapMenu_00 small) draws the area's Mini_ picture, north up, at a fixed size: 0.45 virtual px per
 // pixel of a 1067x1067 Mini_ picture, 0.3375 per pixel of a 2000x2000 one (Death Mountain Trail, Gerudo's Fortress,
@@ -466,10 +475,10 @@ function pinsDraw(): ((d: Draw) => void) | null {
 }
 // The pins are drawn through a canvas handle, not by rendering: redraw() sends the drawing at once, so a pause takes
 // them away and an unpause brings them back in the same frame (a render waited a frame or two). Every change of the
-// UI's state redraws them; while the game is paused they draw nothing.
+// UI's state redraws them; while the game is paused, or hides its minimap, they draw nothing.
 const pinCanvas = createCanvas();
 const noPins = (_d: Draw) => {};
-function redrawPins() { const f = pinsDraw(); pinCanvas.redraw(f && !ui.paused ? f : noPins); }
+function redrawPins() { const f = pinsDraw(); pinCanvas.redraw(f && !ui.paused && !ui.mapHidden ? f : noPins); }
 watchers.add(redrawPins);
 function Mini() {
   useUi();

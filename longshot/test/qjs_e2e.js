@@ -81,6 +81,10 @@ ok(pinsBefore > 0 && shown() === 0, `the pins go away the frame the game pauses 
 host.mode = "play"; game.paused.fire({ frame: host.frame, paused: false, game: false, mod: false });
 await frames(1);
 ok(shown() === pinsBefore, `and come back the frame it runs again (${shown()})`);
+game.flagChanged.fire({ frame: host.frame, flag: "MapIconDeactivateByAreaActor", value: 1, previous: 0 }); await frames(1);
+ok(shown() === 0, "the pins go where the game hides its minimap");
+game.flagChanged.fire({ frame: host.frame, flag: "MapIconDeactivateByAreaActor", value: 0, previous: 1 }); await frames(1);
+ok(shown() === pinsBefore, "and come back with it");
 
 // the window, from the pause menu
 host.pause[0].pressed.fire({});

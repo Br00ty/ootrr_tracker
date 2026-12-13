@@ -12,7 +12,7 @@ entry = "src/main.tsx"
 # tracker's state, kept with each save slot; ui.*: the tracker's window, its HUD line and its pause menu button;
 # input.read: the key that opens the window
 permissions = ["state.read", "items.read", "storage", "ui.hud", "ui.window", "ui.pausemenu", "input.read"]
-requires = ["game.state", "game.flags.getMany", "game.flags.placements", "game.paused", "player.state", "worker", "storage.save"]
+requires = ["game.state", "game.flags.getMany", "game.flags.placements", "game.paused", "game.flagChanged", "player.state", "worker", "storage.save"]
 
 [game]
 builds = ["*"]
