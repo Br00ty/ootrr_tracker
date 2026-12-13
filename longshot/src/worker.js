@@ -23,6 +23,7 @@ import { makeCore } from "./gen/core.js";
 import { makeFlagBook, makeReader } from "./reader.js";
 
 import files from "longshot/files";
+import { TextDecoder } from "./text.js";
 
 const book = makeFlagBook(Auto.murmur3);
 const host = { state: null, console: { log() {}, warn: (...a) => log.warn(a.join(" ")), error: (...a) => log.error(a.join(" ")) } };
@@ -72,17 +73,68 @@ function linkOn(area, key) {
 }
 
 function seedFiles() {
-  try { return files.list("seed").filter((n) => /^seed\/[^/]+\.(ootrr|json)$/i.test(n)).map((n) => n.slice(5)).sort(); } catch (e) { return []; }
+  try { return files.list("seed").filter((n) => /^seed\/[^/]+\.(ootrr|apootrr|json)$/i.test(n)).map((n) => n.slice(5)).sort(); } catch (e) { return []; }
 }
 function parseSeed(text) {
   return Seed.parseRace(text, DATA) || Seed.parseFile(text, DATA);
 }
 const seedId = (sd) => `${sd.seed}|${sd.settingsString}|${sd.game}`;
 
+// An Archipelago .apootrr (the page's parseSeedBytes): from OOTRR's Archipelago world 0.3 on a zip holding
+// archipelago.json (the room's server, the player's name) and patch.json (the seed, as an .ootrr has it); older ones
+// are the JSON itself. The zips OOTRR writes are stored, not compressed (every one the players sent, 2026-11-29 to
+// 12-05); a compressed one is refused with a message (QuickJS has no inflate).
+function unzipJson(b) {
+  const dv = new DataView(b.buffer, b.byteOffset, b.byteLength), out = {}, dec = new TextDecoder();
+  let e = b.length - 22;
+  while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error("not a zip file");
+  let o = dv.getUint32(e + 16, true);
+  for (let i = dv.getUint16(e + 10, true); i > 0; i--) {
+    if (dv.getUint32(o, true) !== 0x02014b50) throw new Error("damaged zip file");
+    const method = dv.getUint16(o + 10, true), size = dv.getUint32(o + 20, true), nl = dv.getUint16(o + 28, true), at = dv.getUint32(o + 42, true);
+    const name = dec.decode(b.subarray(o + 46, o + 46 + nl));
+    o += 46 + nl + dv.getUint16(o + 30, true) + dv.getUint16(o + 32, true);
+    if (!/\.json$/i.test(name)) continue;
+    if (method !== 0) throw new Error(`its ${name} is compressed (zip method ${method}); the mod reads only stored .apootrr files`);
+    const start = at + 30 + dv.getUint16(at + 26, true) + dv.getUint16(at + 28, true);
+    out[name] = dec.decode(b.subarray(start, start + size));
+  }
+  return out;
+}
+function parseApootrr(buf) {
+  const b = new Uint8Array(buf);
+  if (!(b[0] === 0x50 && b[1] === 0x4b)) return parseSeed(new TextDecoder().decode(b));
+  const zf = unzipJson(b);
+  const name = "patch.json" in zf ? "patch.json" : Object.keys(zf).find((n) => n !== "archipelago.json");
+  if (!name) throw new Error("the archive holds no patch");
+  const sd = Seed.parseFile(zf[name], DATA);
+  let man = null;
+  try { man = zf["archipelago.json"] ? JSON.parse(zf["archipelago.json"]) : null; } catch (e) { /* no manifest */ }
+  if (man && sd.ap) sd.ap = { ...sd.ap, server: String(man.server || ""), slot: sd.ap.slot || String(man.player_name || "") };
+  return sd;
+}
+// An Archipelago patch has no door list or shop deals: OOTRR rolls them when it builds the player's mod and writes them
+// into that mod's Seed.ootrr (same seed). The page adds them when that file is loaded too (addModParts); here any
+// .ootrr beside it in the seed folder with the same seed adds them.
+function addModParts(sd, file) {
+  if (!sd.ap) return sd;
+  let ent = sd.entrances || {}, shops = sd.shops || {};
+  for (const f of seedFiles()) {
+    if (f === file || !/\.ootrr$/i.test(f)) continue;
+    let o;
+    try { o = parseSeed(files.textSync(`seed/${f}`)); } catch (e) { continue; }
+    if (!o || o.race || o.ap || o.seed !== sd.seed) continue;
+    if (!Object.keys(ent).length) ent = o.entrances || {};
+    if (!Object.keys(shops).length) shops = o.shops || {};
+  }
+  return { ...sd, entrances: ent, shops };
+}
+
 function setSeed(file) {
   if (!file) { S.seed = null; S.seedFile = null; return null; }
   let sd;
-  try { sd = parseSeed(files.textSync(`seed/${file}`)); }
+  try { sd = /\.apootrr$/i.test(file) ? addModParts(parseApootrr(files.bytesSync(`seed/${file}`)), file) : parseSeed(files.textSync(`seed/${file}`)); }
   catch (e) { return `Couldn't read ${file}: ${e.message}`; }
   if (sd && sd.race) { S.race = sd; S.seed = null; S.seedFile = file; return null; }
   const id = seedId(sd);

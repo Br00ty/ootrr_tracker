@@ -27,6 +27,9 @@ OOTRR randomizer.
    window, a pause menu button, and the key that opens it.
 4. Put your seed in: copy the `Seed.ootrr` from your OOTRR seed's mod folder into this mod's `seed` folder. To find
    it, use **Open mods folder** in the launcher: it's `br00ty/ootrr-tracker/seed` there, or the folder you added.
+   For an **Archipelago** game, put your `.apootrr` there instead (the one you got for your slot). If your game
+   shuffles dungeon entrances, copy the `Seed.ootrr` from the mod OOTRR built for that slot in too: the `.apootrr` has
+   no door list, and the tracker takes the doors from that file.
 
 ## Settings (Mods tab)
 
