@@ -2579,7 +2579,9 @@ function renderMap() {
   // Child / Adult switch says which (2026-12-08)
   const age = /_(Child|Adult)$/.exec(m.key || ""), ai = age ? (age[1] === "Child" ? 0 : 1) : dungeon ? (S.mapAge === "adult" ? 1 : 0) : -1;
   const forAge = (c) => (ai < 0 ? c : { ...c, st: ageSt(c, ai) });
-  const list = [...R.values()].filter((c) => inMapArea(area, mapAreaOfCheck(c))).map(forAge), t = tally(list);
+  const list = [...R.values()].filter((c) => inMapArea(area, mapAreaOfCheck(c))).map(forAge);
+  // (the counts are of the checks this map shows: on a child or adult map not the other age's own checks, as below)
+  const own = age ? list.filter((c) => { const a = ageOf(c.n); return !a || a === age[1].toLowerCase(); }) : list, t = tally(own);
   // copies of other areas' checks that show on this map too (not counted in this area's tally)
   const copies = (MAP_ALSO[area] || []).filter((n) => R.has(n)).map((n) => ({ ...forAge(R.get(n)), pk: `${n} @${area}` }));
   const songs = [...VSONGS.values()].filter((c) => inMapArea(area, c.a)).map(forAge);
@@ -2590,7 +2592,7 @@ function renderMap() {
       : noMap ? null : ZONE_AGE[area] ? h("span", { style: "color:var(--dim);font-size:12px" }, ZONE_AGE[area] === "child" ? "Child" : "Adult")
       : seg([["child", "Child"], ["adult", "Adult"]], S.mapAge, (v) => { S.mapAge = v; }),
     h("span", { class: "spacer" }),
-    list.length && !noMap ? h("span", { style: "color:var(--dim)" }, `${t.done}/${list.length} done`) : null,
+    own.length && !noMap ? h("span", { style: "color:var(--dim)" }, `${t.done}/${own.length} done`) : null,
     LINK.pos ? h("button", { class: "btn", style: S.showLink === false ? "" : "border-color:var(--gold);color:var(--gold)", title: "Show where Link is on the map (live with the Longshot helper, or where your last save was made)",
       onclick: () => { S.showLink = S.showLink === false; render(); } }, S.showLink === false ? "Show Link" : "Link shown") : null,
     DEV && m.key && PIN_AREAS.has(area) ? h("button", { class: "btn", style: S.pinEdit ? "border-color:var(--gold);color:var(--gold)" : "", title: "Move pins that are in the wrong spot, and place checks that have none",
