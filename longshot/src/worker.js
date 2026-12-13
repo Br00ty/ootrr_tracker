@@ -204,7 +204,14 @@ function miniPins() {
   const id = core.MAP_DUNGEONS[here.area];
   let key;
   if (id) { if (!here.floor) return null; key = `${id}_${here.floor}`; }
-  else { const m = /^([A-Za-z]+)_(Child|Adult)/.exec(where.map); if (!m) return null; key = `${m[1]}_${m[2]}`; }
+  else {
+    // The minimap shows the area Link is in. Lake Hylia and Lon Lon Ranch are parts of Hyrule Field's map as the game
+    // loads it (where.map says HyruleField_...), but the minimap shows their own picture: the area decides, the map
+    // its age.
+    const m = /^([A-Za-z]+)_(Child|Adult)/.exec(where.map); if (!m) return null;
+    const zone = core.MAP_ZONES[here.area];
+    key = `${zone || m[1]}_${m[2]}`;
+  }
   const v = mapView(here.area, here.floor, key);
   const pins = [];
   for (const p of v.pins) {
