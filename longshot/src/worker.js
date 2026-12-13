@@ -208,8 +208,11 @@ function miniPins() {
     // The game loads Lake Hylia and Lon Lon Ranch as parts of Hyrule Field (where.map says HyruleField_...), but in
     // each the minimap shows the area's own picture (the player's screenshots, 2026-12-12): the area Link is in
     // decides the picture, the map its age.
-    const m = /^([A-Za-z]+)_(Child|Adult)/.exec(where.map); if (!m) return null;
-    key = `${core.MAP_ZONES[here.area] || m[1]}_${m[2]}`;
+    // (Hyrule Castle's map has no age in its name, "HyruleCastle": then Link's age says)
+    const m = /^([A-Za-z]+?)(?:_(Child|Adult))?(?:_|$)/.exec(where.map); if (!m) return null;
+    const age = m[2] || (where.age === "adult" ? "Adult" : where.age === "child" ? "Child" : null);
+    if (!age) return null;
+    key = `${core.MAP_ZONES[here.area] || m[1]}_${age}`;
   }
   const v = mapView(here.area, here.floor, key);
   const pins = [];

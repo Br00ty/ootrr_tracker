@@ -136,7 +136,7 @@ function read() {
     const diag = `Read ${reads}: ${known}/${names.length} flags known, ${set1} set; ${knownK}/${decs.length} places known, ${keys.length} done; ${s.map || "no map"}`;
     if (reads <= 3 || reads % 60 === 0) log.info(diag);
     if (diag !== ui.diag && win.isOpen) set({ diag }); else ui = { ...ui, diag };
-    worker.post({ t: "read", values, keys, where: { map: s.map, pos } });
+    worker.post({ t: "read", values, keys, where: { map: s.map, pos, age: s.age } });
   } catch (e) {
     const msg = `Reading the game failed: ${e}`;
     if (msg !== lastErr) { lastErr = msg; log.error(msg); set({ err: msg }); }
@@ -171,6 +171,7 @@ const MINI_AT: Record<string, MiniAt> = {
   GerudoValley_Child: [1470.4, 624.8],
   LonLonRanch_Child: [1464.4, 661.2],
   Market_Child: [1459.0, 641.3],
+  HyruleCastle_Child: [1505.4, 647.5],
   DeathMountainTrail_Child: [1460.6, 490.0],
 };
 const MINI_GUESS: MiniAt = [1490.0, 652.4];
