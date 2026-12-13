@@ -183,6 +183,7 @@ const MINI_AT: Record<string, MiniAt> = {
   GerudoValley_Child: [1470.4, 624.8],
   LonLonRanch_Child: [1464.4, 661.2],
   Market_Child: [1459.0, 641.3],
+  Market_Adult: [1459.1, 641.3],
   HyruleCastle_Child: [1505.4, 647.5],
   Graveyard_Child: [1409.9, 722.5],
   DeathMountainTrail_Child: [1460.6, 490.0],
