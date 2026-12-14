@@ -144,6 +144,9 @@ const Auto = (() => {
     const SOUL = { "Queen Gohma Soul": "Gohma", "King Dodongo Soul": "Dodongo", "Barinade Soul": "Barinade", "Phantom Ganon Soul": "Phantom",
       "Volvagia Soul": "Volvagia", "Morpha Soul": "Morpha", "Bongo Bongo Soul": "Bongo", "Twinrova Soul": "Twinrova", "Ganondorf Soul": "Ganon" };
     for (const [n, f] of Object.entries(SOUL)) set(n, p.on(`Ootrr_BossSoul_${f}`) ? 1 : 0);
+    // 1.0.0-nightly.69 enemy souls (enemy_souls/flags.rs): a flag each, set when found or from the start; the page
+    // passes the seed's own grouping (opt.soulFlags: item -> flag)
+    for (const [n, f] of Object.entries(opt.soulFlags || {})) set(n, p.on(f) ? 1 : 0);
     const SONG = { "Zeldas Lullaby": "ZeldaLullaby", "Eponas Song": "EponaSong", "Sarias Song": "SariaSong", "Suns Song": "SunSong", "Song of Time": "TimeSong", "Song of Storms": "StormSong", "Minuet of Forest": "ForestMinuet", "Bolero of Fire": "FireBolero", "Serenade of Water": "WaterSerenade", "Requiem of Spirit": "SpiritRequiem", "Nocturne of Shadow": "ShadowNocturne", "Prelude of Light": "LightPrelude" };
     for (const [n, a] of Object.entries(SONG)) set(n, p.on(`IsGet.Item_Melody_${a}`) ? 1 : 0);
     set("Magic Bean", p.int("PouchData.Item_MagicBean.StockNum"));

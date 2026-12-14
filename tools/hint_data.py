@@ -93,7 +93,7 @@ if os.path.exists(mix_path):
     num = lambda n: int(re.search(r'pub const ' + n + r': usize = (\d+);', mx).group(1))
     mix = {'jokes': strs('LINES', jk), 'local': strs('LOCAL', mx), 'junk_kinds': strs('JUNK_KINDS', mx), 'not_junk': strs('NOT_JUNK', mx),
            'skip': skip, 'minor': minor,
-           'n': {k: num(k) for k in ('COPIES', 'HERO', 'FOOL', 'ITEMS', 'DOUBLED', 'JUNK', 'JOKES', 'FOOL_SPOTS')}}
+           'n': {k: num(k) for k in ('COPIES', 'HERO', 'FOOL', 'ITEMS', 'DOUBLED', 'JUNK', 'JOKES', 'FOOL_SPOTS') + (('SOULS',) if 'pub const SOULS:' in mx else ())}}
     # the playthrough's shop layout (shops/logic.rs extra): goods that also need a bottle, or Bombchu goods that
     # wait for King Dodongo, on a shelf that keeps shop goods
     sj = json.load(open(os.path.join(root, 'data', 'shops.json')))

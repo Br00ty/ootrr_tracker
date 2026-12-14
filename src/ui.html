@@ -68,6 +68,9 @@ h2{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--dim);
 .dtab .cnt button{width:17px;height:17px}
 .it .n{position:absolute;right:3px;bottom:2px;font-size:10px;font-weight:700;color:var(--gold)}
 .it.arrow.on{background:#33261c;border-color:#7a5a32}
+#items2 .grid.esouls,.grid.esouls{grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}
+#items2 .grid.esouls .it.esoul,.it.esoul{font-size:8px;overflow-wrap:break-word;letter-spacing:-.1px}
+.it.esoul.on{background:#2b2333;border-color:#6a4f7a}
 .it.song.on{background:#2a2633;border-color:#5b4f7a}
 .it.stone.on{background:#1f3029;border-color:#3c6e58}
 .it.med.on{background:#2f2428;border-color:#7a4f5f}
@@ -428,6 +431,18 @@ const SOULS = [["Queen Gohma Soul","Gohma Soul",1,"soul"],["King Dodongo Soul","
   ["Phantom Ganon Soul","Phantom Ganon Soul",1,"soul"],["Volvagia Soul","Volvagia Soul",1,"soul"],["Morpha Soul","Morpha Soul",1,"soul"],
   ["Bongo Bongo Soul","Bongo Bongo Soul",1,"soul"],["Twinrova Soul","Twinrova Soul",1,"soul"],["Ganondorf Soul","Ganondorf Soul",1,"soul"]];
 const MASTER_SWORD = ["Master Sword","Master Sword",1];
+// 1.0.0-nightly.69 Shuffle Enemy Souls: a soul per enemy kind (39) or per dungeon and area (32, Enemy Soul Grouping
+// By Region), OOTRR's items (data.enemy_souls), as tiles of their own shown only while the seed (or the settings)
+// shuffles them. The save keeps each soul as a flag of its own (Auto.items soulFlags)
+const ENEMY_SOULS = {
+  enemies: ((DATA.enemy_souls || {}).enemies || []).map((n) => [n, n.replace(/ Soul$/, ""), 1, "esoul"]),
+  regional: ((DATA.enemy_souls || {}).regional || []).map((n) => [n, n.replace(/ Soul$/, ""), 1, "esoul"]),
+};
+function enemySoulMode() {
+  let v; try { v = S.seed ? S.seed.vals : manualVals(); } catch (e) { v = null; }
+  return v && v.shuffle_enemy_souls === true ? (v.enemy_souls_mode === "regional" ? "regional" : "enemies") : null;
+}
+const enemySoulTiles = () => { const m = enemySoulMode(); return m ? ENEMY_SOULS[m] : []; };
 function soulTiles() {
   const v = (S.seed && S.seed.vals) || {};
   return SOULS.filter((t) => t[0] === "Ganondorf Soul" ? v.shuffle_ganon_soul === true : v.shuffle_boss_souls === "dungeons");
@@ -605,6 +620,8 @@ if (!S.fixes.saria0150) { if (S.auto) delete S.auto.done["LW Gift from Saria"]; 
 // OOTRR 0.7: Dungeon Rewards went from a toggle to a choice (off = Vanilla, on = Anywhere)
 // 1.0.0-nightly.65: the Enemy randomizer toggle became Random enemies, a choice (swap_mix.rs legacy: true = "ground")
 if (S.settings && typeof S.settings.enemy_randomizer === "boolean") S.settings.enemy_randomizer = S.settings.enemy_randomizer ? "ground" : "off";
+// 1.0.0-nightly.69: Random enemies' Easier, Harder and Nightmare are Easy, Hard and Very Hard (same codes in strings)
+if (S.settings && ({ easier: 1, harder: 1, nightmare: 1 })[S.settings.enemy_randomizer]) S.settings.enemy_randomizer = { easier: "easy", harder: "hard", nightmare: "very_hard" }[S.settings.enemy_randomizer];
 if (S.settings && typeof S.settings.shuffle_dungeon_rewards === "boolean") S.settings.shuffle_dungeon_rewards = S.settings.shuffle_dungeon_rewards ? "anywhere" : "vanilla";
 // OOTRR 0.8: Closed Deku and the Kakariko gate's Zelda's Letter are gone (Zelda's Letter is now called Closed),
 // the Open Door of Time toggle became Door of Time = Open, and Random Ganon's Trials became Skip Ganon's Trials
@@ -618,6 +635,15 @@ if (S.settings) {
   if (v.shopsanity_prices === "starting") v.shopsanity_prices = "cheap";
 }
 for (const m of [S.done, S.auto && S.auto.done, S.ignore, S.pinFix]) if (m) for (const [o, n] of Object.entries(OLD_NAMES)) if (o in m) { if (!(n in m)) m[n] = m[o]; delete m[o]; }
+// 1.0.0-nightly.69 renamed about 430 checks and renumbered some, so its renames go all at once, a single time
+if (NIGHTLY_PAGE && !S.fixes.r69) {
+  for (const m of [S.done, S.auto && S.auto.done, S.ignore, S.pinFix]) if (m) {
+    const moved = Object.keys(m).filter((o) => Seed.RENAMES69[o]), keep = moved.map((o) => m[o]);
+    for (const o of moved) delete m[o];
+    moved.forEach((o, i) => { m[Seed.RENAMES69[o]] = keep[i]; });
+  }
+  S.fixes.r69 = 1;
+}
 // When the stable tracker moved to OOTRR 0.9 (which holds every nightly so far), the app and players were sent back to
 // it, but each tracker keeps its own progress: a player who tracked a run on the Nightly tracker is offered, once,
 // that seed and progress here. The Nightly tracker keeps its copy.
@@ -718,7 +744,7 @@ function itemsFound(n) {
   if (!ITEMS_FOUND) {
     ITEMS_FOUND = {};
     const most = {};
-    for (const t of [...INV, ...ARROWS, ...GEAR, ...SOULS, MASTER_SWORD, ...SONGS, ...REWARDS, ...CHILD_TRADE, ...ADULT_TRADE]) most[t[0]] = typeof t[2] === "number" ? t[2] : 1;
+    for (const t of [...INV, ...ARROWS, ...GEAR, ...SOULS, MASTER_SWORD, ...SONGS, ...REWARDS, ...CHILD_TRADE, ...ADULT_TRADE, ...ENEMY_SOULS.enemies, ...ENEMY_SOULS.regional]) most[t[0]] = typeof t[2] === "number" ? t[2] : 1;
     most[TRIFORCE[0]] = 100;
     for (const [c, it] of Object.entries(S.seed.placements || {})) {
       if (!DATA.checks[c] || !isDone(c)) continue;
@@ -868,7 +894,7 @@ const holeOnMap = (i, key) => !(Seed.GROTTOS[i][1] && /_Adult$/.test(key || ""))
 // Gossip Stone Grotto and HF Grotto South of LLR Tower given each other's spots: OOTRR has them the wrong way round, see
 // GROTTO_SITE_SWAP in seed.js). The remake's
 // grotto rooms are under their holes on the same map (the landing and the plant out are at `at` too)
-const GROTTO_AT = {"KF Storms Grotto":[-51.9,-62.8,"KokiriForest"],"LW Near Shortcuts Grotto":[27.8,-28.3,"LostWood"],"Deku Theater":[3.8,-47.5,"LostWood"],"LW Scrubs Grotto":[20.5,-75.7,"LostWood"],"SFM Wolfos Grotto":[-1.6,51.2,"SacredForestMeadow"],"SFM Fairy Grotto":[-4.2,1.9,"SacredForestMeadow"],"SFM Storms Grotto":[1.3,-85.5,"SacredForestMeadow"],"HF Inside Fence Grotto":[39.9,26.6,"HyruleField"],"HF Storms Grotto Near Moat":[-98.0,17.1,"HyruleField"],"HF Open Grotto":[-13.2,169.5,"HyruleField"],"HF Storms Grotto Near Kakariko":[163.3,27.4,"HyruleField"],"HF Cow Grotto":[-258.3,137.9,"HyruleField"],"HF Grotto South of LLR Tower":[-156.1,338.4,"HyruleField"],"HF South Gossip Stone Grotto":[39.9,342.3,"HyruleField"],"HF Grotto Near Zora River":[179.8,190.5,"HyruleField"],"LH Grotto":[-204.7,455.5,"HyruleField"],"Kak Redead Grotto":[-20.0,66.0,"KakarikoVillage"],"Kak Open Grotto":[-26.8,12.4,"KakarikoVillage"],"DMT Storms Grotto":[-1.6,-26.1,"DeathMountainTrail"],"DMT Cow Grotto":[-13.4,-6.8,"DeathMountainTrail"],"GC Grotto":[-42.2,29.3,"GoronCity"],"DMC Upper Grotto":[-17.4,52.6,"DeathMountainCrater"],"DMC Hammer Grotto":[-50.8,-0.2,"DeathMountainCrater"],"ZR Open Grotto":[-15.7,14.8,"ZoraRiver"],"ZR Storms Grotto":[-78.1,-16.8,"ZoraRiver"],"ZR Fairy Grotto":[5.2,-16.3,"ZoraRiver"],"ZD Storms Grotto":[17.0,-18.3,"ZoraDomain"],"Colossus Grotto":[-115.5,-26.7,"DesertColossus"],"GV Octorok Grotto":[11.5,36.5,"GerudoValley"],"GV Storms Grotto":[-45.3,-29.0,"GerudoValley"],"HC Storms Grotto":[35.9,-106.2,"HyruleCastle"],"HF Grotto South of LLR Wall":[-36.4,290.7,"HyruleField"]};
+const GROTTO_AT = {"KF Storms Grotto":[-51.9,-62.8,"KokiriForest"],"LW Near Shortcuts Grotto":[27.8,-28.3,"LostWood"],"Deku Theater":[3.8,-47.5,"LostWood"],"LW Scrubs Grotto":[20.5,-75.7,"LostWood"],"SFM Wolfos Grotto":[-1.6,51.2,"SacredForestMeadow"],"SFM Fairy Grotto":[-4.2,1.9,"SacredForestMeadow"],"SFM Storms Grotto":[1.3,-85.5,"SacredForestMeadow"],"HF Inside Fence Grotto":[39.9,26.6,"HyruleField"],"HF Tektike Grotto":[-98.0,17.1,"HyruleField"],"HF Open Grotto":[-13.2,169.5,"HyruleField"],"HF Storms Grotto Near Kakariko":[163.3,27.4,"HyruleField"],"HF Cow Grotto":[-258.3,137.9,"HyruleField"],"HF Grotto South of LLR Tower":[-156.1,338.4,"HyruleField"],"HF South Gossip Stone Grotto":[39.9,342.3,"HyruleField"],"HF Grotto Near Zora River":[179.8,190.5,"HyruleField"],"LH Grotto":[-204.7,455.5,"HyruleField"],"Kak Redead Grotto":[-20.0,66.0,"KakarikoVillage"],"Kak Open Grotto":[-26.8,12.4,"KakarikoVillage"],"DMT Storms Grotto":[-1.6,-26.1,"DeathMountainTrail"],"DMT Cow Grotto":[-13.4,-6.8,"DeathMountainTrail"],"GC Grotto":[-42.2,29.3,"GoronCity"],"DMC Upper Grotto":[-17.4,52.6,"DeathMountainCrater"],"DMC Hammer Grotto":[-50.8,-0.2,"DeathMountainCrater"],"ZR Open Grotto":[-15.7,14.8,"ZoraRiver"],"ZR Storms Grotto":[-78.1,-16.8,"ZoraRiver"],"ZR Fairy Grotto":[5.2,-16.3,"ZoraRiver"],"ZD Storms Grotto":[17.0,-18.3,"ZoraDomain"],"Colossus Grotto":[-115.5,-26.7,"DesertColossus"],"GV Octorok Grotto":[11.5,36.5,"GerudoValley"],"GV Storms Grotto":[-45.3,-29.0,"GerudoValley"],"HC Storms Grotto":[35.9,-106.2,"HyruleCastle"],"HF Grotto South of LLR Wall":[-36.4,290.7,"HyruleField"]};
 // a hole's pin on a map: where the grotto's own checks are pinned (those named after it: OOTRR also files nearby
 // spots into some grottos, such as the Zora River waterfall rupees, whose pins aren't at the hole), else the hole itself,
 // else any of its checks. A grotto with no pinned checks of its own (the HF South Gossip Stone Grotto) still gets
@@ -2176,12 +2202,12 @@ const PIN_FIXES = {
   // Gold Skulltulas a floor off. The user saw it first for the Water Temple's (2026-11-24: 3F, not 2F); the
   // Forest one came from comparing every pin with MapParam (the two Jabu ones it found are placed further down)
   "Water Temple GS Central Pillar": { place: "WaterTemple_3F", u: 0.5867, v: 0.6959 },
-  "Forest Temple GS Level Island Courtyard": { place: "ForestTemple_1F", u: 0.3569, v: 0.4412 },
+  "Forest Temple GS East Courtyard Upper Wall": { place: "ForestTemple_1F", u: 0.3569, v: 0.4412 },
   // Kokiri Forest, placed in game by the player (2026-11-16)
-  "KF House of Twins Pot 1": { place: "KokiriForest", u: 0.5551, v: 0.6394 },
-  "KF House of Twins Pot 2": { place: "KokiriForest", u: 0.5551, v: 0.6371 },
-  "KF Know it All House Pot 1": { place: "KokiriForest", u: 0.2655, v: 0.4923 },
-  "KF Know it All House Pot 2": { place: "KokiriForest", u: 0.2685, v: 0.4923 },
+  "KF Outside House of Twins Pot 1": { place: "KokiriForest", u: 0.5551, v: 0.6394 },
+  "KF Outside House of Twins Pot 2": { place: "KokiriForest", u: 0.5551, v: 0.6371 },
+  "KF Outside Know it All House Pot 2": { place: "KokiriForest", u: 0.2655, v: 0.4923 },
+  "KF Outside Know it All House Pot 1": { place: "KokiriForest", u: 0.2685, v: 0.4923 },
   "LW Gift from Saria": { place: "KokiriForest", u: 0.15, v: 0.376 },  // on the bridge out of the forest
   // where the chest really is: the Lost Woods ledge object opened in game (2026-11-18)
   "KF West Ledge Chest @Lost Woods": { place: "LostWood", u: 0.3615, v: 0.753 },
@@ -2217,7 +2243,7 @@ const PIN_FIXES = {
   "Song from Saria": { place: "SacredForestMeadow", u: 0.5354, v: 0.1575 },
   // Hyrule Field, placed in game by the player (2026-11-16)
   "HF Cow Grotto Cow": { place: "HyruleField", u: 0.178, v: 0.4199 },
-  "HF GS South Gossip Stone Grotto Crate": { place: "HyruleField", u: 0.5867, v: 0.7525 },
+  "HF Paradox GS": { place: "HyruleField", u: 0.5867, v: 0.7525 },
   "HF Ocarina of Time Item": { place: "HyruleField", u: 0.5554, v: 0.2249 }, // placed by the user in game 2026-11-22
   "HF South Poe Chest": { place: "HyruleField", u: 0.5309, v: 0.8927 },
   "Song from Ocarina of Time": { place: "HyruleField", u: 0.5568, v: 0.2207 },
@@ -2296,9 +2322,9 @@ const PIN_FIXES = {
   // Graveyard, placed in game by the player (2026-11-16)
   "Graveyard Dampe Gravedigging Tour": { place: "Graveyard", u: 0.4857, v: 0.3701 },
   "Graveyard Dampe Race Freestanding PoH": { place: "Graveyard", u: 0.3575, v: 0.3181 },
-  "Graveyard Dampe Race High Rupee Chest": { place: "Graveyard", u: 0.356, v: 0.3203 },
+  "Graveyard Dampe Race High Rupee Chest (Unshuffled)": { place: "Graveyard", u: 0.356, v: 0.3203 },
   "Graveyard Dampe Race Hookshot Chest": { place: "Graveyard", u: 0.3544, v: 0.3181 },
-  "Graveyard Dampe Race Low Rupee Chest": { place: "Graveyard", u: 0.3544, v: 0.3249 },
+  "Graveyard Dampe Race Low Rupee Chest (Unshuffled)": { place: "Graveyard", u: 0.3544, v: 0.3249 },
   // Piles of crates and beehives (2026-11-19): OOTRR puts each at its real spot, but these sit so close that the
   // pins cover each other. Each pile keeps its real centre and in-game layout, spread just enough to click each one.
   // the seven beehives in the bombable hole (Kak Hole): one spot, placed by the user in game, so the map shows one pin
@@ -2310,35 +2336,35 @@ const PIN_FIXES = {
   "DMT Storms Grotto Blue Rupee 1": { place: "DeathMountainTrail", u: 0.5403, v: 0.4855 },
   "DMT Storms Grotto Blue Rupee 2": { place: "DeathMountainTrail", u: 0.5403, v: 0.4855 },
   "DMT Storms Grotto Green Rupee 3": { place: "DeathMountainTrail", u: 0.5403, v: 0.4855 },
-  "Kak Hole Beehive 1": { place: "KakarikoVillage", u: 0.6272, v: 0.6413 },
-  "Kak Hole Beehive 2": { place: "KakarikoVillage", u: 0.6272, v: 0.6413 },
-  "Kak Hole Beehive 3": { place: "KakarikoVillage", u: 0.6272, v: 0.6413 },
-  "Kak Hole Beehive 4": { place: "KakarikoVillage", u: 0.6272, v: 0.6413 },
-  "Kak Hole Beehive 5": { place: "KakarikoVillage", u: 0.6272, v: 0.6413 },
-  "Kak Hole Beehive 6": { place: "KakarikoVillage", u: 0.6272, v: 0.6413 },
-  "Kak Hole Beehive 7": { place: "KakarikoVillage", u: 0.6272, v: 0.6413 },
+  "Kak Bombable Grotto Beehive 1": { place: "KakarikoVillage", u: 0.6272, v: 0.6413 },
+  "Kak Bombable Grotto Beehive 2": { place: "KakarikoVillage", u: 0.6272, v: 0.6413 },
+  "Kak Bombable Grotto Beehive 3": { place: "KakarikoVillage", u: 0.6272, v: 0.6413 },
+  "Kak Bombable Grotto Beehive 4": { place: "KakarikoVillage", u: 0.6272, v: 0.6413 },
+  "Kak Bombable Grotto Beehive 5": { place: "KakarikoVillage", u: 0.6272, v: 0.6413 },
+  "Kak Bombable Grotto Beehive 6": { place: "KakarikoVillage", u: 0.6272, v: 0.6413 },
+  "Kak Bombable Grotto Beehive 7": { place: "KakarikoVillage", u: 0.6272, v: 0.6413 },
   // the Market guard house crates, spread 2.8x
-  "Market Guard House Child Crate 4": { place: "Market", u: 0.5418, v: 0.8293 },
-  "Market Guard House Child Remake Crate 1": { place: "Market", u: 0.5288, v: 0.8293 },
-  "Market Guard House Child Remake Crate 3": { place: "Market", u: 0.5548, v: 0.8293 },
+  "Market Guard House Child Crate 1": { place: "Market", u: 0.5418, v: 0.8293 },
+  "Market Guard House Child Crate 2": { place: "Market", u: 0.5288, v: 0.8293 },
+  "Market Guard House Child Crate 1": { place: "Market", u: 0.5548, v: 0.8293 },
   // DMC: the GS crate and Remake Crate 2 are two objects at exactly the same spot, so side by side; Crate 1 nudged out
-  "DMC GS Crate": { place: "DeathMountainCrater", u: 0.5426, v: 0.7709 },
-  "DMC Upper Local Child Remake Crate 2": { place: "DeathMountainCrater", u: 0.5486, v: 0.7709 },
-  "DMC Upper Local Child Remake Crate 1": { place: "DeathMountainCrater", u: 0.5600, v: 0.7790 },
+  "DMC GS in Crate": { place: "DeathMountainCrater", u: 0.5426, v: 0.7709 },
+  "DMC Upper Child GS Crate": { place: "DeathMountainCrater", u: 0.5486, v: 0.7709 },
+  "DMC Upper Child Crate": { place: "DeathMountainCrater", u: 0.5600, v: 0.7790 },
   // (after nightly .56 the "Lon Lon Ranch" remake crates turned out to be two crates in the Song of Storms grotto by the
   // castle moat, OOTRR's HF Storms Grotto Near Moat; the ranch pins they had here are gone, the grotto's need placing)
   // the race rupees, beside the race's chests (the race is down Dampe's grave, off the map)
-  "Graveyard Dampe Race Rupee 1": { place: "Graveyard", u: 0.3605, v: 0.3181 },
-  "Graveyard Dampe Race Rupee 2": { place: "Graveyard", u: 0.362, v: 0.3181 },
-  "Graveyard Dampe Race Rupee 3": { place: "Graveyard", u: 0.3635, v: 0.3181 },
-  "Graveyard Dampe Race Rupee 4": { place: "Graveyard", u: 0.365, v: 0.3181 },
-  "Graveyard Dampe Race Rupee 5": { place: "Graveyard", u: 0.3605, v: 0.3215 },
-  "Graveyard Dampe Race Rupee 6": { place: "Graveyard", u: 0.362, v: 0.3215 },
-  "Graveyard Dampe Race Rupee 7": { place: "Graveyard", u: 0.3635, v: 0.3215 },
-  "Graveyard Dampe Race Rupee 8": { place: "Graveyard", u: 0.365, v: 0.3215 },
+  "Graveyard Dampe Seventh Race Rupee": { place: "Graveyard", u: 0.3605, v: 0.3181 },
+  "Graveyard Dampe Eighth Race Rupee": { place: "Graveyard", u: 0.362, v: 0.3181 },
+  "Graveyard Dampe Second Race Rupee": { place: "Graveyard", u: 0.3635, v: 0.3181 },
+  "Graveyard Dampe Sixth Race Rupee": { place: "Graveyard", u: 0.365, v: 0.3181 },
+  "Graveyard Dampe First Race Rupee": { place: "Graveyard", u: 0.3605, v: 0.3215 },
+  "Graveyard Dampe Third Race Rupee": { place: "Graveyard", u: 0.362, v: 0.3215 },
+  "Graveyard Dampe Fourth Race Rupee": { place: "Graveyard", u: 0.3635, v: 0.3215 },
+  "Graveyard Dampe Fifth Race Rupee": { place: "Graveyard", u: 0.365, v: 0.3215 },
   "Graveyard Freestanding PoH": { place: "Graveyard", u: 0.2594, v: 0.3317 },
   "Graveyard Heart Piece Grave Chest": { place: "Graveyard", u: 0.5238, v: 0.6447 },  // placed by the user 2026-11-22
-  "Graveyard Shield Grave Chest": { place: "Graveyard", u: 0.5239, v: 0.5284 },
+  "Graveyard Redead Grave Chest": { place: "Graveyard", u: 0.5239, v: 0.5284 },
   "Song from Royal Familys Tomb": { place: "Graveyard", u: 0.7149, v: 0.447 },
   // Kokiri Forest: the Kokiri Shop, placed in game by the player (2026-11-16)
   "KF Shop Right Side Bottom Left": { place: "KokiriForest", u: 0.5098, v: 0.4516 },
@@ -2383,7 +2409,7 @@ const PIN_FIXES = {
   "ZR Frogs Song of Time": { place: "ZoraRiver", u: 0.4661, v: 0.2955 },
   "ZR Frogs Suns Song": { place: "ZoraRiver", u: 0.4661, v: 0.2955 },
   "ZR Frogs Zeldas Lullaby": { place: "ZoraRiver", u: 0.4661, v: 0.2977 },
-  "ZR GS Ladder": { place: "ZoraRiver", u: 0.8386, v: 0.309 },
+  "ZR GS Vine Wall": { place: "ZoraRiver", u: 0.8386, v: 0.309 },
   "ZR Open Grotto Chest": { place: "ZoraRiver", u: 0.3544, v: 0.6507 },
   "ZR Frogs in the Rain": { place: "ZoraRiver", u: 0.4661, v: 0.2955 }, // the same frogs
   "ZR Frogs Bug Game": { place: "ZoraRiver", u: 0.4661, v: 0.2955 }, // the same frogs
@@ -2458,7 +2484,7 @@ const PIN_FIXES = {
   "Queen Gohma": { place: "InsideTheDekuTree_B2", u: 0.5596, v: 0.7803 },
   "Dodongos Cavern King Dodongo Heart": { place: "DodongoCavern_1F", u: 0.4133, v: 0.2328 },
   "King Dodongo": { place: "DodongoCavern_1F", u: 0.4148, v: 0.2328 },
-  "Jabu Jabus Belly GS Lobby Basement Upper": { place: "InsideJabuJabuBelly_B1", u: 0.4646, v: 0.5405 },
+  "Jabu Jabus Belly GS Before Octorok Room": { place: "InsideJabuJabuBelly_B1", u: 0.4646, v: 0.5405 },
   "Jabu Jabus Belly GS Lobby Basement Lower": { place: "InsideJabuJabuBelly_B1", u: 0.4917, v: 0.493 },
   "Jabu Jabus Belly Barinade Heart": { place: "InsideJabuJabuBelly_2F", u: 0.632, v: 0.5111 },
   "Barinade": { place: "InsideJabuJabuBelly_2F", u: 0.6335, v: 0.5111 },
@@ -2500,7 +2526,7 @@ const PIN_FIXES = {
   "Sheik in Ice Cavern": { place: "IceCavern_1F", u: 0.3002, v: 0.6921 },
   // placed in game by the user with Edit pins (2026-11-26): checks OOTRR's map index had no pin (or a wrong one) for
   "GC Pot Freestanding PoH": { place: "GoronCity", u: 0.5319, v: 0.4991 },
-  "LH Underwater Item": { place: "LakeHylia", u: 0.6274, v: 0.3932 },
+  "LH Ruto's Letter": { place: "LakeHylia", u: 0.6274, v: 0.3932 },
   // the four Hideout jail keys: where each key drops (Obj_Dungeon_SmallKey_GerudoFortress_0N in the remake's
   // GerudoFortress_Adult_Static banc, beside the guard who drops it), the same numbering as their detection flags
   // (IsGet_SmallKey_GerudoFortress.SmallKey0N)
@@ -2516,9 +2542,9 @@ const PIN_FIXES = {
   // placed by the user (2026-12-08): the new Kokiri Forest rewards (1.0.0-nightly.53) and three rocks
   "KF Kokiri Weeding Reward": { place: "KokiriForest", u: 0.4958, v: 0.5814 },  // moved by the user 2026-12-13
   "KF Kokiri Rock Lifting Reward": { place: "KokiriForest", u: 0.367, v: 0.4297 },  // moved by the user 2026-12-13
-  "KF Child Rock 15": { place: "KokiriForest", u: 0.3635, v: 0.4276 },
-  "KF Child Rock 17": { place: "KokiriForest", u: 0.3652, v: 0.4301 },
-  "KF Child Rock 14": { place: "KokiriForest", u: 0.3668, v: 0.4251 },
+  "KF Outside Mido's House Ring Rock 8": { place: "KokiriForest", u: 0.3635, v: 0.4276 },
+  "KF Outside Mido's House Ring Rock 9": { place: "KokiriForest", u: 0.3652, v: 0.4301 },
+  "KF Outside Mido's House Ring Rock 7": { place: "KokiriForest", u: 0.3668, v: 0.4251 },
   // 2026-12-09, the user placed them (Treasure Chest Game rooms, Song of Storms grottos)
   "Market Treasure Chest Game Room 1 Top": { place: "Market", u: 0.2088, v: 0.5517 },
   "Market Treasure Chest Game Room 1 Bottom": { place: "Market", u: 0.2108, v: 0.5517 },
@@ -2531,8 +2557,8 @@ const PIN_FIXES = {
   "Market Treasure Chest Game Room 5 Bottom": { place: "Market", u: 0.2108, v: 0.5517 },
   "Market Treasure Chest Game Room 5 Top": { place: "Market", u: 0.2129, v: 0.5514 },
   "Market Treasure Chest Game Salesman": { place: "Market", u: 0.2088, v: 0.5545 },
-  "HF Storms Grotto Near Moat Adult Remake Crate 1": { place: "HyruleField", u: 0.4137, v: 0.1538 },
-  "HF Storms Grotto Near Moat Adult Remake Crate 2": { place: "HyruleField", u: 0.4137, v: 0.1508 },
+  "HF Tektike Grotto Underwater Crate 2": { place: "HyruleField", u: 0.4137, v: 0.1538 },
+  "HF Tektike Grotto Underwater Crate 1": { place: "HyruleField", u: 0.4137, v: 0.1508 },
   "GV Storms Grotto Adult Remake Pot 1": { place: "GerudoValley", u: 0.3052, v: 0.4038 },
   "GV Storms Grotto Adult Remake Pot 2": { place: "GerudoValley", u: 0.3032, v: 0.4038 },
   "GV Storms Grotto Adult Remake Pot 3": { place: "GerudoValley", u: 0.3032, v: 0.4069 },
@@ -2570,20 +2596,20 @@ const AGES = new Map();
 const MAP_ALSO = {
   "Desert Colossus": ["Spirit Temple Silver Gauntlets Chest", "Spirit Temple Mirror Shield Chest"],
   // the chest is on a Lost Woods ledge at the forest's west edge; the Kokiri Forest pin stays too
-  "Lost Woods": ["KF West Ledge Chest"],
+  "Lost Woods": ["LW Bridge Bean Chest Above Scrub"],
 };
 const pinKey = (c) => c.pk || c.n;
 // Dungeon checks that also show on another floor's map, at the same spot (a dungeon's floors share one frame):
 // the Forest Temple's first room is reached from 1F but drawn on 2F.
 const FLOOR_ALSO = {
   "Forest Temple First Room Chest": ["1F"],
-  "Forest Temple GS First Room": ["1F"],
+  "Forest Temple GS Vine Tree": ["1F"],
 };
 const alsoOnFloor = (n, floor) => (FLOOR_ALSO[n] || []).includes(floor);
 const realName = (k) => k.replace(/ @[^@]*$/, "");
 const AGE_FIXES = {
   // the two Know-it-All Brothers' house pots share an object in OOTRR's data; both ages until checked in game
-  "KF Know it All House Pot 1": null, "KF Know it All House Pot 2": null,
+  "KF Outside Know it All House Pot 2": null, "KF Outside Know it All House Pot 1": null,
   // Saria only gives her gift to child Link, on the bridge out of the forest
   "LW Gift from Saria": "child",
   // the scrub grotto is the same for both ages (OOTRR pins its scrubs on the child map only; the user, 2026-12-06)
@@ -3264,7 +3290,7 @@ function tileOf(item) {
   // a hint can name no item (Way of the Hero, foolish and joke stones, OOTRR 1.0): no tile (2026-12-04, a player's
   // tracker failed to start once such a stone was ticked as heard)
   if (typeof item !== "string") return null;
-  if (!TILE_NAMES) TILE_NAMES = new Set([...INV, ...ARROWS, ...GEAR, ...SOULS, MASTER_SWORD, ...SONGS, ...REWARDS, ...CHILD_TRADE, ...ADULT_TRADE].map((t) => t[0]));
+  if (!TILE_NAMES) TILE_NAMES = new Set([...INV, ...ARROWS, ...GEAR, ...SOULS, MASTER_SWORD, ...SONGS, ...REWARDS, ...CHILD_TRADE, ...ADULT_TRADE, ...ENEMY_SOULS.enemies, ...ENEMY_SOULS.regional].map((t) => t[0]));
   if (TILE_NAMES.has(item)) return item;
   // the Bombchu Bag (1.0.0-nightly.40, its own pouch) is what the Bombchus tile stands for. From .40 on a pack of
   // Bombchus is only ammo: OOTRR's logic finds Bombchus with the bag alone (found_bombchus), so a pack found before
@@ -3419,6 +3445,8 @@ function renderItems() {
     // seven to a row, so the child trade fits on one line and the column needs no scroll bar on a 1080p screen (2026-12-04)
     h("h2", {}, "Child trade"), h("div", { class: g + " trade" }, CHILD_TRADE.map(tile)),
     h("h2", {}, "Adult trade"), h("div", { class: g + " trade" }, ADULT_TRADE.map(tile)),
+    ...(enemySoulTiles().length ? [h("h2", { title: enemySoulMode() === "regional" ? "Enemy souls by region: a dungeon's or area's enemies appear once its soul is found." : "Enemy souls: each kind of enemy appears once its soul is found." }, "Enemy souls"),
+      h("div", { class: g + " trade esouls" }, enemySoulTiles().map(tile))] : []),
   ];
   if (wide) { el.replaceChildren(...K(main)); el2.replaceChildren(...K(more)); }
   else { el.replaceChildren(...K(main, more)); el2.replaceChildren(); }
@@ -4140,7 +4168,7 @@ const OWN_FLAGS = {
   "DMC Great Fairy Reward": ["HavePlayedEvent.Dm_Title_0100"],
   // the bottle in Lake Hylia: its pickup tag sets this (OOTRR pickup_packs.json), whatever item it holds; OOTRR has
   // no tracker target for it. Confirmed in a real save 2026-11-18 (set with Ruto's Letter there)
-  "LH Underwater Item": ["Get_StoneOfWater_GetRutoLetter"],
+  "LH Ruto's Letter": ["Get_StoneOfWater_GetRutoLetter"],
   // the Ocarina of Time in the castle moat: OOTRR's own pickup flag (door_gate.rs PICKED), set however the item
   // was shuffled. Confirmed in a real save 2026-11-21 (OOTRR's target only looks for the vanilla Ocarina's get event)
   "HF Ocarina of Time Item": ["HavePlayedEvent.HyruleField_DoorOfTime_GetOcarinaOfTime"],
@@ -4283,7 +4311,7 @@ const EXTRA_FLAGS = {
   "GC Medigoron": ["HaveTalked_Special.Npc_Goron_Medigoron_Adult_Talk_Event26"],
   // confirmed in a real save: opening it sets the Lost Woods chest object's flag (OOTRR's "LW Near Shortcuts
   // Grotto Chest" object), not the Kokiri Forest one OOTRR's data names
-  "KF West Ledge Chest": ["IsTreasureBoxOpen.17479747339356189279"],
+  "LW Bridge Bean Chest Above Scrub": ["IsTreasureBoxOpen.17479747339356189279"],
   // King Dodongo's Heart: its pickup left no mark in the save (2026-11-22), so the boss being beaten stands in for
   // it, then the placed item's count (BOSS_HEART_WAIT). Gohma's and Bongo Bongo's have pickup marks (DROP_FLAGS).
   // Queen Gohma's Heart: its own pickup flag when the heart is there (confirmed 2026-11-22 with Bombs (20)), but with
@@ -4319,7 +4347,7 @@ const OOTRR_FLAGS = {
   "DMC Deku Scrub": ["DeathMountain_Enemy_Scrub_Business_HeartPiece_01"],
   "LW Deku Scrub Near Bridge": ["LostWood_Enemy_Scrub_Business_DekuStickPouch_01"],
   "LW Deku Scrub Grotto Front": ["Lostwood_Enemy_Scrub_Business_DekuNutsPouch_01"],
-  "HF Deku Scrub Grotto": ["HyruleField_Enemy_Scrub_Business_HeartPiece_01"],
+  "HF Paradox Deku Scrub Grotto": ["HyruleField_Enemy_Scrub_Business_HeartPiece_01"],
   "LW Deku Scrub Grotto Rear": ["HavePlayedEvent.Enemy_Scrub_Business_DekuStick_01"],
   "Jabu Jabus Belly Deku Scrub": ["HavePlayedEvent.Enemy_Scrub_Business_RedPotion_01"],
   // 1.0.0-nightly.47: every menu scrub (data/scrubs_b.json; OOTRR reuses spare flags for the new ones)
@@ -4400,7 +4428,7 @@ const OWN_KEYS = {
   // the bottle under the lake: with anything but Ruto's Letter there, OOTRR swaps in the placed item's pickup and adds
   // a saved row for the spot's hash (slice/pickups.rs NEW_ROWS / ALWAYS), so the letter's flag (OWN_FLAGS) stays unset.
   // A player's report 2026-11-27 (desktop app): picked up and not ticked
-  "LH Underwater Item": ["474136620438465634"],
+  "LH Ruto's Letter": ["474136620438465634"],
 };
 function detectMap() {
   const out = detectMapBase();
@@ -4615,7 +4643,7 @@ function applyPeek(p, label) {
   // to the next is a key picked up and adds to the count; a drop is a key spent and is ignored.
   const held = (S.auto.held ||= {});
   const silverItems = new Set(SILVER.map(([, , it]) => it));
-  for (let [n, v] of Object.entries(Auto.items(p, { silverShuffled: silverShuffled(), childWallet: childWalletOn() }))) {
+  for (let [n, v] of Object.entries(Auto.items(p, { silverShuffled: silverShuffled(), childWallet: childWalletOn(), soulFlags: Object.fromEntries(enemySoulTiles().map(([n]) => [n, ((DATA.enemy_souls || {}).flags || {})[n]]).filter(([, f]) => f)) }))) {
     // silver rupees: the save's flags are permanent, so its count stands as read (an older read may have
     // counted the room's own flags, which the rupees on the old spots set when they're shuffled)
     if (silverItems.has(n)) { S.auto.items[n] = Math.min(v, 5); continue; }

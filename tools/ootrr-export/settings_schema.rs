@@ -13,6 +13,10 @@ fn main() {
                     o.put("wire", s.wire_value().to_json());
                     // 1.0.0-nightly.44: a "ticked" multi writes the boxes left unticked, not the ticked ones
                     if s.ticked { o.put("ticked", Json::Bool(true)); }
+                    // 1.0.0-nightly.69: a choice's code in settings strings, where it isn't its place in the list
+                    if let Json::Obj(fields) = o { for (k, v) in fields.iter_mut() { if k != "choices" { continue; } if let Json::Arr(cs) = v {
+                        for (c, cj) in s.choices.iter().zip(cs.iter_mut()) { if let Some(w) = c.wire { cj.put("wire", Json::Int(w as i64)); } }
+                    } } }
                 }
             }
         }

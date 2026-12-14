@@ -26,8 +26,12 @@ kits.killkit={'Kokiri Sword':1,'Megaton Hammer':1,'Hylian Shield':1,'Magic Meter
 // a child with only Deku Sticks (and the Song of Storms): the old can_kill_redead lets Sticks kill a Redead, OOTRR's
 // kill rules don't (HF Storms Grotto Near Kakariko Redead Chest). Turning the kill helpers off fails this one
 kits.sticks={'Ocarina':1,'Song of Storms':1,'Deku Stick Drop':1,'Buy Deku Stick (1)':1};
+// 1.0.0-nightly.69 Shuffle Enemy Souls: late as adult with every soul (by kind and by region), and with half of them,
+// so a soul's rules show in both directions
+kits.souls={...kits.late,'Time Travel':1}; for (const n of [...data.enemy_souls.enemies,...data.enemy_souls.regional]) kits.souls[n]=1;
+kits.halfsouls={...kits.late,'Time Travel':1}; [...data.enemy_souls.enemies,...data.enemy_souls.regional].forEach((n,i)=>{ if(i%2===0) kits.halfsouls[n]=1; });
 let bad=0;
-const LIST=['default','keysanity','wild','dungeons','dungeons_plain','rewards','rewards_own','door08a','door08b','door08c','prel08','night1','night2','night3','night4','night5','night6','night7','night8','night9','night10','night11','night12','night13','night14','night15','night16','night17','bridge6','bridge3','block1','block2','night18','night19','night20','night21','night22','night23','bosses','bosses_age','tcg','grottos','grottos_er'];
+const LIST=['default','keysanity','wild','dungeons','dungeons_plain','rewards','rewards_own','door08a','door08b','door08c','prel08','night1','night2','night3','night4','night5','night6','night7','night8','night9','night10','night11','night12','night13','night14','night15','night16','night17','bridge6','bridge3','block1','block2','night18','night19','night20','night21','night22','night23','bosses','bosses_age','tcg','grottos','grottos_er','souls','souls_regional','souls_kills'];
 for (const f of (process.env.ONLY ? process.env.ONLY.split(',') : LIST)) {
   const text=fs.readFileSync(`${SEEDS}/${f}.ootrr`,'utf8'); const sd=Seed.parseFile(text,data);
   const settings=Seed.applySwitches(data.settings,sd.switches);
@@ -48,6 +52,9 @@ for (const f of (process.env.ONLY ? process.env.ONLY.split(',') : LIST)) {
   w.locs.forEach((l,k)=>{if(l.event!==null||placed.has(l.name))return;const v=(sd.shops&&sd.shops[l.name]&&sd.shops[l.name].item)||data.vanilla[l.name];if(v!==undefined){const i=w.items.find(v);if(i!==undefined)p[k]=i;}});
   for (const [kn,kit] of Object.entries(kits)) {
     const inv={...always}; for (const [n,c] of Object.entries(sd.start)) inv[n]=Math.max(inv[n]||0,c); for (const [n,c] of Object.entries(kit)) inv[n]=Math.max(inv[n]||0,c);
+    // OOTRR's world has only the seed's own grouping of enemy souls as items
+    const souls=sd.vals.shuffle_enemy_souls===true?data.enemy_souls[sd.vals.enemy_souls_mode==='regional'?'regional':'enemies']:[];
+    for (const n of [...data.enemy_souls.enemies,...data.enemy_souls.regional]) if (!souls.includes(n)) delete inv[n];
     const counts=Object.entries(inv).map(([n,c])=>[w.items.find(n),c]).filter(x=>x[0]!==undefined);
     const s=new E.Search(w,counts).run(p);
     const js=[...placed].filter(n=>w.lix.has(n)&&s.locAccess(w.lix.get(n))).sort();

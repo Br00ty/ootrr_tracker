@@ -513,6 +513,59 @@ const Engine = (() => {
     });
   }
 
+  // ---------- enemy souls (1.0.0-nightly.69, enemy_souls.rs, slice/soul_rules.rs) ----------
+  // The logic switch ootrr_enemy_souls is "true" (a soul per enemy kind) or "regional" (a soul per dungeon and area).
+  // By kind: every Gold Skulltula location needs the Skulltula soul, the Deku Baba stick and nut drops the Deku Baba
+  // soul, the 5 Big Poes the Poe soul and LW Skull Kid the Skull Kid soul (apply), and each helper's has_soul(X) becomes
+  // the item X_Soul (text). By region: every Gold Skulltula location, and every rule that uses a can_kill_* helper (not
+  // can_kill_scrub), needs its region's soul; the regions' souls come from OOTRR (data.enemy_souls). Both happen after the
+  // Skulltula rules and the enemy kill rules' grotto chests, before the other switches add their spots (slice/logic.rs)
+  const soulMode = (st) => { const v = st && st.ootrr_enemy_souls; return v === true || v === "true" ? "enemies" : v === "regional" ? "regional" : null; };
+  const SOUL_EARLY = ["enemy_kill_rules=on", "skull_rules=strict"];
+  const SOUL_BABA = [["Deku Tree Lobby", "Deku_Tree_Soul"], ["Forest Temple NW Outdoors", "Forest_Temple_Soul"], ["Forest Temple NE Outdoors", "Forest_Temple_Soul"], ["KF Outside Deku Tree", "Kokiri_Forest_Soul"]];
+  const SOUL_EVENTS = ["Deku Baba Sticks", "Deku Baba Nuts"];
+  const SOUL_LOCS = [["Market Guard House", "Market 5 Big Poes", "Poe_Soul", "Hyrule_Field_Soul"], ["Lost Woods", "LW Skull Kid", "Skull_Kid_Soul", "Lost_Woods_Soul"]];
+  const soulGs = (n) => { const b = n.split(" @ ")[0]; return b.includes(" GS ") || b.endsWith(" GS"); };
+  const soulKill = (r) => String(r).split(/[^A-Za-z0-9_]/).some((t) => t.startsWith("can_kill_") && t !== "can_kill_scrub");
+  // what needs which soul, read from the world with only the early switches: "l|loc", "e|region|event", "x|region|to"
+  function soulWraps(data, switches, mode) {
+    const early = buildWorld.patched(data, switches.filter((s) => SOUL_EARLY.includes(s)));
+    const S = data.enemy_souls || {}, out = new Map(), reg = mode === "regional";
+    // toks: the souls in the order OOTRR adds them (by region, a Deku Baba drop or the Poes / Skull Kid first, then a
+    // kill rule's region soul on top, as apply_regional's later pass sees the wrapped rule)
+    const add = (k, rule, toks) => { toks = toks.filter(Boolean); if (toks.length && typeof rule === "string") out.set(k, { rule, toks }); };
+    const kill = (rule, r, first) => reg && soulKill(rule) ? (S.regions || {})[r.n] : null;
+    for (const r of early) {
+      const baba = SOUL_BABA.find(([n]) => n === r.n), extra = SOUL_LOCS.filter(([n]) => n === r.n);
+      for (const [n, rule] of Object.entries(r.l || {})) {
+        const b = n.split(" @ ")[0];
+        if (soulGs(n)) { add(`l|${n}`, rule, [reg ? (S.gs || {})[b] : "Skulltula_Soul"]); continue; }
+        const x = extra.find(([, l]) => l === b);
+        const first = baba && SOUL_EVENTS.includes(b) ? (reg ? baba[1] : "Deku_Baba_Soul") : x ? (reg ? x[3] : x[2]) : null;
+        add(`l|${n}`, rule, [first, kill(rule, r)]);
+      }
+      for (const [n, rule] of Object.entries(r.e || {})) add(`e|${r.n}|${n}`, rule, [baba && SOUL_EVENTS.includes(n) ? (reg ? baba[1] : "Deku_Baba_Soul") : null, kill(rule, r)]);
+      for (const [to, rule] of Object.entries(r.x || {})) add(`x|${r.n}|${to}`, rule, [kill(rule, r)]);
+    }
+    return out;
+  }
+  // wraps the rules that are still the early world's (a later switch that changes one brings its own); a check the
+  // grotto switch moves keeps its rule, so locations go by name wherever they are
+  function soulApply(by, wraps) {
+    const w = (k, rule) => { const x = wraps.get(k); return x && x.rule === rule ? x.toks.reduce((s, t) => `(${String(s).trim()}) and ${t}`, rule) : rule; };
+    for (const r of by.values()) {
+      for (const [n, rule] of Object.entries(r.l || {})) r.l[n] = w(`l|${n}`, rule);
+      for (const [n, rule] of Object.entries(r.e || {})) r.e[n] = w(`e|${r.n}|${n}`, rule);
+      for (const [to, rule] of Object.entries(r.x || {})) r.x[to] = w(`x|${r.n}|${to}`, rule);
+    }
+  }
+  // text(): has_soul(X) in the helpers becomes the item X_Soul (by kind only)
+  function soulText(helpers) {
+    const out = {};
+    for (const [k, v] of Object.entries(helpers || {})) out[k] = typeof v === "string" ? v.replace(/has_soul\(\s*([A-Za-z0-9_]+)\s*\)/g, "$1_Soul") : v;
+    return out;
+  }
+
   // Shuffle Child Wallet (1.0.0-nightly.53, child_wallet.rs): the Child's Wallet is the first Progressive_Wallet,
   // so every rule counts one more (shift: a bare Progressive_Wallet asks for 2, (Progressive_Wallet, n) for n + 1),
   // the helpers too, and the locations and events that cost rupees (data.child_paid, PAID) also need one (gate_all;
@@ -597,10 +650,11 @@ const Engine = (() => {
     const souls = soulsOf(settings), skN = skullTokens(settings), child = childOn(settings);
     const skM = skullWallets(settings) === null ? null : skullWallets(settings) + (child ? 1 : 0);
     const kills = switches.includes(KILLS) && data.switch_helpers && data.switch_helpers[KILLS];
-    if (strictOn(settings) || souls.length || skN !== null || skM !== null || child || kills) {
+    const eSouls = soulMode(settings);
+    if (strictOn(settings) || souls.length || skN !== null || skM !== null || child || kills || eSouls) {
       // as slice/logic.rs: the switches' patches, then the boss souls, then the Skulltula repeat reward, then the
       // Temporary Logic Fix, then the world
-      let list = buildWorld.patched(data, switches);
+      let list = buildWorld.patched(data, switches, eSouls);
       if (souls.length) list = soulRegions(list, souls);
       let d = data;
       if (child) {
@@ -621,8 +675,9 @@ const Engine = (() => {
         }
       }
       if (kills) d = { ...d, helpers: killHelpers(d.helpers, kills) };
+      if (eSouls === "enemies") d = { ...d, helpers: soulText(d.helpers) };
       if (strictOn(settings)) list = strictRegions(d, list, settings);
-      return buildWorld({ ...d, regions: list }, { ...settings, sanity_logic_fix: false, boss_souls: "off", ootrr_skull_repeat_tokens: null, ootrr_skull_repeat_shops: null, ootrr_child_wallet: null }, []);
+      return buildWorld({ ...d, regions: list }, { ...settings, sanity_logic_fix: false, boss_souls: "off", ootrr_skull_repeat_tokens: null, ootrr_skull_repeat_shops: null, ootrr_child_wallet: null, ootrr_enemy_souls: null }, []);
     }
     const items = new Items();
     for (const [n, adv] of data.items) items.add(n, !!adv);
@@ -692,8 +747,9 @@ const Engine = (() => {
 
   // the region list with the switches' patches: each switch's patch adds, changes or removes single locations,
   // events and exits, so patches of several switches that touch the same region combine
-  buildWorld.patched = function (data, switches = []) {
-    if (!switches.length) return data.regions;
+  buildWorld.patched = function (data, switches = [], eSouls = null) {
+    if (!switches.length && !eSouls) return data.regions;
+      const wraps = eSouls ? soulWraps(data, switches, eSouls) : null;
       const by = new Map(data.regions.map((r) => [r.n, { ...r, l: { ...(r.l || {}) }, e: { ...(r.e || {}) }, x: { ...(r.x || {}) } }]));
       for (const sw of switches) {
         for (const [n, d] of Object.entries((data.patches || {})[sw] || {})) {
@@ -708,6 +764,7 @@ const Engine = (() => {
           if ("t" in d) r.t = d.t;
         }
       }
+      if (wraps) soulApply(by, wraps);
       // Grotto Shuffle (1.0.0-nightly.60, grotto_shuffle.rs prepare MOVES/MORE_MOVES): spots inside a grotto move into
       // its region. OOTRR moves them after the other spot switches have added theirs (slice/logic.rs), so the grotto
       // patch alone can't carry the remake spots: they're moved here, once every patch is in (take(): every copy of the
@@ -735,11 +792,11 @@ const Engine = (() => {
       }
       return [...by.values()];
       };
-  // the user, 2026-12-10: LH GS Small Island is out on the lake, where its Lake Hylia pin is, not in the HF South Gossip
-  // Stone Grotto (OOTRR's grotto patch puts it there; reported to REALAZK)
-  const GROTTO_KEEP = [["LH GS Small Island", "Lake Hylia"]];
+  // (LH GS Small Island, now LH GS Crawl Spot: the user, 2026-12-10, it's out on the lake, not in the HF South Gossip
+  // Stone Grotto; 1.0.0-nightly.69 dropped OOTRR's move into the grotto, so nothing is kept back now)
+  const GROTTO_KEEP = [];
   // the 32 grotto rooms of OOTRR's Grotto Shuffle (grotto_shuffle.rs GROTTOS, as Seed.GROTTOS)
-  const GROTTO_ROOMS = new Set(["KF Storms Grotto", "LW Near Shortcuts Grotto", "Deku Theater", "LW Scrubs Grotto", "SFM Wolfos Grotto", "SFM Fairy Grotto", "SFM Storms Grotto", "HF Inside Fence Grotto", "HF Storms Grotto Near Moat", "HF Open Grotto", "HF Storms Grotto Near Kakariko", "HF Cow Grotto", "HF Grotto South of LLR Tower", "HF South Gossip Stone Grotto", "HF Grotto Near Zora River", "LH Grotto", "Kak Redead Grotto", "Kak Open Grotto", "DMT Storms Grotto", "DMT Cow Grotto", "GC Grotto", "DMC Upper Grotto", "DMC Hammer Grotto", "ZR Open Grotto", "ZR Storms Grotto", "ZR Fairy Grotto", "ZD Storms Grotto", "Colossus Grotto", "GV Octorok Grotto", "GV Storms Grotto", "HC Storms Grotto", "HF Grotto South of LLR Wall"]);
+  const GROTTO_ROOMS = new Set(["KF Storms Grotto", "LW Near Shortcuts Grotto", "Deku Theater", "LW Scrubs Grotto", "SFM Wolfos Grotto", "SFM Fairy Grotto", "SFM Storms Grotto", "HF Inside Fence Grotto", "HF Tektike Grotto", "HF Open Grotto", "HF Storms Grotto Near Kakariko", "HF Cow Grotto", "HF Grotto South of LLR Tower", "HF South Gossip Stone Grotto", "HF Grotto Near Zora River", "LH Grotto", "Kak Redead Grotto", "Kak Open Grotto", "DMT Storms Grotto", "DMT Cow Grotto", "GC Grotto", "DMC Upper Grotto", "DMC Hammer Grotto", "ZR Open Grotto", "ZR Storms Grotto", "ZR Fairy Grotto", "ZD Storms Grotto", "Colossus Grotto", "GV Octorok Grotto", "GV Storms Grotto", "HC Storms Grotto", "HF Grotto South of LLR Wall"]);
   const GROTTO_OPENER = /^can_open_(storm|bomb)_grotto$/;
   // drops a grotto opener that's a top-level "and" term of a rule (an opener inside brackets or an "or" stays)
   function dropOpener(rule) {
@@ -760,16 +817,18 @@ const Engine = (() => {
   const GROTTO_MOVES = [
     ["HF Storms Grotto Near Kakariko Redead Chest", "HF Storms Grotto Near Kakariko"], ["SFM Wolfos Grotto Chest", "SFM Wolfos Grotto"],
     ["SFM Time Block Grotto Chest", "SFM Storms Grotto"],
-    ...[1, 2, 3, 4, 5, 6, 7].map((i) => [`Kak Hole Beehive ${i}`, "Kak Redead Grotto"]),
+    ...[1, 2, 3, 4, 5, 6, 7].map((i) => [`Kak Bombable Grotto Beehive ${i}`, "Kak Redead Grotto"]),
     // (not OOTRR's LH GS Small Island into HF South Gossip Stone Grotto: the user, 2026-12-10: it's out on the lake, where
     // its Lake Hylia pin is, not in a grotto. Reported to REALAZK)
     // (not OOTRR's HF Child Zora River Waterfall Blue Rupee and Green Rupee 1-8 into HF Grotto Near Zora River: the user,
     // 2026-12-10: they're out in Hyrule Field by the waterfall, not in the grotto, so they stay in Hyrule Field; the
     // grotto's own rupees, HF Grotto Near Zora River Green Rupee 1-3, are in its region already. Reported to REALAZK)
-    ["LLR Talons House Pot 1", "HF Cow Grotto"], ["HF Cow Grotto Adult Remake Crate 1", "HF Grotto South of LLR Tower"],
-    ["LLR Front Pot 4", "HF Grotto South of LLR Wall"], ["LLR Rain Shed Pot 1", "HF Grotto South of LLR Wall"],
-    ["LLR Rain Shed Pot 2", "HF Grotto South of LLR Wall"], ["LLR Rain Shed Pot 3", "HF Grotto South of LLR Wall"],
-    ["SFM Adult Grass 1", "SFM Fairy Grotto"], ["SFM Adult Grass 6", "SFM Fairy Grotto"], ["SFM Child Grass 1", "SFM Fairy Grotto"], ["SFM Child Grass 6", "SFM Fairy Grotto"],
+    // 1.0.0-nightly.69 renamed the pots OOTRR moved by save key, and put them in their own regions: HF Cow Grotto Pot 1
+    // (was LLR Talons House Pot 1) in the HF Cow Grotto, LLR Scrub Grotto Pot 1-4 (were LLR Front Pot 4 and LLR Rain Shed
+    // Pot 1-3) in the ranch's own LLR Grotto. OOTRR's move list still has the old names, which are now other, real Lon
+    // Lon Ranch pots, so it moves those into the grottos; the tracker doesn't (reported to REALAZK).
+    // (nor HF Wetlands Grotto Adult Crate, was HF Cow Grotto Adult Remake Crate 1: .69 has it in the HF Cow Grotto and
+    // dropped its move; nor the four SFM grass, now SFM Maze Grass, in the meadow's maze, not the fairy grotto)
     ...[1, 2, 3, 4].map((i) => [`Zora River Adult Remake Pot ${i}`, "ZR Storms Grotto"]),
     ...[1, 2, 3, 4].map((i) => [`Zora River Child Remake Pot ${i}`, "ZR Storms Grotto"]),
   ];
