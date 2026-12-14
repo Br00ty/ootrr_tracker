@@ -68,6 +68,7 @@ const Seed = (() => {
   // Choice lists a setting had before 0.8, which a settings string's choice numbers point into
   // (0.8 dropped Kokiri Forest's Closed Deku and Kakariko's old Closed, and renamed Zelda's Letter to Closed)
   const OLD_CHOICES = { open_forest: ["open", "closed_deku", "closed"], open_kakariko: ["open", "closed", "closed"] };
+  const byCode = (s, i) => (s.codes ? s.choices[s.codes.indexOf(i)] : s.choices[i]);
   function decodeSettings(text, schema, legacy, gen) {
     const m = /^OOTRR(\d+)-(.*)$/i.exec(text.trim());
     if (!m) throw new Error("the settings string must start with OOTRR and a version");
@@ -96,9 +97,10 @@ const Seed = (() => {
       let v;
       switch (s.kind) {
         case "toggle": v = p.take(1)[0] === 1; break;
-        case "choice": { const i = Number(p.varint()); v = (legacy && OLD_CHOICES[s.id] || (pre5 && PRE5_CHOICES[s.id] && PRE5_CHOICES[s.id](s.choices)) || s.choices)[i]; if (v === undefined) { warn.push(`${s.id}: unknown choice ${i}`); continue; } break; }
+        // 1.0.0-nightly.69 (string.rs choice_by_wire): a choice with a code of its own (s.codes) is read by that code
+        case "choice": { const i = Number(p.varint()), old = (legacy && OLD_CHOICES[s.id]) || (pre5 && PRE5_CHOICES[s.id] && PRE5_CHOICES[s.id](s.choices)); v = old ? old[i] : byCode(s, i); if (v === undefined) { warn.push(`${s.id}: unknown choice ${i}`); continue; } break; }
         case "number": v = unzig(p.varint()); break;
-        case "multi": { const c = Number(p.varint()); v = []; for (let i = 0; i < c; i++) { const x = s.choices[Number(p.varint())]; if (x !== undefined) v.push(x); }
+        case "multi": { const c = Number(p.varint()); v = []; for (let i = 0; i < c; i++) { const x = byCode(s, Number(p.varint())); if (x !== undefined) v.push(x); }
           // a "ticked" multi (1.0.0-nightly.44, string.rs) stores the boxes left unticked
           if (s.ticked) { const off = new Set(v); v = s.choices.filter((x) => !off.has(x)); }
           break; }
@@ -306,6 +308,9 @@ const Seed = (() => {
     if (v.enemy_randomizer !== undefined && v.enemy_randomizer !== "off" && v.enemy_randomizer !== false && !olderThan(gen, NIGHTLY65)) out.push(["enemy_kill_rules", "on"]);
     // child_wallet.rs: the Child's Wallet is an item (the wallet rules count one more, see childWallet)
     if (v.shuffle_child_wallet === true) out.push(["ootrr_child_wallet", "true"]);
+    // 1.0.0-nightly.69 Shuffle Enemy Souls (enemy_souls.rs read/read_mode, support.rs Plan::logic): "true" with a soul per
+    // enemy kind, "regional" with one per dungeon and area (Enemy Soul Grouping)
+    if (v.shuffle_enemy_souls === true) out.push(["ootrr_enemy_souls", v.enemy_souls_mode === "regional" ? "regional" : "true"]);
     // No Logic (slice/no_logic.rs) turns every rule True in OOTRR's own world (its LOGIC_KEY). The tracker keeps the
     // real logic for these seeds, as OOTRR's real_world does for their playthrough: "in logic" still means what the
     // normal logic would let you reach, which is what a player wants to see (all green would say nothing)
@@ -435,6 +440,23 @@ const Seed = (() => {
   function withReward(start, seedText, vals) {
     const r = startReward(seedText, vals.start_reward);
     return r ? { ...start, [r]: Math.max(start[r] || 0, 1) } : start;
+  }
+  // Shuffle Enemy Souls (1.0.0-nightly.69, enemy_souls.rs starting_souls_for): the souls the seed starts with, which
+  // aren't in its placements (Starting Enemy Souls, drawn from the seed's text)
+  function startSouls(seedText, vals, data) {
+    if (!vals || vals.shuffle_enemy_souls !== true) return [];
+    const all = [...(((data && data.enemy_souls) || {})[vals.enemy_souls_mode === "regional" ? "regional" : "enemies"] || [])];
+    const n = Math.min(clampN(vals.starting_enemy_souls, 0, 0, all.length), all.length);
+    if (!n) return [];
+    hintRng(`${seedText}/starting_enemy_souls`).shuffle(all);
+    return all.slice(0, n).sort();
+  }
+  function withSouls(start, seedText, vals, data) {
+    const s = startSouls(seedText, vals, data);
+    if (!s.length) return start;
+    const out = { ...start };
+    for (const it of s) out[it] = Math.max(out[it] || 0, 1);
+    return out;
   }
   // the items of the skipped story's checks count as starting items
   function withSkipped(start, vals, placements) {
@@ -652,6 +674,21 @@ const Seed = (() => {
   const NIGHTLY65 = "1.0.0-nightly.20261211.65";
   const RENAMES65 = { "HF Rocks Near Cow Grotto Chest": "HF Paradox Chest" };
   const HIDEOUT33 = [["Hideout Break Room Pot 2", "GF Hideout Hole Pot"], ["Hideout 4 Torch Jail Pot 1", "Hideout Break Room Pot 2"], ["Hideout 2 Torch Jail Pot 2", "Hideout Kitchen Pot 1"]];
+  // 1.0.0-nightly.69 ("massive overhaul for Logic") renamed about 430 checks, matched here by their save keys, and
+  // renumbered some (Market Guard House Child Pot 2 is now Pot 8, and Pot 8 is Pot 38), so the map is applied all at
+  // once, by the seed's generator, never chained. A classic pot whose remake twin took its name gives way to the twin
+  const NIGHTLY69 = "1.0.0-nightly.20261214.69";
+  const RENAMES69 = {"Bottom of the Well Back Left Bombable Chest": "Bottom of the Well Back Left Fake Wall Chest", "Bottom of the Well Basement Pot 10": "Bottom of the Well Basement Beneath Keese Locked Room Pot 2", "Bottom of the Well Basement Pot 11": "Bottom of the Well Deku Baba Locked Room Pot 2", "Bottom of the Well Basement Pot 12": "Bottom of the Well Basement Near Pond Pot", "Bottom of the Well Basement Pot 4": "Bottom of the Well Center Right Underwater Pot", "Bottom of the Well Basement Pot 5": "Bottom of the Well Front Left Pot 1", "Bottom of the Well Basement Pot 6": "Bottom of the Well Basement Beneath Keese Locked Room Pot 1", "Bottom of the Well Behind Fake Walls Remake Pot 1": "Bottom of the Well Underwater Middle Left Pot", "Bottom of the Well Behind Fake Walls Remake Pot 2": "Bottom of the Well Center Skulltula Pot 1", "Bottom of the Well Behind Fake Walls Remake Pot 3": "Bottom of the Well Center Skulltula Pot 2", "Bottom of the Well Behind Fake Walls Remake Pot 4": "Bottom of the Well Underwater Near Entrance 1", "Bottom of the Well Behind Fake Walls Remake Pot 5": "Bottom of the Well Basement Exit Pot 1", "Bottom of the Well Behind Fake Walls Remake Pot 6": "Bottom of the Well Entrance Pot 1", "Bottom of the Well Behind Fake Walls Remake Pot 7": "Bottom of the Well Underwater Near Entrance 2", "Bottom of the Well Behind Fake Walls Remake Pot 8": "Bottom of the Well Front Center Underwater Pot 1", "Bottom of the Well Behind Fake Walls Remake Pot 9": "Bottom of the Well Entrance Pot 2", "Bottom of the Well Behind Locked Doors Remake Pot 1": "Bottom of the Well Like Like Room Pot 1", "Bottom of the Well Behind Locked Doors Remake Pot 2": "Bottom of the Well Deku Baba Locked Room Pot 3", "Bottom of the Well Behind Locked Doors Remake Pot 3": "Bottom of the Well Deku Baba Locked Room Pot 1", "Bottom of the Well Behind Locked Doors Remake Pot 4": "Bottom of the Well Gibdo Room Upper Left Coffin Pot", "Bottom of the Well Front Center Bombable Chest": "Bottom of the Well Front Center Crawl Underwater Chest", "Bottom of the Well Grass 1": "Bottom of the Well Basement Right of Exit Behind Boulder Grass 1", "Bottom of the Well Grass 2": "Bottom of the Well Basement Right of Exit Behind Boulder Grass 3", "Bottom of the Well Grass 3": "Bottom of the Well Basement Right of Exit Behind Boulder Grass 2", "Bottom of the Well Grass 4": "Bottom of the Well Basement Behind Boulder Near Redead Grass 1", "Bottom of the Well Grass 5": "Bottom of the Well Basement Behind Boulder Near Redead Grass 2", "Bottom of the Well Grass 6": "Bottom of the Well Basement Behind Boulder Near Redead Grass 3", "Bottom of the Well Grass 7": "Bottom of the Well Basement Behind Boulder Near Redead Grass 4", "Bottom of the Well Grass 8": "Bottom of the Well Basement Behind Boulder Near Redead Grass 5", "Bottom of the Well Grass 9": "Bottom of the Well Basement Behind Boulder Near Redead Grass 6", "Bottom of the Well Invisible Chest": "Bottom of the Well Invisible High Chest", "Bottom of the Well Main Area Remake Pot 1": "Bottom of the Well Basement Beneath Fire Keese Room Pot 1", "Bottom of the Well Main Area Remake Pot 2": "Bottom of the Well Basement Beneath Fire Keese Room Pot 2", "Bottom of the Well Main Area Remake Pot 3": "Bottom of the Well Deadhand Area Second Floor Pot 1", "Bottom of the Well Main Area Remake Pot 4": "Bottom of the Well Deadhand Area Second Floor Pot 2", "Bottom of the Well Main Area Remake Pot 5": "Bottom of the Well Gibdo Room Lower Right Coffin Pot", "Bottom of the Well Main Area Remake Pot 6": "Bottom of the Well Deadhand Area Second Floor Pot 3", "Bottom of the Well Near Entrance Pot 1": "Bottom of the Well Underwater Near Entrance 3", "Bottom of the Well Near Entrance Pot 2": "Bottom of the Well Underwater Near Entrance 4", "Bottom of the Well Underwater Left Chest": "Bottom of the Well Invisible Gap Chest", "DMC Adult Rock 1": "DMC Upper Grotto Adult Rock 1", "DMC Adult Rock 10": "DMC Upper Near Climbable Wall Adult Rock 1", "DMC Adult Rock 11": "DMC Fire Temple Entrance Adult Rock 2", "DMC Adult Rock 12": "DMC Upper Near Climbable Wall Adult Rock 2", "DMC Adult Rock 13": "DMC Fire Temple Entrance Adult Rock 3", "DMC Adult Rock 14": "DMC Fire Temple Entrance Adult Rock 1", "DMC Adult Rock 15": "DMC Upper Near Thin Bridge Adult Rock", "DMC Adult Rock 16": "DMC Upper Near Gossip Stone Adult Rock 1", "DMC Adult Rock 17": "DMC Upper Near Gossip Stone Adult Rock 2", "DMC Adult Rock 2": "DMC Upper Grotto Adult Rock 2", "DMC Adult Rock 3": "DMC Upper Grotto Adult Rock 3", "DMC Adult Rock 4": "DMC Upper Grotto Adult Rock 4", "DMC Adult Rock 5": "DMC Upper Grotto Adult Rock 5", "DMC Adult Rock 6": "DMC Outside Upper Grotto Adult Rock 1", "DMC Adult Rock 7": "DMC Upper Near Boulder Adult Rock", "DMC Adult Rock 8": "DMC Outside Upper Grotto Adult Rock 2", "DMC Adult Rock 9": "DMC Near Outside Upper Grotto Adult Rock", "DMC Central Rock Green Rupee 1": "DMC Pierre Platform Green Rupee 4", "DMC Central Rock Green Rupee 2": "DMC Pierre Platform Green Rupee 5", "DMC Central Rock Green Rupee 3": "DMC Pierre Platform Green Rupee 6", "DMC Central Rock Green Rupee 4": "DMC Pierre Platform Green Rupee 3", "DMC Central Rock Green Rupee 5": "DMC Pierre Platform Green Rupee 2", "DMC Central Rock Green Rupee 6": "DMC Pierre Platform Green Rupee 1", "DMC Central Rock Purple Rupee": "DMC Pierre Platform Purple Rupee", "DMC Child Rock 1": "DMC Upper Grotto Rock 1", "DMC Child Rock 10": "DMC Upper Near Climbable Wall Rock 1", "DMC Child Rock 12": "DMC Upper Near Climbable Wall Rock 2", "DMC Child Rock 15": "DMC Upper Near Thin Bridge Rock", "DMC Child Rock 16": "DMC Upper Near Gossip Stone Rock 1", "DMC Child Rock 17": "DMC Upper Near Gossip Stone Rock 2", "DMC Child Rock 2": "DMC Upper Grotto Rock 2", "DMC Child Rock 3": "DMC Upper Grotto Rock 3", "DMC Child Rock 4": "DMC Upper Grotto Rock 4", "DMC Child Rock 5": "DMC Upper Grotto Rock 5", "DMC Child Rock 6": "DMC Outside Upper Grotto Rock 1", "DMC Child Rock 7": "DMC Upper Near Boulder Rock", "DMC Child Rock 8": "DMC Outside Upper Grotto Rock 2", "DMC Child Rock 9": "DMC Near Outside Upper Grotto Rock", "DMC Fire Temple Entrance Green Rupee 1": "DMC Below Fire Temple Entrance Green Rupee 1", "DMC Fire Temple Entrance Green Rupee 2": "DMC Below Fire Temple Entrance Green Rupee 2", "DMC Fire Temple Entrance Red Rupee": "DMC Below Fire Temple Entrance Red Rupee", "DMC GS Crate": "DMC GS in Crate", "DMC Upper Local Child Remake Crate 1": "DMC Upper Child Crate", "DMC Upper Local Child Remake Crate 2": "DMC Upper Child GS Crate", "DMT Adult Grass 1": "DMT Cow Grotto Grass (Adult)", "DMT Adult Rock 1": "DMT Outside DC Adult Rock", "DMT Adult Rock 2": "DMT Above DC Adult Rock", "DMT Adult Rock 3": "DMT Start of Falling Rocks Path Adult Rock", "DMT Adult Rock 6": "DMT Near Cliff Adult Rock 1", "DMT Adult Rock 7": "DMT Near Cliff Adult Rock 2", "DMT Child Grass 1": "DMT Cow Grotto Grass", "DMT Child Rock 1": "DMT Outside DC Rock", "DMT Child Rock 3": "DMT Start of Falling Rocks Path Rock", "DMT Child Rock 4": "DMT Outside GF Rock 1", "DMT Child Rock 5": "DMT Outside GF Rock 2", "DMT Child Rock 6": "DMT Near Cliff Rock 1", "DMT Child Rock 7": "DMT Near Cliff Rock 2", "Deku Tree Compass Room Side Chest": "Deku Tree Compass Room Crawl Spot High Chest", "Deku Tree Grass 1": "Deku Tree Basement Back Room Grass 1", "Deku Tree Grass 10": "Deku Tree Slingshot Room Pit Grass 1", "Deku Tree Grass 11": "Deku Tree Slingshot Room Pit Grass 2", "Deku Tree Grass 12": "Deku Tree Basement Scrub Room Grass 1", "Deku Tree Grass 13": "Deku Tree Basement Scrub Room Grass 2", "Deku Tree Grass 14": "Deku Tree Basement Grass 1", "Deku Tree Grass 15": "Deku Tree Basement Grass 2", "Deku Tree Grass 16": "Deku Tree Lobby Grass 1", "Deku Tree Grass 17": "Deku Tree Lobby Grass 2", "Deku Tree Grass 18": "Deku Tree Lobby Grass 3", "Deku Tree Grass 2": "Deku Tree Basement Back Room Grass 2", "Deku Tree Grass 3": "Deku Tree Behind Compass Chest Grass 1", "Deku Tree Grass 4": "Deku Tree Behind Compass Chest Grass 2", "Deku Tree Grass 5": "Deku Tree Push Block Skulltula Room Grass", "Deku Tree Grass 6": "Deku Tree Slingshot Room Pit Grass 3", "Deku Tree Grass 7": "Deku Tree Before Boss Grass 1", "Deku Tree Grass 8": "Deku Tree Before Boss Grass 2", "Deku Tree Grass 9": "Deku Tree Before Boss Grass 3", "Deku Tree Lobby Upper Ledge Recovery Heart 1": "Deku Tree Lobby Third Floor Skulltula Recovery Heart 3", "Deku Tree Lobby Upper Ledge Recovery Heart 2": "Deku Tree Lobby Third Floor Skulltula Recovery Heart 2", "Deku Tree Lobby Upper Ledge Recovery Heart 3": "Deku Tree Lobby Third Floor Skulltula Recovery Heart 1", "Dodongos Cavern Before Boss Remake Pot 1": "Dodongos Cavern Lower Lizalfos Cave Pot 2", "Dodongos Cavern Before Boss Remake Pot 2": "Dodongos Cavern 2 Eye Switches Fire Room Pot 1", "Dodongos Cavern Before Boss Remake Pot 3": "Dodongos Cavern Lower Lizalfos Cave Pot 3", "Dodongos Cavern Before Boss Remake Pot 4": "Dodongos Cavern Torch Room Pot 3", "Dodongos Cavern Before Upper Lizalfos Remake Pot 1": "Dodongos Cavern 1 Eye Switch Fire Room Pot 1", "Dodongos Cavern Climb Remake Pot 1": "Dodongos Cavern Blade Room Behind Pushable Block Pot", "Dodongos Cavern Climb Remake Pot 2": "Dodongos Cavern Staircase Pot 4", "Dodongos Cavern Climb Remake Pot 3": "Dodongos Cavern Before Boss Upper Pot 1", "Dodongos Cavern Double Eye Switch Room Pot 2": "Dodongos Cavern 2 Eye Switches Fire Room Pot 2", "Dodongos Cavern GS Alcove Above Stairs": "Dodongos Cavern GS Before Bridge Bombable Wall", "Dodongos Cavern GS Back Room": "Dodongos Cavern GS Back Room Before Boss", "Dodongos Cavern GS Side Room Near Lower Lizalfos": "Dodongos Cavern GS Bombable Wall Baby Dodongos Room", "Dodongos Cavern GS Vines Above Stairs": "Dodongos Cavern GS Climbable Wall Above Staircase", "Dodongos Cavern Last Block Pot 4": "Dodongos Cavern Lower Lizalfos Cave Pot 1", "Dodongos Cavern Lower Right Side Remake Pot 1": "Dodongos Cavern 1 Eye Switch Fire Room Pot 2", "Dodongos Cavern Mouth Remake Pot 1": "Dodongos Cavern Before Boss Upper Pot 3", "Dodongos Cavern Right Side Pot 1": "Dodongos Cavern Blade Room Pot 3", "Dodongos Cavern Right Side Pot 3": "Dodongos Cavern Baby Dodongos Room Pot 1", "Dodongos Cavern Right Side Pot 4": "Dodongos Cavern 1 Eye Switch Fire Room Left Side Pot", "Dodongos Cavern Right Side Pot 5": "Dodongos Cavern Before Lower Lizalfos Pot 1", "Dodongos Cavern Right Side Pot 6": "Dodongos Cavern Before Lower Lizalfos Pot 2", "Dodongos Cavern Single Eye Switch Room Pot 2": "Dodongos Cavern Baby Dodongos Room Pot 2", "Dodongos Cavern Upper Lizalfos Remake Pot 1": "Dodongos Cavern Upper Lizalfos Pot 1", "Dodongos Cavern Upper Lizalfos Remake Pot 2": "Dodongos Cavern Upper Lizalfos Pot 2", "Fire Temple Big Lava Room Lower Open Door Chest": "Fire Temple Big Lava Room Lower Left Jail Chest", "Fire Temple Boulder Maze Lower Chest": "Fire Temple Boulder Maze Lower Right Jail Chest", "Fire Temple Boulder Maze Shortcut Chest": "Fire Temple Boulder Maze Shortcut Jail Chest", "Fire Temple Boulder Maze Side Room Chest": "Fire Temple Boulder Maze Lower Left Jail Chest", "Fire Temple Compass Chest": "Fire Temple Fire and Boulder Maze Outside Jail Chest", "Fire Temple GS Boss Key Loop": "Fire Temple GS Behind Hammer Boulder Before Flare Dancer BK Chest", "Fire Temple GS Boulder Maze": "Fire Temple GS Boulder Maze Bombable Wall", "Fire Temple GS Scarecrow Climb": "Fire Temple GS Scarecrow Top Climbable Wall", "Fire Temple GS Scarecrow Top": "Fire Temple GS Scarecrow Top Over Lava Pit", "Fire Temple GS Song of Time Room": "Fire Temple GS Song of Time Block Room", "Fire Temple Highest Goron Chest": "Fire Temple Highest Jail Chest", "Fire Temple Map Chest": "Fire Temple Eye Switch Door Chest", "Fire Temple Near Boss Chest": "Fire Temple Near Boss Jail Chest", "Forest Temple Block Push Room Remake Pot 1": "Forest Temple Block Push Room Left Pot 1", "Forest Temple Block Push Room Remake Pot 2": "Forest Temple Block Push Room Left Pot 2", "Forest Temple Block Push Room Remake Pot 3": "Forest Temple Block Push Room Left Pot 3", "Forest Temple Central Area Remake Pot 1": "Forest Temple First Stalfos Room Pot 1", "Forest Temple Central Area Remake Pot 2": "Forest Temple First Stalfos Room Pot 2", "Forest Temple Frozen Eye Switch Room Remake Pot 1": "Forest Temple Frozen Eye Switch Room Pot 1", "Forest Temple GS First Room": "Forest Temple GS Vine Tree", "Forest Temple GS Level Island Courtyard": "Forest Temple GS East Courtyard Upper Wall", "Forest Temple GS Raised Island Courtyard": "Forest Temple GS Scarecrow Ledge", "Forest Temple Outdoors High Balconies Remake Pot 1": "Forest Temple Outdoors Well Pot 1", "Forest Temple Outdoors High Balconies Remake Pot 2": "Forest Temple Outdoors Well Pot 2", "GC Darunia Pot 1": "GC Darunia's Room Pot 1", "GC Darunia Pot 2": "GC Near Bed Pot 1", "GC Darunia Pot 3": "GC Near Bed Pot 2", "GC GS Boulder Maze": "GC GS Boulder Maze in Crate", "GC Lower Staircase Pot 1": "GC Lower Near Boulder Maze Pot 1", "GC Lower Staircase Pot 2": "GC Near Bed Pot (Adult)", "GC Medigoron Pot": "GC Lower Near Boulder Maze Pot 2", "GC Upper Staircase Pot 1": "GC Darunia's Room Pot 2", "GC Upper Staircase Pot 2": "GC Darunia's Room Pot 3", "GC Upper Staircase Pot 3": "GC Medigoron Pot", "GF Chest": "GF Top Chest", "GV Ledge Chest Near Octorok Grotto": "GV Ledge Chest", "Graveyard Dampe Race High Rupee Chest": "Graveyard Dampe Race High Rupee Chest (Unshuffled)", "Graveyard Dampe Race Low Rupee Chest": "Graveyard Dampe Race Low Rupee Chest (Unshuffled)", "Graveyard Dampe Race Rupee 1": "Graveyard Dampe Seventh Race Rupee", "Graveyard Dampe Race Rupee 2": "Graveyard Dampe Eighth Race Rupee", "Graveyard Dampe Race Rupee 3": "Graveyard Dampe Second Race Rupee", "Graveyard Dampe Race Rupee 4": "Graveyard Dampe Sixth Race Rupee", "Graveyard Dampe Race Rupee 5": "Graveyard Dampe First Race Rupee", "Graveyard Dampe Race Rupee 6": "Graveyard Dampe Third Race Rupee", "Graveyard Dampe Race Rupee 7": "Graveyard Dampe Fourth Race Rupee", "Graveyard Dampe Race Rupee 8": "Graveyard Dampe Fifth Race Rupee", "Graveyard GS Wall": "Graveyard GS Behind Dampe's House", "Graveyard Shield Grave Chest": "Graveyard Redead Grave Chest", "HC GS Tree": "HC GS Garden Tree", "HC Storms Grotto Pot 3": "HC Entrance Gate Tower Pot 1", "HC Storms Grotto Pot 4": "HC Entrance Gate Tower Pot 2", "HC Storms Grotto Remake Pot 1": "HC Courtyard Entrance Pot 1", "HC Storms Grotto Remake Pot 2": "HC Courtyard Entrance Pot 2", "HF Adult Grass 1": "HF South West Crater Adult Grass", "HF Adult Grass 10": "HF South Scrub Area Crater Adult Grass", "HF Adult Grass 11": "HF West of Market Crater Adult Grass", "HF Adult Grass 12": "HF Wetlands Crater Adult Grass", "HF Adult Grass 13": "HF Wetlands Outside Grotto Adult Grass 1", "HF Adult Grass 14": "HF Wetlands Outside Grotto Adult Grass 2", "HF Adult Grass 15": "HF Wetlands Outside Grotto Crater Adult Grass", "HF Adult Grass 16": "HF Wetlands Outside Grotto Adult Grass 3", "HF Adult Grass 17": "HF Wetlands Outside Grotto Adult Grass 4", "HF Adult Grass 18": "HF Wetlands Outside Grotto Adult Grass 5", "HF Adult Grass 2": "LH South Small Island Adult Grass 1", "HF Adult Grass 3": "LH South Small Island Adult Grass 2", "HF Adult Grass 4": "LH South Small Island Adult Grass 3", "HF Adult Grass 5": "LH Scarecrow Island Adult Grass 1", "HF Adult Grass 6": "LH Scarecrow Island Adult Grass 2", "HF Adult Grass 7": "LH Scarecrow Island Adult Grass 3", "HF Adult Grass 8": "LH Scarecrow Island Adult Grass 4", "HF Adult Grass 9": "LH Tree Adult Grass", "HF Adult Rock 1": "HF Outside Cow Grotto Adult Rock 1", "HF Adult Rock 2": "HF Outside Cow Grotto Adult Rock 2", "HF Adult Rock 3": "HF Outside Cow Grotto Adult Rock 3", "HF Adult Rock 4": "HF Outside Cow Grotto Adult Rock 4", "HF Adult Rock 5": "HF Below South Escarpment Adult Rock 1", "HF Adult Rock 6": "HF Below South Escarpment Adult Rock 2", "HF Child Grass 13": "HF Wetlands Outside Grotto Grass 1", "HF Child Grass 14": "HF Wetlands Outside Grotto Grass 2", "HF Child Grass 16": "HF Wetlands Outside Grotto Grass 3", "HF Child Grass 17": "HF Wetlands Outside Grotto Grass 4", "HF Child Grass 18": "HF Wetlands Outside Grotto Grass 5", "HF Child Grass 19": "HF Lone Tree South of Market 1", "HF Child Grass 2": "LH South Small Island Grass 1", "HF Child Grass 20": "HF Lone Tree South of Market 2", "HF Child Grass 3": "LH South Small Island Grass 2", "HF Child Grass 4": "LH South Small Island Grass 3", "HF Child Grass 9": "LH Tree Grass", "HF Child Rock 1": "HF Outside Cow Grotto Rock 1", "HF Child Rock 2": "HF Outside Cow Grotto Rock 2", "HF Child Rock 3": "HF Outside Cow Grotto Rock 3", "HF Child Rock 4": "HF Outside Cow Grotto Rock 4", "HF Child Rock 5": "HF Below South Escarpment Rock 1", "HF Child Rock 6": "HF Below South Escarpment Rock 2", "HF Child Rock 7": "HF Outside Kak Rock 1", "HF Child Rock 8": "HF Outside Kak Rock 2", "HF Child Rock 9": "HF Outside Kak Rock 3", "HF Cow Grotto Adult Remake Crate 1": "HF Wetlands Grotto Adult Crate", "HF Deku Scrub Grotto": "HF Paradox Deku Scrub Grotto", "HF GS Grotto South of LLR Tower": "HF GS South Scrub Area Grotto", "HF GS South Gossip Stone Grotto Crate": "HF Paradox GS", "HF Storms Grotto Near Moat Adult Remake Crate 1": "HF Tektike Grotto Underwater Crate 2", "HF Storms Grotto Near Moat Adult Remake Crate 2": "HF Tektike Grotto Underwater Crate 1", "Hyrule Field Adult Remake Crate 1": "HF West of Castle Poe Camp Crate", "Jabu Jabus Belly GS Lobby Basement Upper": "Jabu Jabus Belly GS Before Octorok Room", "Jabu Jabus Belly GS Near Boss": "Jabu Jabus Belly GS Before Boss Climbable Wall", "KF Adult Grass 1": "KF Mido's House Back Yard Ledge Grass (Adult) 1", "KF Adult Grass 2": "KF Mido's House Back Yard Ledge Grass (Adult) 2", "KF Adult Grass 3": "KF Mido's House Back Yard Ledge Grass (Adult) 3", "KF Adult Grass 4": "KF Behind Shop Grass (Adult) 1", "KF Adult Grass 5": "KF Saria's Front Grass (Adult) 1", "KF Adult Grass 6": "KF Behind Shop Grass (Adult) 2", "KF Adult Grass 7": "KF Saria's Front Grass (Adult) 2", "KF Adult Grass 8": "KF Saria's Front Grass (Adult) 3", "KF Adult Rock 1": "KF Beside Mido's House Rock (Adult) 1", "KF Adult Rock 13": "KF Beside Mido's House Rock (Adult) 3", "KF Adult Rock 16": "KF Beside Mido's House Rock (Adult) 2", "KF Adult Rock 18": "KF Behind Saria's House Ledge Rock (Adult) 1", "KF Adult Rock 19": "KF Behind Saria's House Ledge Rock (Adult) 2", "KF Adult Rock 2": "KF Behind Saria's House Ledge Rock (Adult) 3", "KF Adult Rock 3": "KF Behind Saria's House Ledge Rock (Adult) 4", "KF Adult Rock 4": "KF Beside Mido's House Rock (Adult) 4", "KF Adult Rock 6": "KF Outside Mido's House Rock 3", "KF Adult Rock 9": "KF Outside Mido's House Rock 4", "KF Child Rock 1": "KF Beside Mido's House Rock 2", "KF Child Rock 10": "KF Outside Mido's House Ring Rock 4", "KF Child Rock 12": "KF Outside Mido's House Ring Rock 6", "KF Child Rock 14": "KF Outside Mido's House Ring Rock 7", "KF Child Rock 15": "KF Outside Mido's House Ring Rock 8", "KF Child Rock 17": "KF Outside Mido's House Ring Rock 9", "KF Child Rock 18": "KF Behind Saria's House Ledge Rock 1", "KF Child Rock 19": "KF Behind Saria's House Ledge Rock 2", "KF Child Rock 2": "KF Near Know it All House Rock 1", "KF Child Rock 3": "KF Near Know it All House Rock 2", "KF Child Rock 4": "KF Beside Mido's House Rock 1", "KF Child Rock 5": "KF Outside Mido's House Ring Rock 1", "KF Child Rock 7": "KF Outside Mido's House Ring Rock 2", "KF Child Rock 8": "KF Outside Mido's House Ring Rock 3", "KF House of Twins Pot 1": "KF Outside House of Twins Pot 1", "KF House of Twins Pot 2": "KF Outside House of Twins Pot 2", "KF Know it All House Pot 1": "KF Outside Know it All House Pot 2", "KF Know it All House Pot 2": "KF Outside Know it All House Pot 1", "KF West Ledge Chest": "LW Bridge Bean Chest Above Scrub", "Kak Adult Grass 1": "Kak Outside Impa's House Adult Grass 1", "Kak Child Grass 1": "Kak Outside Impa's House Child Grass 1", "Kak Hole Beehive 1": "Kak Bombable Grotto Beehive 1", "Kak Hole Beehive 2": "Kak Bombable Grotto Beehive 2", "Kak Hole Beehive 3": "Kak Bombable Grotto Beehive 3", "Kak Hole Beehive 4": "Kak Bombable Grotto Beehive 4", "Kak Hole Beehive 5": "Kak Bombable Grotto Beehive 5", "Kak Hole Beehive 6": "Kak Bombable Grotto Beehive 6", "Kak Hole Beehive 7": "Kak Bombable Grotto Beehive 7", "Kak Near Odd Medicine Building Pot 1": "Kak Outside Granny Shop Pot 1", "Kak Near Odd Medicine Building Pot 1 @ Kak Backyard": "Kak Outside Granny Shop Pot 1 @ Kak Backyard", "Kak Near Odd Medicine Building Pot 2": "Kak Outside Granny Shop Pot 2", "Kak Near Odd Medicine Building Pot 2 @ Kak Backyard": "Kak Outside Granny Shop Pot 2 @ Kak Backyard", "King Dodongo Boss Room Remake Pot 1": "King Dodongo Before Boss Lower Pot", "LH Child Underwater Near Rutos Letter Green Rupee 1": "LH Child Underwater Near Ruto's Letter Green Rupee 1", "LH Child Underwater Near Rutos Letter Green Rupee 2": "LH Child Underwater Near Ruto's Letter Green Rupee 2", "LH GS Small Island": "LH GS Crawl Spot", "LH Lab Adult Remake Crate 1": "LH Lab Adult Underwater Crate", "LH Underwater Item": "LH Ruto's Letter", "LLR Child Crate": "HF West of Castle Crate", "LLR Front Pot 3": "LH Poe Camp Pot 3", "LLR Front Pot 4": "LLR Scrub Grotto Pot 4", "LLR GS Tower": "LLR Tower Vines GS", "LLR GS Tree": "LLR Tree GS", "LLR Rain Shed Pot 1": "LLR Scrub Grotto Pot 1", "LLR Rain Shed Pot 2": "LLR Scrub Grotto Pot 2", "LLR Rain Shed Pot 3": "LLR Scrub Grotto Pot 3", "LLR Talons House Pot 1": "HF Cow Grotto Pot 1", "LLR Talons House Pot 2": "LH Poe Camp Pot 1", "LLR Talons House Pot 3": "LH Poe Camp Pot 2", "Market Dog Lady House Crate": "Market Guard House GS Crate", "Market Guard House Adult Pot 10": "Market Guard House Adult Pot 1", "Market Guard House Adult Pot 8": "Market Back Alley Pot 1", "Market Guard House Adult Pot 9": "Market Guard House Adult Pot 2", "Market Guard House Adult Remake Pot 1": "Market Guard House Adult Pot 3", "Market Guard House Child Crate 4": "Market Guard House Child Crate 1", "Market Guard House Child Pot 10": "Market Back Alley Pot 2", "Market Guard House Child Pot 11": "Market Guard House Child Pot 2", "Market Guard House Child Pot 12": "Market Terrace Above Chu Gallery Pot 1", "Market Guard House Child Pot 13": "Market Terrace Above Chu Gallery Pot 2", "Market Guard House Child Pot 14": "Market Guard House Child Pot 3", "Market Guard House Child Pot 15": "Market Terrace Above Chu Gallery Pot 3", "Market Guard House Child Pot 16": "Market Guard House Child Pot 4", "Market Guard House Child Pot 17": "Market Guard House Child Pot 5", "Market Guard House Child Pot 18": "Market Guard House Child Pot 6", "Market Guard House Child Pot 19": "Market Guard House Child Pot 7", "Market Guard House Child Pot 2": "Market Guard House Child Pot 8", "Market Guard House Child Pot 20": "Market Guard House Child Pot 9", "Market Guard House Child Pot 21": "Market Guard House Child Pot 10", "Market Guard House Child Pot 22": "Market Guard House Child Pot 11", "Market Guard House Child Pot 23": "Market Guard House Child Pot 12", "Market Guard House Child Pot 24": "Market Guard House Child Pot 13", "Market Guard House Child Pot 25": "Market Guard House Child Pot 14", "Market Guard House Child Pot 26": "Market Guard House Child Pot 15", "Market Guard House Child Pot 27": "Market Guard House Child Pot 16", "Market Guard House Child Pot 28": "Market Guard House Child Pot 17", "Market Guard House Child Pot 29": "Market Guard House Child Pot 18", "Market Guard House Child Pot 3": "Market Guard House Child Pot 19", "Market Guard House Child Pot 30": "Market Guard House Child Pot 20", "Market Guard House Child Pot 31": "Market Guard House Child Pot 21", "Market Guard House Child Pot 32": "Market Guard House Child Pot 22", "Market Guard House Child Pot 33": "Market Guard House Child Pot 23", "Market Guard House Child Pot 34": "Market Guard House Child Pot 24", "Market Guard House Child Pot 35": "Market Guard House Child Pot 25", "Market Guard House Child Pot 36": "Market Guard House Child Pot 26", "Market Guard House Child Pot 37": "Market Guard House Child Pot 27", "Market Guard House Child Pot 38": "Market Guard House Child Pot 28", "Market Guard House Child Pot 39": "Market Guard House Child Pot 29", "Market Guard House Child Pot 4": "Market Guard House Child Pot 30", "Market Guard House Child Pot 40": "Market Guard House Child Pot 31", "Market Guard House Child Pot 41": "Market Guard House Child Pot 32", "Market Guard House Child Pot 42": "Market Guard House Child Pot 33", "Market Guard House Child Pot 43": "Market Guard House Child Pot 34", "Market Guard House Child Pot 44": "Market Guard House Child Pot 35", "Market Guard House Child Pot 5": "Market Back Alley Pot 3", "Market Guard House Child Pot 6": "Market Guard House Child Pot 36", "Market Guard House Child Pot 7": "Market Guard House Child Pot 37", "Market Guard House Child Pot 8": "Market Guard House Child Pot 38", "Market Guard House Child Pot 9": "Market Guard House Child Pot 39", "Market Guard House Child Remake Crate 1": "Market Guard House Child Crate 2", "Market Guard House Child Remake Crate 2": "Market Guard House Child Crate 3", "Market Guard House Child Remake Crate 3": "Market Guard House Child Crate 4", "Market Guard House Child Remake Pot 1": "Market Guard House Child Pot 43", "Market Guard House Child Remake Pot 2": "Market Guard House Child Pot 44", "Market Guard House Child Remake Pot 3": "Market Guard House Child Pot 45", "Market Man in Green House Pot 1": "Market Guard House Child Pot 40", "Market Man in Green House Pot 2": "Market Guard House Child Pot 41", "Market Man in Green House Pot 3": "Market Guard House Child Pot 42", "SFM Adult Grass 1": "SFM Maze Grass (Adult) 1", "SFM Adult Grass 2": "SFM Maze Grass (Adult) 2", "SFM Adult Grass 3": "SFM Outside Maze Grass (Adult) 1", "SFM Adult Grass 4": "SFM Outside Maze Grass (Adult) 2", "SFM Adult Grass 5": "SFM Outside Maze Grass (Adult) 3", "SFM Adult Grass 6": "SFM Maze Grass (Adult) 3", "SFM Adult Grass 7": "SFM Maze Grass (Adult) 4", "SFM Child Grass 1": "SFM Maze Grass 1", "SFM Child Grass 2": "SFM Maze Grass 2", "SFM Child Grass 3": "SFM Outside Maze Grass 1", "SFM Child Grass 4": "SFM Outside Maze Grass 2", "SFM Child Grass 5": "SFM Outside Maze Grass 3", "SFM Child Grass 6": "SFM Maze Grass 3", "SFM Child Grass 7": "SFM Maze Grass 4", "ZD Pot 1": "ZD (Complete Water Temple) Near Diving Minigame Adult Pot 1", "ZD Pot 2": "ZD (Complete Water Temple) Near Diving Minigame Adult Pot 2", "ZD Pot 3": "ZD (Complete Water Temple) Near Diving Minigame Adult Pot 3", "ZD Pot 4": "ZD Near Diving Minigame Pot 1", "ZD Pot 5": "ZD Near Diving Minigame Pot 2", "ZF GS Above the Log": "ZF GS Upper Wall Right of Jabu Jabu", "ZR Adult Grass 1": "ZR Near Freestanding Ledge Adult Grass", "ZR Adult Rock 1": "ZR Outside Storms Grotto Adult Rock 1", "ZR Adult Rock 2": "ZR Outside Storms Grotto Adult Rock 2", "ZR Adult Rock 3": "ZR Outside Storms Grotto Adult Rock 3", "ZR Adult Rock 4": "ZR Outside Storms Grotto Adult Rock 4", "ZR Adult Rock 5": "ZR Outside Fairy Fountain Adult Rock 1", "ZR Adult Rock 6": "ZR Outside Fairy Fountain Adult Rock 2", "ZR Adult Rock 7": "ZR Outside Fairy Fountain Adult Rock 3", "ZR Adult Rock 8": "ZR Outside Fairy Fountain Adult Rock 4", "ZR Child Grass 1": "ZR Near Freestanding Ledge Grass", "ZR Child Rock 1": "ZR Outside Storms Grotto Rock 1", "ZR Child Rock 2": "ZR Outside Storms Grotto Rock 2", "ZR Child Rock 3": "ZR Outside Storms Grotto Rock 3", "ZR Child Rock 4": "ZR Outside Storms Grotto Rock 4", "ZR Child Rock 5": "ZR Outside Fairy Fountain Rock 1", "ZR Child Rock 6": "ZR Outside Fairy Fountain Rock 2", "ZR Child Rock 7": "ZR Outside Fairy Fountain Rock 3", "ZR Child Rock 8": "ZR Outside Fairy Fountain Rock 4", "ZR GS Above Bridge": "ZR GS Above Bridge Near Domain", "ZR GS Ladder": "ZR GS Vine Wall", "ZR Riverbank Near Bean Salesman Green Rupee 1": "ZR Riverbed Below Bridge Green Rupee 1", "ZR Riverbank Near Bean Salesman Green Rupee 2": "ZR Riverbed Below Bridge Green Rupee 2", "ZR Riverbed Below Heart Piece Pillar Green Rupee 1": "ZR Riverbed Below Heart Piece Pillar Green Rupee 2", "ZR Riverbed Below Heart Piece Pillar Green Rupee 2": "ZR Riverbed Below Heart Piece Pillar Green Rupee 3", "ZR Riverbed Below Heart Piece Pillar Green Rupee 3": "ZR Riverbed Below Heart Piece Pillar Green Rupee 1", "ZR Riverbed Below Open Grotto Blue Rupee 2": "ZR Riverbed Below Open Grotto Blue Rupee 3", "ZR Riverbed Below Open Grotto Blue Rupee 3": "ZR Riverbed Below Open Grotto Blue Rupee 2", "ZR Riverbed Below Open Grotto Green Rupee 1": "ZR Riverbed Below Open Grotto Green Rupee 4", "ZR Riverbed Below Open Grotto Green Rupee 2": "ZR Riverbed Below Open Grotto Green Rupee 5", "ZR Riverbed Below Open Grotto Green Rupee 3": "ZR Riverbed Below Open Grotto Green Rupee 2", "ZR Riverbed Below Open Grotto Green Rupee 4": "ZR Riverbed Below Open Grotto Green Rupee 1", "ZR Riverbed Below Open Grotto Green Rupee 5": "ZR Riverbed Below Open Grotto Green Rupee 3", "ZR Upper Ruins Green Rupee 1": "ZR Upper Ruins Rapid Green Rupee 3", "ZR Upper Ruins Green Rupee 2": "ZR Upper Ruins Rapid Green Rupee 2", "ZR Upper Ruins Green Rupee 3": "ZR Upper Ruins Rapid Green Rupee 1", "ZR Upper Ruins Green Rupee 4": "ZR Upper Ruins Rapid Left Side Green Rupee", "ZR Upper Ruins Green Rupee 5": "ZR Upper Ruins Rapid Right Side Green Rupee"};
+  // and the spots .69 dropped (no save key of theirs is used any more)
+  const GONE69 = ["KF Child Grass 1", "KF Child Grass 2", "KF Child Grass 3", "KF Child Grass 4", "KF Child Grass 5", "KF Child Grass 6", "KF Child Grass 7",
+    "KF Child Grass 8", "Hideout Kitchen Adult Remake Pot 1", "DMC Lower Nearby Adult Remake Pot 1"];
+  function upgrade69(pl, gen) {
+    if (!pl || !olderThan(gen, NIGHTLY69)) return pl;
+    const out = {};
+    for (const [n, it] of Object.entries(pl)) if (!RENAMES69[n] && !GONE69.includes(n)) out[n] = it;
+    for (const [n, it] of Object.entries(pl)) if (RENAMES69[n]) out[RENAMES69[n]] = it;
+    return out;
+  }
   function upgradeHideout(pl) {
     if (!pl || !("Hideout 4 Torch Jail Pot 1" in pl || "Hideout 2 Torch Jail Pot 2" in pl)) return pl;
     const out = { ...pl }, moved = HIDEOUT33.map(([o]) => pl[o]);
@@ -673,7 +710,10 @@ const Seed = (() => {
   }
   // the names the seed's generator used, for the hints: a 0.8.2-data seed's stones were written from its own names
   function generatorNames(pl, gen) {
-    if (!pl || !olderThan(gen, NIGHTLY65)) return pl;
+    if (!pl || !olderThan(gen, NIGHTLY69)) return pl;
+    // up to .68: the names before .69's renames (all at once, as upgrade69)
+    { const back = Object.fromEntries(Object.entries(RENAMES69).map(([o, n]) => [n, o])), out = {}; for (const [n, it] of Object.entries(pl)) out[back[n] || n] = it; pl = out; }
+    if (!olderThan(gen, NIGHTLY65)) return pl;
     // up to .64: HF Paradox Chest was HF Rocks Near Cow Grotto Chest
     { const out = { ...pl }; for (const [o, nw] of Object.entries(RENAMES65)) if (nw in out && !(o in out)) { out[o] = out[nw]; delete out[nw]; } pl = out; }
     if (!olderThan(gen, NIGHTLY57)) return pl;
@@ -786,15 +826,15 @@ const Seed = (() => {
     if (typeof j.settings !== "string" || !j.placements || typeof j.placements !== "object") throw new Error("the seed file has no settings or placements");
     if (tooNew(j.generator)) throw new Error(tooNewText(j.generator));
     const legacy = isLegacy(j.generator);
-    j.placements = upgrade40(upgradePlacements(j.placements, data), String(j.generator || ""));
-    if (j.ap && j.ap.ids) j.ap = { ...j.ap, ids: upgrade40(upgradePlacements(j.ap.ids, data), String(j.generator || "")) };
+    j.placements = upgrade69(upgrade40(upgradePlacements(j.placements, data), String(j.generator || "")), String(j.generator || ""));
+    if (j.ap && j.ap.ids) j.ap = { ...j.ap, ids: upgrade69(upgrade40(upgradePlacements(j.ap.ids, data), String(j.generator || "")), String(j.generator || "")) };
     const { vals, warn } = decodeSettings(j.settings, data.schema, legacy, j.generator);
     const sw = withPlacedPatches(logicSwitches(vals, legacy, j.generator), j.placements, data);
     return {
-      seed: String(j.seed || ""), generator: String(j.generator || ""), v40: true, settingsString: j.settings, game: String(j.game || ""), ap: j.ap || null,
+      seed: String(j.seed || ""), generator: String(j.generator || ""), v40: true, v69: true, settingsString: j.settings, game: String(j.game || ""), ap: j.ap || null,
       placements: j.placements, shops: j.shops || {}, entrances: j.entrances || {}, hashIcons: hashIcons(j.checksum), spawns: j.spawns && typeof j.spawns === "object" ? j.spawns : {},
       hints: hintsOf(String(j.seed || ""), generatorNames(j.placements, String(j.generator || "")), vals, data, String(j.generator || "")),
-      vals, warn: retiredNote(warn, String(j.generator || "")), switches: sw, start: withReward(withSkipped(startItems(vals, data.start_items), vals, j.placements), String(j.seed || ""), vals), skipped: kakarikoSkip(vals) ? KAKARIKO_LOCATIONS.filter((l) => l in j.placements) : [],
+      vals, warn: retiredNote(warn, String(j.generator || "")), switches: sw, start: withSouls(withReward(withSkipped(startItems(vals, data.start_items), vals, j.placements), String(j.seed || ""), vals), String(j.seed || ""), vals, data), skipped: kakarikoSkip(vals) ? KAKARIKO_LOCATIONS.filter((l) => l in j.placements) : [],
     };
   }
 
@@ -931,11 +971,13 @@ const Seed = (() => {
   // The seed's entrances map lists it as "Grotto <hole>": "<grotto>" (Pairing::to_map). GROTTOS: [name, child only]
   const GROTTO_KEY = "Grotto ";
   const GROTTOS = [["KF Storms Grotto"], ["LW Near Shortcuts Grotto"], ["Deku Theater"], ["LW Scrubs Grotto"], ["SFM Wolfos Grotto"], ["SFM Fairy Grotto"],
-    ["SFM Storms Grotto"], ["HF Inside Fence Grotto"], ["HF Storms Grotto Near Moat"], ["HF Open Grotto"], ["HF Storms Grotto Near Kakariko"], ["HF Cow Grotto"],
+    ["SFM Storms Grotto"], ["HF Inside Fence Grotto"], ["HF Tektike Grotto"], ["HF Open Grotto"], ["HF Storms Grotto Near Kakariko"], ["HF Cow Grotto"],
     ["HF Grotto South of LLR Tower"], ["HF South Gossip Stone Grotto"], ["HF Grotto Near Zora River"], ["LH Grotto"], ["Kak Redead Grotto"], ["Kak Open Grotto"],
     ["DMT Storms Grotto"], ["DMT Cow Grotto"], ["GC Grotto"], ["DMC Upper Grotto"], ["DMC Hammer Grotto"], ["ZR Open Grotto"], ["ZR Storms Grotto"], ["ZR Fairy Grotto"],
     ["ZD Storms Grotto"], ["Colossus Grotto"], ["GV Octorok Grotto"], ["GV Storms Grotto"], ["HC Storms Grotto", true], ["HF Grotto South of LLR Wall", true]];
-  const grottoIndex = (n) => GROTTOS.findIndex((g) => g[0].toLowerCase() === String(n).toLowerCase());
+  // 1.0.0-nightly.69 renamed HF Storms Grotto Near Moat to HF Tektike Grotto (a seed from before names it the old way)
+  const GROTTO_OLD = { "hf storms grotto near moat": "HF Tektike Grotto" };
+  const grottoIndex = (n) => { const s = GROTTO_OLD[String(n).toLowerCase()] || String(n); return GROTTOS.findIndex((g) => g[0].toLowerCase() === s.toLowerCase()); };
   // OOTRR's grotto table (grotto_shuffle.rs GROTTOS) gives two Hyrule Field grottos each other's spots: what it calls
   // HF South Gossip Stone Grotto (-156, 338) is the grotto South of LLR Tower (the HF GS Grotto South of LLR Tower pin is
   // beside it), and what it calls HF Grotto South of LLR Tower (40, 342) is the South Gossip Stone Grotto (a gossip stone
@@ -1211,18 +1253,21 @@ const Seed = (() => {
       return !M.skip.includes(k[0]);
     };
     const locs = Object.keys(placed).sort(byteOrder);
-    // hints.rs candidates
+    // 1.0.0-nightly.69 enemy souls (enemy_souls::is_item: either grouping's souls)
+    const ES = data.enemy_souls || {}, isSoul = (i) => (ES.enemies || []).includes(i) || (ES.regional || []).includes(i);
+    const hasSouls = Object.values(placed).some(isSoul) || ((apHint && apHint.away) || []).some(([i]) => isSoul(i));
+    // hints.rs candidates (mix.rs regular_candidates: never a soul)
     const items = [], seenI = new Set();
     for (const loc of locs) {
       const item = placed[loc];
-      if (!told(item)) continue;
+      if (!told(item) || isSoul(item)) continue;
       const place = areaOf(loc); if (place === null) continue;
       const key = `${item}\u0000${place}`; if (seenI.has(key)) continue; seenI.add(key);
       items.push({ item: itemText(item), name: item, place });
     }
     for (const [item, player] of (apHint && apHint.away) || []) {
       const place = `${plain(player)}'s world`;
-      if (!told(item)) continue;
+      if (!told(item) || isSoul(item)) continue;
       const key = `${item}\u0000${place}`; if (seenI.has(key)) continue; seenI.add(key);
       items.push({ item: itemText(item), name: item, place });
     }
@@ -1236,10 +1281,28 @@ const Seed = (() => {
       const h = { item: itemText(item), name: item, place }, key = `${h.item}\u0000${place}`;
       if (seenJ.has(key)) continue; seenJ.add(key); junk.push(h);
     }
+    // (the playthrough takes no draws, so it can come first: the souls the playthrough needs are hinted before the rest)
+    const areas = hintAreas(E, data, sd, areaOf, valuable, leads, n53);
+    // mix.rs soul_candidates: each placed soul by its area, those at a required spot first
+    const needS = [], restS = [], seenS = new Set(), req = hintAreas.requiredLocs || new Set();
+    if (hasSouls) {
+      for (const loc of locs) {
+        const item = placed[loc];
+        if (!isSoul(item)) continue;
+        const place = areaOf(loc); if (place === null) continue;
+        const key = `${item}\u0000${place}`; if (seenS.has(key)) continue; seenS.add(key);
+        (req.has(loc) ? needS : restS).push({ item: itemText(item), name: item, place });
+      }
+      for (const [item, player] of (apHint && apHint.away) || []) {
+        const place = `${plain(player)}'s world`;
+        if (!isSoul(item)) continue;
+        const key = `${item}\u0000${place}`; if (seenS.has(key)) continue; seenS.add(key);
+        restS.push({ item: itemText(item), name: item, place });
+      }
+    }
     const rng = hintRng(`${sd.seed}/hints`);
     const varied = (v) => { rng.shuffle(v); const seen = new Set(), first = [], rest = []; for (const h of v) (seen.has(h.item) ? rest : (seen.add(h.item), first)).push(h); return [...first, ...rest]; };
-    const itemsV = varied(items), junkV = varied(junk);
-    const areas = hintAreas(E, data, sd, areaOf, valuable, leads, n53);
+    const itemsV = varied(items), soulsV = hasSouls ? [...varied(needS), ...varied(restS)] : [], junkV = varied(junk);
     hintMix.last = { areas, items: itemsV.length, junk: junkV.length, required: hintAreas.required };
     // mix.rs mix
     const hero = areas.hero.slice(), fool = areas.fool.slice(), jokes = M.jokes.slice();
@@ -1251,17 +1314,18 @@ const Seed = (() => {
       joke: (t) => ({ kind: "joke", text: t }),
     };
     const iter = (arr, f) => { let i = 0; return { next: () => (i < arr.length ? f(arr[i++]) : null) }; };
-    const qHero = iter(hero, said.hero), qFool = iter(fool, said.fool), qItems = iter(itemsV, said.item), qJunk = iter(junkV, said.item), qJokes = iter(jokes, said.joke);
+    const qHero = iter(hero, said.hero), qFool = iter(fool, said.fool), qItems = iter(itemsV, said.item), qSouls = iter(soulsV, said.item), qJunk = iter(junkV, said.item), qJokes = iter(jokes, said.joke);
     const slots = H.stones.length, rows = [];
     let room = slots;
     const add = (s, copies) => { const n = Math.min(copies, room); if (n > 0) { room -= n; rows.push([s, n]); } };
     const take = (q, k, copies) => { for (let i = 0; i < k; i++) { const s = q.next(); if (!s) break; add(s, typeof copies === "function" ? copies(i) : copies); } };
     take(qHero, N.HERO, N.COPIES); take(qFool, N.FOOL, N.COPIES);
     take(qItems, N.ITEMS, (i) => (i < N.DOUBLED ? N.COPIES : 1));
+    take(qSouls, N.SOULS ?? 3, 1);
     take(qJunk, N.JUNK, 1); take(qJokes, N.JOKES, 1);
     while (room > 0) {
       let any = false;
-      for (const [q, copies] of [[qHero, N.COPIES], [qFool, N.COPIES], [qJunk, 1], [qJokes, 1], [qItems, 1]]) { const s = q.next(); if (s) { any = true; add(s, copies); } }
+      for (const [q, copies] of [[qHero, N.COPIES], [qFool, N.COPIES], [qJunk, 1], [qJokes, 1], [qItems, 1], [qSouls, 1]]) { const s = q.next(); if (s) { any = true; add(s, copies); } }
       if (!any) break;
     }
     for (const r of rows) { if (room === 0) break; if (r[1] < N.COPIES) { r[1]++; room--; } }
@@ -1290,6 +1354,7 @@ const Seed = (() => {
   // sphere back each location's item taken away and kept as required when the seed can't be beaten without it.
   function hintAreas(E, data, sd, areaOf, valuable, leads, n53) {
     const none = { hero: [], fool: [] };
+    hintAreas.required = []; hintAreas.requiredLocs = new Set();
     let w;
     const shops = Object.entries(sd.shops || {}), vanilla = { ...data.vanilla };
     try {
@@ -1357,6 +1422,7 @@ const Seed = (() => {
       if (!wins(keep)) { keep[l] = it; required.add(l); }
     }
     hintAreas.required = [...required].map((k) => `${w.locs[k].name}=${w.items.names[keep[k]]}`);
+    hintAreas.requiredLocs = new Set([...required].map((k) => w.locs[k].name));
     // spoiler.rs pivotal (nightly.53): of the required, only those the seed cannot be won without, with every other
     // item where it lies, put their area on the way of the hero
     let hero = required;
@@ -1408,7 +1474,6 @@ const Seed = (() => {
     "Kak Anju Trade Pocket Cucco is adult only: OOTRR's rule is the 'Cojiro Access' event, which either age can use once it has happened.",
     "LW Trade Cojiro and LW Trade Odd Potion are adult only: OOTRR's rules are trade events ('Odd Mushroom Access', 'Poachers Saw Access') either age can use once they have happened.",
     "Adult trade quest checks need the trade item you hand in there (Pocket Egg, Cojiro, Odd Mushroom, Odd Potion, Poacher's Saw, Broken Sword, Prescription, Eyeball Frog, Eyedrops), found or marked: OOTRR's logic assumes the chain from the vanilla trades.",
-    "DMC Fire Temple Entrance Green Rupee 1 needs the Longshot (adult Link); OOTRR has it with no requirement.",
     "Market Bombchu Bowling Bombchus needs nothing: the alley lends you its own Bombchus. OOTRR asks for Bombchus of your own (found_bombchus).",
     "HF Ocarina of Time Item and Song from Ocarina of Time need no Ocarina when Zelda's Escape is Not Required. OOTRR asks for an Ocarina.",
     "HF GS Lone Tree East of LLR can be taken by child or adult Link, adult with a weapon of his own (a sword, the Hammer, Bombs, the Bow or Din's Fire). OOTRR has it child only.",
@@ -1416,27 +1481,21 @@ const Seed = (() => {
     "Spirit Temple GS Boulder Room doesn't need Song of Time. OOTRR has it needing it.",
     "Ganons Castle Shadow Trial Front Chest can also be reached with the Bow (OOTRR's coming fix).",
     "GF GS Top Floor needs no Gerudo Membership Card (OOTRR's strict Skulltula rules guess it does).",
-    "Bottom of the Well Front Center Bombable Chest needs Zelda's Lullaby, not explosives.",
     "Kak Impas House Cow is played to from the back room only (Kak Impas House Back, like the Freestanding PoH). OOTRR also allows the front room.",
     "Water Temple Map Chest needs no Zelda's Lullaby.",
     "Child can go into the HF South Gossip Stone Grotto once adult has opened it (with the Hammer or Bombs).",
     "Death Mountain Summit can't be reached on the Death Mountain bean plant (OOTRR: adult with a planted or pre-planted bean).",
     "Spirit Temple Child Climb North Chest is child only (OOTRR also lets adult take it).",
-    "LH Adult Lakebed Water Temple Gate Blue Rupee and its four Green Rupees need the Iron Boots or the Silver Scale.",
-    "LLR GS Tower can be taken by both ages: the Boomerang as child, the Hookshot as adult (OOTRR: Boomerang only).",
+    "LH Adult Lakebed Water Temple Gate Blue Rupee and its four Green Rupees need the Iron Boots or the Silver Scale (OOTRR: the Iron Boots for the Green Rupees, nothing for the Blue Rupee).",
+    "LLR Tower Vines GS can be taken by both ages: the Boomerang as child, the Hookshot as adult (OOTRR: Boomerang only).",
     "Bottom of the Well Basement Silver Rupee Behind Rocks (OOTRR: ... Ladders Top) is behind rocks you blow up, so it needs explosives. OOTRR has it with no requirement.",
   ];
   // rules the tracker uses instead of OOTRR's (confirmed in game)
   const OWN_RULES = {
     // (KF West Ledge Chest: 20261123.5 has its own bean route, is_adult and here(can_plant_bean), in the Lost
     // Woods; the tracker follows OOTRR's updated rule)
-    // confirmed in game 2026-11-19/22: needs the Longshot (OOTRR: True). 0.9.0-nightly.20261125.9 renamed it (was DMC
-    // Central Local Remake Rupee 1) but kept True; its partner (old Rupee 4, now DMC Fire Temple Entrance Green Rupee 2)
-    // got OOTRR's own Hookshot rule, which the tracker follows
-    "DMC Fire Temple Entrance Green Rupee 1": "can_use(Longshot)",
-    // the user, 2026-12-10: the Red Rupee beside it needs the Longshot too (OOTRR: is_adult on the nightly after .56,
-    // is_child on 0.9.1)
-    "DMC Fire Temple Entrance Red Rupee": "can_use(Longshot)",
+    // (DMC Below Fire Temple Entrance Green Rupee 1 and Red Rupee, were DMC Fire Temple Entrance ...: the Longshot, the
+    // user 2026-11-19/22 and 12-10; 1.0.0-nightly.69 has is_adult and can_use(Longshot) for both, so ours are dropped)
     // (HF Grotto Near Zora River Green Rupee 1-3, our HF East Rupee Grotto: 0.9.0-nightly.20261125.9 put them in a
     // grotto region of their own that needs can_open_bomb_grotto, so OOTRR's logic covers the explosive)
     // confirmed in game 2026-11-21: won with the game's rental Bombchus and no Bomb Bag or Bombchus of your own
@@ -1452,9 +1511,8 @@ const Seed = (() => {
     "ZR Frogs Ocarina Game": "is_child and can_play(Song_of_Storms)",
     // the user, 2026-12-06: a Bombchu stops the rolling Goron too (OOTRR: is_child and Bomb_Bag)
     "GC Rolling Goron as Child": "is_child and (Bomb_Bag or has_bombchus)",
-    // the user, 2026-12-06: in the remake bombs no longer clear the way to the Death Mountain Trail soil, so only a
-    // Strength upgrade (or the Boomerang trick) does (OOTRR: Bombs or Progressive_Strength_Upgrade or the trick)
-    "DMT GS Bean Patch": "can_plant_bugs and can_child_attack and (Progressive_Strength_Upgrade or (logic_dmt_soil_gs and can_use(Boomerang)))",
+    // (DMT GS Bean Patch: a Strength upgrade, not Bombs, the user 2026-12-06; 1.0.0-nightly.69's rule is
+    // (Progressive_Strength_Upgrade, 1), so the tracker follows OOTRR's)
     // (Graveyard Heart Piece Grave Chest: no Sun's Song, the user 2026-11-25; OOTRR made it True in
     // 0.9.0-nightly.20261128.27, so ours is dropped)
     // the user, 2026-11-26: with Zelda's Escape Not Required (the Ocarina of Time waiting in the moat from the start),
@@ -1478,8 +1536,8 @@ const Seed = (() => {
     // the user 2026-11-27 and again 2026-12-13: no Song of Time once in the room (OOTRR made it True in .27, then put
     // can_play(Song_of_Time) back; OOTRR now: (can_play(Song_of_Time)) and armed_any)
     "Spirit Temple GS Boulder Room": "armed_any",
-    // the user, 2026-11-28: no explosives needed, but Zelda's Lullaby is (OOTRR: Bombs; has_explosives before .29)
-    "Bottom of the Well Front Center Bombable Chest": "can_play(Zeldas_Lullaby)",
+    // (Bottom of the Well Front Center Crawl Underwater Chest, was ... Bombable Chest: Zelda's Lullaby, no explosives, the
+    // user 2026-11-28; 1.0.0-nightly.69 has is_child and can_play(Zeldas_Lullaby), so the tracker follows OOTRR's)
     // the user, 2026-11-28: taken without Zelda's Lullaby (OOTRR: Raise_Water_Level, which needs it); the way into
     // its region (Iron Boots, Zora Tunic) still applies
     "Water Temple Map Chest": "True",
@@ -1487,7 +1545,8 @@ const Seed = (() => {
     // projectile and 3 keys (2 with Bombchus in logic; main: or the Spirit Temple shortcuts) and has_projectile(both)
     "Spirit Temple Child Climb North Chest": "is_child and has_projectile(child) and spirit_keys(5)",
     // the user, 2026-11-28: the lakebed rupees by the Water Temple gate need the Iron Boots or the Silver Scale
-    // (OOTRR: is_adult)
+    // (OOTRR: is_adult; 1.0.0-nightly.69: is_adult and can_use(Iron_Boots) for the four Green Rupees, still is_adult for
+    // the Blue Rupee. The Silver Scale reaches them too, so ours stay)
     "LH Adult Lakebed Water Temple Gate Blue Rupee": "is_adult and (can_use(Iron_Boots) or Progressive_Scale)",
     "LH Adult Lakebed Water Temple Gate Green Rupee 1": "is_adult and (can_use(Iron_Boots) or Progressive_Scale)",
     "LH Adult Lakebed Water Temple Gate Green Rupee 2": "is_adult and (can_use(Iron_Boots) or Progressive_Scale)",
@@ -1498,7 +1557,7 @@ const Seed = (() => {
     // (1.0.0-nightly.53 added armed_any):
     "GF GS Top Floor": "(is_adult and can_get_night_gs) and armed_any",
     // the user, 2026-11-27: both ages can take it (adult with the Hookshot); OOTRR: the Boomerang only, so child only
-    "LLR GS Tower": "(can_use(Boomerang) or can_use(Hookshot)) and can_get_night_gs",
+    "LLR Tower Vines GS": "(can_use(Boomerang) or can_use(Hookshot)) and can_get_night_gs",
     // 2026-11-21, the user: this silver rupee is behind rocks that need an explosive (shown as ... Behind Rocks)
     "Bottom of the Well Basement Silver Rupee Ladders Top": "Bombs",
     // (HF Tektite Grotto Freestanding PoH: the 0.8.3 nightly has its own rule now, is_adult in Hyrule Field; the
@@ -1676,13 +1735,18 @@ const Seed = (() => {
       sd = { ...sd, placements: upgrade40(sd.placements, sd.generator), v40: true };
       if (sd.ap && sd.ap.ids) sd = { ...sd, ap: { ...sd.ap, ids: upgrade40(sd.ap.ids, sd.generator) } };
     }
+    // and before .69's (v69: once; the map renumbers, so applying it twice would move a placement on again)
+    if (!sd.v69) {
+      sd = { ...sd, placements: upgrade69(sd.placements, sd.generator), v69: true };
+      if (sd.ap && sd.ap.ids) sd = { ...sd, ap: { ...sd.ap, ids: upgrade69(sd.ap.ids, sd.generator) } };
+    }
     // read the settings string again with this version's schema (a stored seed keeps the values its
     // tracker version read, which can use choices OOTRR has since renamed)
     const legacy = isLegacy(sd.generator);
     // and its notes with them: a seed loaded before this version knew a setting kept "unknown setting number …"
     // (2026-12-05: 240/241, the Skulltula repeat reward, on seeds loaded before the .47 update)
     if (sd.settingsString) try { const d = decodeSettings(sd.settingsString, data.schema, legacy, sd.generator); sd = { ...sd, vals: d.vals, warn: retiredNote(d.warn, String(sd.generator || "")) }; } catch (e) { /* keep the stored values */ }
-    return { ...sd, hints: hintsOf(sd.seed, generatorNames(sd.placements, sd.generator), sd.vals, data, sd.generator), switches: withPlacedPatches(logicSwitches(sd.vals, legacy, sd.generator), sd.placements, data), start: withSkipped(startItems(sd.vals, data.start_items), sd.vals, sd.placements), skipped: kakarikoSkip(sd.vals) ? KAKARIKO_LOCATIONS.filter((l) => l in sd.placements) : [] };
+    return { ...sd, hints: hintsOf(sd.seed, generatorNames(sd.placements, sd.generator), sd.vals, data, sd.generator), switches: withPlacedPatches(logicSwitches(sd.vals, legacy, sd.generator), sd.placements, data), start: withSouls(withSkipped(startItems(sd.vals, data.start_items), sd.vals, sd.placements), sd.seed, sd.vals, data), skipped: kakarikoSkip(sd.vals) ? KAKARIKO_LOCATIONS.filter((l) => l in sd.placements) : [] };
   }
 
   // The locations a seed with these settings shuffles, without a seed: OOTRR's default pool, changed by what
@@ -1816,6 +1880,6 @@ const Seed = (() => {
     }
     return out.length ? out : null;
   }
-  return { GROTTOS, grottoPairing, applyGrottos, rollBosses, hashIcons, BOSSES, bossPairing, dungeonDoors, applyBosses, hintMix, startReward, rollDoors, soulItems, doorWires, wireDoors, hintsFromModOnly, RENAMES40, NIGHTLY40, followsStable, stableVersion, tooNew, tooNewText, enabled, poolOf, hintsFromGame, tradeShuffle, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, parseRace, applyEntrances, applySpawns, withFixes, shopFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9, RENAMES33, RENAMES57, RENAMES65, NIGHTLY65 };
+  return { GROTTOS, grottoPairing, applyGrottos, rollBosses, hashIcons, BOSSES, bossPairing, dungeonDoors, applyBosses, hintMix, startReward, rollDoors, soulItems, doorWires, wireDoors, hintsFromModOnly, RENAMES40, NIGHTLY40, followsStable, stableVersion, tooNew, tooNewText, enabled, poolOf, hintsFromGame, tradeShuffle, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, parseRace, applyEntrances, applySpawns, withFixes, shopFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9, RENAMES33, RENAMES57, RENAMES65, NIGHTLY65, RENAMES69, NIGHTLY69, upgrade69 };
 })();
 if (typeof module !== "undefined") module.exports = Seed;

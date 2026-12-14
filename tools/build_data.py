@@ -86,6 +86,14 @@ TK = {'chest': 'chest', 'trap_chest': 'chest', 'skulltula': 'gs', 'pot': 'pot', 
 for t in T:
     o = t.get('ootr')
     if o and o not in kind_of: kind_of[o] = TK.get(t['kind'], 'other')
+# the remake's own spots by their catalog kind: 1.0.0-nightly.69 names some without "Pot" (Bottom of the Well Underwater
+# Near Entrance 2 was filed as an npc, which kept it out of the Temporary Logic Fix, 2026-12-14)
+RK = {'pot': 'pot', 'flying_pot': 'pot', 'crate': 'crate', 'freestanding': 'free'}
+for _f in ('free_remake.json', 'pots_remake.json'):
+    try: _j = json.load(open(os.path.join(D, _f)))
+    except Exception: continue
+    for _x in (_j.get('locations') if isinstance(_j, dict) else _j) or []:
+        if isinstance(_x, dict) and _x.get('name') and _x.get('kind') in RK and _x['name'] not in kind_of: kind_of[_x['name']] = RK[_x['kind']]
 def guess_kind(n):
     # a cow's name ends in Cow (HF Cow Grotto Cow); " Cow Grotto" alone names the grotto, not a cow (its crate, pots,
     # gossip stone and rupees were filed as cows, which kept the crate out of the Temporary Logic Fix, 2026-12-11)
@@ -115,6 +123,8 @@ for n, rn in seen.items():
     base_n = n.split(' @ ')[0]
     a = area_hint.get(base_n) or area_of(base_n) or area_of(rn)
     if a == "Gerudo Training Ground": a = "Gerudo Proving Ground"  # the remake's name for it
+    # 1.0.0-nightly.69's catalog spells some areas without the apostrophe (Zora River, Zoras Fountain, Ganons Castle)
+    if a and a not in AREAS: a = {"Zora River": "Zora's River"}.get(a) or next((x for x in AREAS if x.replace("'", "") == a.replace("'", "")), a)
     if not a:
         noarea.append(n); a = 'Other'
     # area, kind, logic region, and the location's own logic rule (for the check's description)
@@ -276,8 +286,15 @@ if POOLS:
     # nightly (0.8.3): shops/rules.rs room() keeps every deal slot of the level, so the room is unlimited
     # (no deal_room.json: delete it when the OOTRR in use has no deal room)
     else: POOLS['deals'] |= {'base': 9999, 'delta': {}}
-schema = [{k: s[k] for k in ('num', 'id', 'kind', 'default', 'wire', 'deps', 'min', 'max', 'step', 'times', 'max_by', 'disabled', 'legacy', 'ticked', 'label', 'group', 'tag') if k in s} | ({'choices': [c['id'] for c in s['choices']]} if 'choices' in s else {}) for s in SCH['settings']]
+schema = [{k: s[k] for k in ('num', 'id', 'kind', 'default', 'wire', 'deps', 'min', 'max', 'step', 'times', 'max_by', 'disabled', 'legacy', 'ticked', 'label', 'group', 'tag') if k in s} | ({'choices': [c['id'] for c in s['choices']]} if 'choices' in s else {})
+          # 1.0.0-nightly.69: each choice's code in settings strings, when one isn't its place in the list
+          | ({'codes': [c.get('wire', i) for i, c in enumerate(s['choices'])]} if any(c.get('wire', i) != i for i, c in enumerate(s.get('choices', []))) else {}) for s in SCH['settings']]
 items = [[n, a] for n, a in L['items']]
+# Shuffle Enemy Souls (1.0.0-nightly.69): the base logic leaves the soul items out (souls off), so they're added here
+# for the engine, which needs them only with the souls on
+_have = {n for n, _ in items}
+for _n in (L.get('enemy_souls') or {}).get('enemies', []) + (L.get('enemy_souls') or {}).get('regional', []):
+    if _n not in _have: items.append([_n, 1]); _have.add(_n)
 # Map pins: OOTRR's map index, cut down to what the Map Tracker uses ({pins: hash -> [[map, u, v, floor, tray,
 # x, z]], caps: map -> [x, z, size], floors: map -> {min, ys}}), so players don't need OOTRR's folder for them.
 def map_index(path):
@@ -337,7 +354,7 @@ if len(sys.argv) > 2: MAP_INDEX = map_index(sys.argv[2])
 else:
     try: MAP_INDEX = json.load(open(os.path.join(os.path.dirname(__file__), '..', 'data', 'data.json'))).get('map_index')
     except Exception: MAP_INDEX = None
-out = {'generator': L['generator'], 'regions': base, 'patches': patches, 'helpers': helpers, 'switch_helpers': L.get('switch_helpers', {}), 'groups': L['groups'], 'root': L['root'],
+out = {'generator': L['generator'], 'regions': base, 'patches': patches, 'helpers': helpers, 'switch_helpers': L.get('switch_helpers', {}), 'enemy_souls': L.get('enemy_souls'), 'groups': L['groups'], 'root': L['root'],
        'settings': L['settings'], 'items': items, 'vanilla': L['vanilla'], 'checks': checks, 'classic': classic, 'detect': det, 'maps': maps,
        'schema': schema, 'start_items': L['start_items'], 'item_actors': L['item_actors'], 'cow_flags': L['cow_flags'], 'entrances': L['entrances'], 'skull_notes': skull_notes, 'shop_rules': L['shop_rules'], 'shop_rules_cw': L.get('shop_rules_cw', {}), 'child_paid': L.get('child_paid', []), 'key_rings': L.get('key_rings', []), 'spawn_spots': L.get('spawn_spots', {}), 'shop_goods': L.get('shop_goods', {}), 'labels': {s['id']: {c['id']: c['label'] for c in s.get('choices', [])} | {'_': s['label']} for s in SCH['settings']},
        # OOTRR's settings page: its groups (tabs), presets and the help text of each setting and choice

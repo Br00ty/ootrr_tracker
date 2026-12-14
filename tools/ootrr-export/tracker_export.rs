@@ -35,6 +35,32 @@ fn val(v: &Val, o: &mut String) {
         Val::Map(m) => { o.push('{'); for (i, (k, x)) in m.iter().enumerate() { if i > 0 { o.push(','); } esc(k, o); o.push(':'); val(x, o); } o.push('}'); }
     }
 }
+// soul_rules.rs area_for_region_name (private there): the hint area a logic region's name gives
+fn soul_area(reg: &str) -> Option<&'static str> {
+    use ootrr_core::hints::area::of_text;
+    of_text(reg).or_else(|| reg.split(" -> ").next().and_then(of_text)).or_else(|| {
+        for (p, a) in [("KF ", "Kokiri Forest"), ("LW ", "the Lost Woods"), ("SFM ", "the Sacred Forest Meadow"), ("HF ", "Hyrule Field"), ("LH ", "Lake Hylia"),
+            ("GV ", "Gerudo Valley"), ("GF ", "the Gerudo Fortress"), ("Hideout ", "the Gerudo Fortress"), ("HC ", "Hyrule Castle"), ("OGC ", "Ganon's Castle"),
+            ("Ganons ", "Ganon's Castle"), ("Kak ", "Kakariko Village"), ("DMT ", "Death Mountain Trail"), ("DMC ", "Death Mountain Crater"), ("GC ", "Goron City"),
+            ("ZR ", "Zora's River"), ("ZD ", "Zora's Domain"), ("ZF ", "Zora's Fountain"), ("LLR ", "Lon Lon Ranch")] {
+            if reg.starts_with(p) { return Some(a); }
+        }
+        None
+    })
+}
+fn region_soul(area: &str) -> Option<String> {
+    ootrr_core::enemy_souls::souls::region_for_area(area).map(ootrr_core::enemy_souls::souls::region_token)
+}
+// the region names and the Gold Skulltula locations of a spec (soul_rules.rs is_gs)
+fn names_of(s: &Spec, regs: &mut std::collections::BTreeSet<String>, gs: &mut std::collections::BTreeMap<String, String>) {
+    for f in &s.regions { if let Lj::Arr(v) = f { for r in v { if let Lj::Obj(fs) = r {
+        let rn = fs.iter().find(|(k, _)| k == "region_name").and_then(|(_, v)| if let Lj::Str(x) = v { Some(x.clone()) } else { None }).unwrap_or_default();
+        regs.insert(rn.clone());
+        for (k, v) in fs { if k == "locations" { if let Lj::Obj(ls) = v { for (n, _) in ls {
+            if n.contains(" GS ") || n.ends_with(" GS") { gs.entry(n.clone()).or_insert_with(|| rn.clone()); }
+        } } } }
+    } } } }
+}
 fn regions(s: &Spec) -> String {
     let mut o = String::from("[");
     let mut first = true;
@@ -59,10 +85,14 @@ fn main() {
     // grotto_shuffle_logic: 1.0.0-nightly.60's Grotto Shuffle (grotto_shuffle.rs prepare: two grottos as regions, 38 spots moved into theirs)
     // enemy_kill_rules: 1.0.0-nightly.65's Random enemies (enemy_rando/kill_gen.rs: two grotto chests' rules here; its
     // can_kill_* helpers go out as switch_helpers below)
+    let mut soul_regs = std::collections::BTreeSet::new();
+    let mut soul_gs = std::collections::BTreeMap::new();
+    names_of(&base, &mut soul_regs, &mut soul_gs);
     let switches: [(&str, &str); 8] = [("rock_spots", "on"), ("remake_pot_spots", "on"), ("free_remake_spots", "on"), ("skull_rules", "strict"), ("potion_shop_checks", "on"), ("menu_scrub_checks", "on"), ("grotto_shuffle_logic", "true"), ("enemy_kill_rules", "on")];
     out.push_str(",\"switch_regions\":{");
     for (i, (k, v)) in switches.iter().enumerate() {
         let s: Spec = spec(&d, &[(k, v)]).expect("switch spec");
+        names_of(&s, &mut soul_regs, &mut soul_gs);
         if i > 0 { out.push(','); }
         esc(&format!("{k}={v}"), &mut out); out.push(':'); out.push_str(&regions(&s));
     }
@@ -74,6 +104,25 @@ fn main() {
       esc("enemy_kill_rules=on", &mut out); out.push(':');
       lj(s.helpers.last().expect("kill helpers"), &mut out); }
     out.push('}');
+    // Shuffle Enemy Souls (1.0.0-nightly.69): the soul items of each grouping, and for the grouping by region
+    // (soul_rules.rs apply_regional) the soul of each logic region and of each Gold Skulltula location
+    out.push_str(",\"enemy_souls\":{\"enemies\":[");
+    for (i, b) in ootrr_core::enemy_souls::souls::SOULS.iter().enumerate() { if i > 0 { out.push(','); } esc(b.item, &mut out); }
+    out.push_str("],\"regional\":[");
+    for (i, b) in ootrr_core::enemy_souls::souls::REGIONS.iter().enumerate() { if i > 0 { out.push(','); } esc(b.item, &mut out); }
+    // each soul's saved flag (enemy_souls/flags.rs: a bool set when the soul is found, or from the start)
+    out.push_str("],\"flags\":{");
+    for (i, b) in ootrr_core::enemy_souls::souls::SOULS.iter().chain(ootrr_core::enemy_souls::souls::REGIONS.iter()).enumerate() { if i > 0 { out.push(','); } esc(b.item, &mut out); out.push(':'); esc(b.flag, &mut out); }
+    out.push_str("},\"regions\":{");
+    let mut first = true;
+    for rn in &soul_regs { if let Some(t) = soul_area(rn).and_then(region_soul) { if !first { out.push(','); } first = false; esc(rn, &mut out); out.push(':'); esc(&t, &mut out); } }
+    out.push_str("},\"gs\":{");
+    let mut first = true;
+    for (n, rn) in &soul_gs {
+        let t = ootrr_core::hints::area::area_of(&d, n).or_else(|| soul_area(rn).map(str::to_string)).as_deref().and_then(region_soul);
+        if let Some(t) = t { if !first { out.push(','); } first = false; esc(n, &mut out); out.push(':'); esc(&t, &mut out); }
+    }
+    out.push_str("}}");
     // starting items: what each choice adds to the logic on its own
     let sch = ootrr_core::settings::schema();
     out.push_str(",\"start_items\":{");
