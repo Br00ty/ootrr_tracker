@@ -734,9 +734,12 @@ function keysFound(n) {
   if (!n.startsWith("Small Key (") && !n.startsWith("Silver Rupee (")) return 0;
   if (!KEYS_FOUND) {
     KEYS_FOUND = {};
-    const pl = (S.seed && S.seed.placements) || {};
+    const pl = S.seed && S.seed.placements;
+    // Without a seed file, a shuffled check's item is unknown: only unshuffled checks (not in the manual
+    // settings' shuffled pool) still hold their vanilla key or silver rupees
+    const shuffled = pl ? null : Seed.poolOf(manualVals(), DATA);
     for (const c of Object.keys(DATA.checks)) {
-      const it = pl[c] ?? DATA.vanilla[c];
+      const it = pl ? (pl[c] ?? DATA.vanilla[c]) : (shuffled && shuffled.has(c) ? null : DATA.vanilla[c]);
       if (!it || !(it.startsWith("Small Key") || it.startsWith("Silver Rupee (")) || !isDone(c)) continue;
       const ring = /^Small Key Ring \((.+)\)$/.exec(it), k = ring ? `Small Key (${ring[1]})` : it;
       KEYS_FOUND[k] = ring ? 99 : (KEYS_FOUND[k] || 0) + 1;
