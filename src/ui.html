@@ -1482,7 +1482,7 @@ async function useGameFiles(files) {
     mapBusy = false;
   }
   const tail = n ? ` ${n} item pictures too.` : "";
-  if (mapPicks(files).size) { await useMapFiles(files); if (n) { mapMsg += tail; openIcons(); } }
+  if (mapPicks(files).size || NavMap.count(files)) { await useMapFiles(files); if (n) { mapMsg += tail; openIcons(); } }
   else { LOAD = null; mapMsg = n ? `Loaded ${n} item pictures from the game.${common ? "" : " For the songs, stones and medallions, pick the whole UI folder (they're in its Layout2Archive folder)."}` : MAP_NONE; iconView = "main"; openIcons(); render(); }
 }
 // ---------- the game as a .nup ----------
@@ -1684,13 +1684,147 @@ const Nup = (() => {
     const head = await bytes(file, 0, 4), nx = head[0] === 0x4e && head[1] === 0x58 && head[2] === 0x41 && head[3] === 0x52;
     const g = nx ? await NxPack.open(file) : await open(file), out = [];
     for (const [path, f] of g.tree) {
-      if (!path.startsWith("romfs/UI/")) continue;
+      // besides the UI folder: the walkable floor of the two dungeons the game has no map for, and the dictionaries
+      // their files are packed with (NavMap)
+      if (!path.startsWith("romfs/UI/") && !NavMap.wants(path)) continue;
       const nm = path.slice(path.lastIndexOf("/") + 1);
       out.push({ name: nm, webkitRelativePath: path.slice("romfs/".length), size: f.size, lastModified: file.lastModified, arrayBuffer: async () => { const b = await g.read(f); return b.byteOffset === 0 && b.byteLength === b.buffer.byteLength ? b.buffer : b.slice().buffer; } });
     }
     return out;
   }
   return { open, uiFiles };
+})();
+// ---------- maps drawn from the game's walkable floor ----------
+// The game has no map of its own for Gerudo Proving Ground or Ganon's Castle. Each scene's navmesh (romfs/Phive/
+// NavMesh/<scene>.Nin_Ounce_NVN2.bphnm.zs: zstd with the game's own dictionary, Pack/ZsDic.pack.zs, holding a
+// Havok tagfile with an hkaiNavMesh) is the floor Link can walk on, so drawn from above it is a floor plan. It's
+// drawn here, in the player's browser, from the player's own game files (nothing of the game comes with the tracker),
+// one picture per floor OOTRR's map index puts a check on, framed like the game's maps (2000 x 1440, NAV_CAPS) so
+// OOTRR's pins (their world x, z) land on it.
+const NAV_CAPS = { GerudoTrainingGround: [-2.84, -52.53, 273.45], InsideGanonCastle: [-2.58, -7.97, 416.92] };
+const NAV_AREAS = { "Gerudo Proving Ground": "GerudoTrainingGround", "Ganon's Castle": "InsideGanonCastle" };
+const NavMap = (() => {
+  const NAV_RE = /^romfs\/Phive\/NavMesh\/(GerudoTrainingGround|InsideGanonCastle)\.[^/]*\.bphnm\.zs$/, DIC = "romfs/Pack/ZsDic.pack.zs";
+  const wants = (path) => path === DIC || NAV_RE.test(path);
+  const sceneOf = (f) => { const m = /(?:^|\/)Phive\/NavMesh\/(GerudoTrainingGround|InsideGanonCastle)\./.exec(f.webkitRelativePath || ""); return m ? m[1] : null; };
+  // Havok tagfile (TAG0): sections are [big-endian size with flags][4-letter tag]; TYPE and INDX hold sections of
+  // their own. TST1 is the type name strings, TNA1 each type's name (Havok's packed numbers), ITEM the objects:
+  // [type | flags << 24, offset in DATA, count]
+  function tag0(b) {
+    const dv = new DataView(b.buffer, b.byteOffset, b.byteLength), be = (o) => dv.getUint32(o, false), le = (o) => dv.getUint32(o, true);
+    let t = -1;
+    for (let i = 0; i + 4 < Math.min(b.length, 4096); i++) if (b[i] === 0x54 && b[i + 1] === 0x41 && b[i + 2] === 0x47 && b[i + 3] === 0x30) { t = i - 4; break; }
+    if (t < 0) throw new Error("no Havok tagfile");
+    const S = {};
+    const walk = (o, end) => { while (o < end) { const size = be(o) & 0x3fffffff, tag = String.fromCharCode(b[o + 4], b[o + 5], b[o + 6], b[o + 7]); if (size < 8) break; S[tag] = [o + 8, o + size]; if (tag === "TYPE" || tag === "INDX") walk(o + 8, o + size); o += size; } };
+    walk(t + 8, t + (be(t) & 0x3fffffff));
+    for (const k of ["TST1", "TNA1", "DATA", "ITEM"]) if (!S[k]) throw new Error(`the tagfile has no ${k}`);
+    const strs = new TextDecoder().decode(b.subarray(...S.TST1)).split("\0");
+    let p = S.TNA1[0];
+    const vi = () => { const x = b[p];
+      if (!(x & 0x80)) { p += 1; return x; }
+      if ((x & 0xc0) === 0x80) { p += 2; return ((x & 0x3f) << 8) | b[p - 1]; }
+      if ((x & 0xe0) === 0xc0) { p += 3; return ((x & 0x1f) << 16) | (b[p - 2] << 8) | b[p - 1]; }
+      if ((x & 0xf8) === 0xe0) { p += 4; return ((x & 7) * 0x1000000) + (b[p - 3] << 16) + (b[p - 2] << 8) + b[p - 1]; }
+      throw new Error("bad tagfile number"); };
+    const n = vi(), names = [null];
+    for (let i = 1; i < n; i++) { const nm = vi(), tc = vi(); for (let k = 0; k < tc; k++) { vi(); vi(); } names.push(strs[nm]); }
+    const items = [];
+    for (let q = S.ITEM[0]; q + 12 <= S.ITEM[1]; q += 12) items.push({ type: names[le(q) & 0xffffff] || null, off: S.DATA[0] + le(q + 4), count: le(q + 8) });
+    return { dv, items };
+  }
+  // the navmesh: vertices (x, y, z), edges [a, b, opposite edge, opposite face (none on the floor's edge)], faces
+  // (vertex lists, and which of their sides are the floor's edge)
+  function mesh(b) {
+    const { dv, items } = tag0(b), one = (t) => items.filter((x) => x.type === t).sort((a, c) => c.count - a.count)[0];
+    const F = one("hkaiNavMesh::Face"), E = one("hkaiNavMesh::Edge"), V = one("hkVector4");
+    if (!F || !E || !V) throw new Error("no navmesh in the file");
+    const fsz = Math.round((E.off - F.off) / F.count), esz = Math.round((V.off - E.off) / E.count);
+    if (fsz < 12 || esz < 16) throw new Error("unexpected navmesh layout");
+    const v = new Float32Array(V.count * 3);
+    for (let i = 0; i < V.count; i++) for (let k = 0; k < 3; k++) v[i * 3 + k] = dv.getFloat32(V.off + i * 16 + k * 4, true);
+    const ea = new Int32Array(E.count), opp = new Uint32Array(E.count);
+    for (let i = 0; i < E.count; i++) { ea[i] = dv.getInt32(E.off + i * esz, true); opp[i] = dv.getUint32(E.off + i * esz + 12, true); }
+    const faces = [];
+    for (let i = 0; i < F.count; i++) {
+      const s = dv.getInt32(F.off + i * fsz, true), n = dv.getInt16(F.off + i * fsz + 8, true), ix = [], open = [];
+      for (let k = 0; k < n; k++) { const e = s + k; if (e < 0 || e >= E.count || ea[e] < 0 || ea[e] >= V.count) throw new Error("navmesh face out of bounds"); ix.push(ea[e]); open.push(opp[e] === 0xffffffff); }
+      faces.push({ ix, open });
+    }
+    return { v, faces };
+  }
+  const area2 = (v, ix) => { let a = 0; for (let k = 0; k < ix.length; k++) { const p = ix[k], q = ix[(k + 1) % ix.length]; a += v[p * 3] * v[q * 3 + 2] - v[q * 3] * v[p * 3 + 2]; } return Math.abs(a) / 2; };
+  // the floors to draw: the ones OOTRR's index puts a check on; a face goes on the floor its lowest point stands on
+  // (project.rs floor_of by height), and a floor with no checks folds into the one below it that has some
+  function floorsOf(id) {
+    const fl = FLOORS[id], used = new Set();
+    for (const ps of Object.values(PINS || {})) for (const p of ps) if (p[0] === id && p[3]) used.add(p[3]);
+    const name = (i) => (i + fl.min < 0 ? `B${-(i + fl.min)}` : `${i + fl.min + 1}F`);
+    const usedI = fl.ys.map((_, i) => i).filter((i) => used.has(name(i)));
+    if (!usedI.length) usedI.push(0);
+    const at = (y) => { let best = 0; fl.ys.forEach((t, i) => { if (t <= y + 0.5 && fl.ys[best] <= t) best = i; }); const below = usedI.filter((i) => i <= best); return below.length ? below[below.length - 1] : usedI[0]; };
+    return { at, name, usedI, ys: fl.ys };
+  }
+  function draw(id, m) {
+    const { v, faces } = m, cap = NAV_CAPS[id], F = floorsOf(id);
+    // pieces joined by shared corners; a big piece well below the dungeon is the ground around it (Gerudo Proving
+    // Ground's sand and the desert under it), left out
+    const par = new Int32Array(v.length / 3).map((_, i) => i), fd = (a) => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; };
+    for (const f of faces) for (const i of f.ix) par[fd(i)] = fd(f.ix[0]);
+    const comp = new Map();
+    faces.forEach((f) => { const c = fd(f.ix[0]); const x = comp.get(c) || { a: 0, top: -Infinity }; x.a += area2(v, f.ix); for (const i of f.ix) x.top = Math.max(x.top, v[i * 3 + 1]); comp.set(c, x); });
+    const low = F.ys[0] - 20, keep = faces.filter((f) => { const c = comp.get(fd(f.ix[0])); return !(c.a > 10000 && c.top < low); });
+    const by = new Map();
+    for (const f of keep) { let y = Infinity, s = 0; for (const i of f.ix) { y = Math.min(y, v[i * 3 + 1]); s += v[i * 3 + 1]; } f.y = s / f.ix.length; const k = F.at(y); if (!by.has(k)) by.set(k, []); by.get(k).push(f); }
+    const W = 1500, H = 1080, K = 2000 / 1440;
+    const X = (i) => (0.5 + (v[i * 3] - cap[0]) / cap[2]) * W, Z = (i) => (0.5 + ((v[i * 3 + 2] - cap[1]) / cap[2]) * K) * H;
+    const path = (g, f) => { g.beginPath(); f.ix.forEach((i, k) => (k ? g.lineTo(X(i), Z(i)) : g.moveTo(X(i), Z(i)))); g.closePath(); };
+    const out = [];
+    for (const [fi, list] of by) {
+      const c = document.createElement("canvas"); c.width = W; c.height = H;
+      const g = c.getContext("2d");
+      g.lineJoin = "round";
+      // the other floors, faintly, for where this one sits
+      g.fillStyle = "rgba(150,135,105,0.17)";
+      for (const [fo, l2] of by) if (fo !== fi) for (const f of l2) { path(g, f); g.fill(); }
+      // this floor: lighter the higher it stands, drawn bottom up
+      let y0 = Infinity, y1 = -Infinity; for (const f of list) { y0 = Math.min(y0, f.y); y1 = Math.max(y1, f.y); }
+      list.sort((a, b) => a.y - b.y);
+      for (const f of list) {
+        const t = (f.y - y0) / (y1 - y0 || 1), col = `rgb(${Math.round(160 + 70 * t)},${Math.round(138 + 62 * t)},${Math.round(100 + 45 * t)})`;
+        g.fillStyle = col; g.strokeStyle = col; g.lineWidth = 1.2; path(g, f); g.fill(); g.stroke();
+      }
+      // its outline: the edges no other face shares
+      g.strokeStyle = "rgba(70,52,30,0.9)"; g.lineWidth = 2; g.beginPath();
+      for (const f of list) f.ix.forEach((i, k) => { if (f.open[k]) { const j = f.ix[(k + 1) % f.ix.length]; g.moveTo(X(i), Z(i)); g.lineTo(X(j), Z(j)); } });
+      g.stroke();
+      out.push([`${id}_${F.name(fi)}`, c]);
+    }
+    return out;
+  }
+  // the files from a package: draws each scene's floors, as [map key, Blob]
+  async function render(files, step) {
+    const navs = files.filter((f) => sceneOf(f)), dic = files.find((f) => (f.webkitRelativePath || "") === DIC.slice("romfs/".length) || /^ZsDic\.pack\.zs$/i.test(f.name));
+    if (!navs.length || !dic) return [];
+    const pack = TexDec.decompress(new Uint8Array(await dic.arrayBuffer())), dicts = new Map();
+    for (const n of ["zs.zsdic", "pack.zsdic", "bcett.byml.zsdic"]) { const f = TexDec.sarcFile(pack, n); if (f) { const x = TexDec.dict(f); dicts.set(x.id, x); } }
+    const got = [];
+    for (const f of navs) {
+      const id = sceneOf(f);
+      try {
+        const m = mesh(TexDec.decompress(new Uint8Array(await f.arrayBuffer()), dicts));
+        for (const [key, c] of draw(id, m)) {
+          const blob = await new Promise((ok) => c.toBlob((b) => ok(b), "image/webp", 0.9)) || await new Promise((ok) => c.toBlob(ok, "image/png"));
+          if (blob) got.push([key, blob]);
+        }
+      } catch (e) { console.warn("navmap", id, e); }
+      if (step) step();
+      await new Promise((r) => setTimeout(r, 0));
+    }
+    return got;
+  }
+  const count = (files) => files.filter((f) => sceneOf(f)).length;
+  return { wants, render, count, mesh, tag0 };
 })();
 async function useNup(file) {
   mapBusy = true; mapMsg = ""; LOAD = { done: 0, total: 1, label: `Opening ${file.name}…` }; iconView = "main"; openIcons();
@@ -2040,6 +2174,8 @@ const MAP_DUNGEONS = {
   "Deku Tree": "InsideTheDekuTree", "Dodongo's Cavern": "DodongoCavern", "Jabu Jabu's Belly": "InsideJabuJabuBelly",
   "Forest Temple": "ForestTemple", "Fire Temple": "FireTemple", "Water Temple": "WaterTemple", "Shadow Temple": "ShadowTemple",
   "Spirit Temple": "SpiritTemple", "Bottom of the Well": "BottomOfTheWell", "Ice Cavern": "IceCavern",
+  // drawn from the game's walkable floor (NavMap), once the game is loaded from a .nup or .nx
+  "Gerudo Proving Ground": "GerudoTrainingGround", "Ganon's Castle": "InsideGanonCastle",
 };
 const MAP_DUNGEON_IDS = new Set(Object.values(MAP_DUNGEONS));
 // Each dungeon's door on the overworld (the area it's in). Its pin, "<dungeon> (entrance)" in PIN_FIXES,
@@ -2104,7 +2240,7 @@ const PIN_AREAS = new Set(["Deku Tree", "Dodongo's Cavern", "Jabu Jabu's Belly",
   "Shadow Temple", "Spirit Temple", "Bottom of the Well", "Ice Cavern", "Kokiri Forest", "Lost Woods", "Sacred Forest Meadow", "Hyrule Field", "Lon Lon Ranch", "Market",
   "Temple of Time", "Hyrule Castle", "Kakariko Village", "Graveyard", "Death Mountain Trail", "Goron City", "Death Mountain Crater",
   "Zora's River", "Zora's Domain", "Zora's Fountain", "Lake Hylia", "Gerudo Valley", "Gerudo's Fortress", "Thieves' Hideout",
-  "Haunted Wasteland", "Desert Colossus", "Outside Ganon's Castle"]);  // areas whose pins are shown so far
+  "Haunted Wasteland", "Desert Colossus", "Outside Ganon's Castle", "Gerudo Proving Ground", "Ganon's Castle"]);  // areas whose pins are shown so far
 let PINS = null;  // hash → [[map id, u, v, floor label, tray, world x, world z]]
 let CAPS = {};    // map id → [camera x, camera z, height]: the map picture's frame in the world
 // dungeon map id → { min: lowest floor (-2 = B2), ys: each floor's base height }: OOTRR's map index
@@ -2118,6 +2254,13 @@ let FLOORS = {
 };
 // the pins come with the tracker (data.json map_index, from OOTRR's map index); one an older version stored is dropped
 if (DATA.map_index && DATA.map_index.pins) { PINS = DATA.map_index.pins; CAPS = DATA.map_index.caps || {}; FLOORS = { ...FLOORS, ...(DATA.map_index.floors || {}) }; }
+// their pins: OOTRR's index has each object's world spot but no spot on a picture for these two (the game has none)
+for (const [id, cap] of Object.entries(NAV_CAPS)) {
+  if (!CAPS[id]) CAPS[id] = cap;
+  for (const ps of Object.values(PINS || {})) for (const p of ps) if (p[0] === id && p[1] == null && p[5] != null) {
+    p[1] = Math.round((0.5 + (p[5] - cap[0]) / cap[2]) * 1e4) / 1e4; p[2] = Math.round((0.5 + ((p[6] - cap[1]) / cap[2]) * (2000 / 1440)) * 1e4) / 1e4;
+  }
+}
 try { localStorage.removeItem(PIN_KEY); localStorage.removeItem("ootrr-tracker-gamedir"); localStorage.removeItem("ootrr-tracker-assets"); localStorage.removeItem("ootrr-tracker-assets-told"); } catch (e) {}
 // the floor Link is on, from his height (OOTRR's project.rs floor_of: the highest floor whose base is at
 // most half a unit above him; floors are named from the lowest, B2 B1 1F 2F…), or null
@@ -2794,12 +2937,13 @@ async function toWebp(img) {
   return await new Promise((ok) => o.toBlob((b) => ok(b), "image/webp", 0.86)) || await new Promise((ok) => o.toBlob(ok, "image/png"));
 }
 async function useMapFiles(files) {
-  const picks = mapPicks(files);
-  if (!picks.size) { mapMsg = MAP_NONE; iconView = "main"; openIcons(); return; }
+  const picks = mapPicks(files), navs = NavMap.count(files);
+  if (!picks.size && !navs) { mapMsg = MAP_NONE; iconView = "main"; openIcons(); return; }
   mapBusy = true;
   let done = 0, bad = 0;
   const got = [];
-  if (!LOAD) LOAD = { done: 0, total: picks.size, label: "" };
+  if (!LOAD) LOAD = { done: 0, total: picks.size + navs, label: "" };
+  else LOAD.total += navs;
   for (const [key, { f }] of picks) {
     loadStep(`Reading maps… ${done} of ${picks.size}`, done ? 1 : 0);
     await new Promise((r) => setTimeout(r, 0));
@@ -2813,6 +2957,16 @@ async function useMapFiles(files) {
     } catch (e) { bad++; console.warn("map", key, e); }
     done++;
   }
+  // Gerudo Proving Ground and Ganon's Castle, drawn from their walkable floor (a .nup or .nx only)
+  if (navs) {
+    loadStep("Drawing Gerudo Proving Ground and Ganon's Castle…", 0);
+    await new Promise((r) => setTimeout(r, 30));
+    for (const [key, blob] of await NavMap.render(files, () => loadStep("Drawing Gerudo Proving Ground and Ganon's Castle…", 1))) {
+      MAPS.set(key, blob); MASKS.delete(key);
+      if (MAP_URL.has(key)) { URL.revokeObjectURL(MAP_URL.get(key)); MAP_URL.delete(key); }
+      got.push([key, blob]);
+    }
+  }
   loadStep("Storing the maps…", 1);
   await mapsStore(got);
   mapBusy = false; LOAD = null;
@@ -2824,7 +2978,8 @@ function mapFor(area) {
   if (MAP_DUNGEONS[area]) {
     const d = MAP_DUNGEONS[area];
     const floors = [...MAPS.keys()].filter((k) => k.startsWith(d + "_")).map((k) => k.slice(d.length + 1)).sort((a, b) => floorRank(b) - floorRank(a));
-    const fl = floors.includes(S.floor[area]) ? S.floor[area] : floors.find((f) => f === "1F") || floors[0];
+    const want = S.floor[area], under = want ? floors.filter((f) => floorRank(f) <= floorRank(want)).sort((a, b) => floorRank(b) - floorRank(a))[0] : null;
+    const fl = floors.includes(want) ? want : NAV_CAPS[d] && under ? under : floors.find((f) => f === "1F") || floors[0];
     return { floors, floor: fl, key: fl ? `${d}_${fl}` : null };
   }
   const zs = [].concat(MAP_ZONES[area] || []);
@@ -2863,7 +3018,8 @@ function renderMap() {
     h("optgroup", { label: "Dungeons" }, DUNGEON_AREAS.map((a) => h("option", { value: a }, a))));
   sel.value = areas.includes(mapAreaOf(S.area)) ? mapAreaOf(S.area) : "Kokiri Forest";
   const area = sel.value, m = mapFor(area), dungeon = !!MAP_DUNGEONS[area];
-  const noMap = nMaps() && !m.key && !(MAP_ZONES[area] || MAP_DUNGEONS[area]);  // the game has none for it
+  // the game has none for it (or, for the two drawn from the walkable floor, none has been drawn yet)
+  const noMap = nMaps() && !m.key && (!(MAP_ZONES[area] || MAP_DUNGEONS[area]) || NAV_AREAS[area]);
   const seg = (opts, cur, set) => h("span", { class: "seg" }, opts.map(([v, l]) => h("button", { class: v === cur ? "on" : "", onclick: () => { set(v); render(); } }, l)));
   // on a child or adult map, each check's state for that age (ageSt); a dungeon's maps have no age, so there the
   // Child / Adult switch says which (2026-12-08)
@@ -2915,7 +3071,9 @@ function renderMap() {
   // instead, still in the Map Tracker, so Follow Link moves on to a map when Link leaves
   if (noMap) {
     const old = el.querySelector(".maplist"), top = old ? old.scrollTop : 0;
-    const box = h("section", { class: "maplist" }, ...checksPanel(area, renderMap));
+    const box = h("section", { class: "maplist" }, NAV_AREAS[area] ? h("div", { class: "hint", style: "padding:8px 12px" },
+      "The game has no map of its own for ", area, ". The tracker can draw one from its floor plan: load the game from your .nup or .nx file (Tracker Settings → Icons & Maps).") : null,
+      ...checksPanel(area, renderMap));
     el.replaceChildren(...K(bar, h("div", { class: "mapwrap" }, box, mapAreas())));
     box.scrollTop = top;
     return;
