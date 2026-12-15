@@ -215,8 +215,13 @@ struct Live {
 fn ptrace_scope() -> i32 { fs::read_to_string("/proc/sys/kernel/yama/ptrace_scope").ok().and_then(|s| s.trim().parse().ok()).unwrap_or(0) }
 
 const NOT_RUNNING: &str = "The game isn't running (or hasn't loaded a save yet).";
-fn blocked_why() -> String {
-    format!("Linux won't let the tracker read the game's memory (ptrace_scope is {}). Fix: close the game and start it from the tracker (the Longshot window → \"Start Longshot\"), so the tracker is its parent. Or allow it once in a terminal: sudo setcap cap_sys_ptrace=eip \"{}\"", ptrace_scope(), self_path().display())
+// the page shows a button for each fix (the Longshot window), so this only says what's wrong
+const BLOCKED: &str = "Linux only lets the tracker read Longshot when the tracker started it. Open the Longshot window to fix it with one click.";
+fn blocked_why() -> String { BLOCKED.into() }
+// can this file read any process (CAP_SYS_PTRACE, bit 19, from "Allow with my password")?
+fn can_ptrace_any() -> bool {
+    fs::read_to_string("/proc/self/status").ok().and_then(|s| s.lines().find_map(|l| l.strip_prefix("CapEff:").map(|v| u64::from_str_radix(v.trim(), 16).unwrap_or(0))))
+        .map(|c| c & (1 << 19) != 0).unwrap_or(false)
 }
 
 impl Live {
@@ -231,6 +236,7 @@ impl Live {
         for pid in pids {
             if pid == me { continue; }
             let (name, port, image) = match classify(pid) { Some(c) => c, None => continue };
+            if port { remember_longshot(&image); }
             let mem = match File::open(format!("/proc/{}/mem", pid)) {
                 Ok(f) => f,
                 Err(e) => { if matches!(e.raw_os_error(), Some(1) | Some(13)) { blocked = true; } continue; }
@@ -454,12 +460,38 @@ fn self_path() -> PathBuf {
 }
 
 // ---------- starting Longshot from the tracker (so Linux lets the tracker read it) ----------
+fn is_longshot_file(p: &Path) -> bool {
+    let n = lower_name(p);
+    p.is_file() && (n.starts_with("longshot") || n.starts_with("hookshot")) && !n.ends_with(".zip") && !n.ends_with(".tar.gz") && !n.ends_with(".txt") && !n.ends_with(".log")
+        && (n.ends_with(".appimage") || fs::metadata(p).map(|m| m.permissions().mode() & 0o111 != 0).unwrap_or(false))
+}
+// a Longshot seen running is remembered, so the tracker can start it the next time
+fn remember_longshot(image: &Path) {
+    if is_longshot_file(image) && read_setting("longshot-seen.txt") != image.display().to_string() { write_setting("longshot-seen.txt", &image.display().to_string()); }
+}
 fn longshot_path() -> Option<PathBuf> {
-    let set = read_setting("longshot.txt");
-    if !set.is_empty() { return Some(PathBuf::from(set)); }
-    // an AppImage beside the tracker
-    let dir = self_path().parent()?.to_path_buf();
-    fs::read_dir(dir).ok()?.flatten().map(|e| e.path()).find(|p| { let n = lower_name(p); n.starts_with("longshot") && n.ends_with(".appimage") })
+    for s in ["longshot.txt", "longshot-seen.txt"] {
+        let set = read_setting(s);
+        if !set.is_empty() && Path::new(&set).is_file() { return Some(PathBuf::from(set)); }
+    }
+    // where people keep it: beside the tracker, then the usual folders (and one folder down: ~/Games/Longshot/…)
+    let home = PathBuf::from(std::env::var("HOME").unwrap_or_default());
+    let mut dirs: Vec<PathBuf> = self_path().parent().map(|d| vec![d.to_path_buf()]).unwrap_or_default();
+    for d in ["Applications", "AppImages", ".local/bin", "Games", "Downloads", "Desktop", "", "Games/Longshot", "Applications/Longshot", ".local/share/Longshot", ".local/share/LongshotLauncher"] { dirs.push(home.join(d)); }
+    for d in &dirs {
+        let mut found: Vec<PathBuf> = fs::read_dir(d).map(|r| r.flatten().map(|e| e.path()).filter(|p| is_longshot_file(p)).collect()).unwrap_or_default();
+        // the newest one first (a newer download beside an older one)
+        found.sort_by_key(|p| std::cmp::Reverse(fs::metadata(p).and_then(|m| m.modified()).ok()));
+        if let Some(p) = found.into_iter().next() { return Some(p); }
+    }
+    None
+}
+// "Allow with my password": the desktop's own password prompt (polkit) gives this file the right to read the game
+fn allow_with_password(file: &Path) -> Result<(), String> {
+    let setcap = ["/usr/sbin/setcap", "/sbin/setcap", "/usr/bin/setcap", "/bin/setcap"].iter().map(PathBuf::from).find(|p| p.is_file()).ok_or("this system has no setcap")?;
+    let pkexec = which("pkexec").ok_or("this system has no password prompt for apps (pkexec)")?;
+    let ok = Command::new(pkexec).arg(&setcap).arg("cap_sys_ptrace=eip").arg(file).stdin(Stdio::null()).status().map(|s| s.success()).unwrap_or(false);
+    if ok { write_setting("allowed.txt", "1"); Ok(()) } else { Err("it wasn't allowed (the password prompt was closed, or this folder doesn't keep file permissions)".into()) }
 }
 fn game_running() -> bool {
     fs::read_dir("/proc").map(|d| d.flatten().any(|e| e.file_name().to_str().and_then(|s| s.parse::<u32>().ok()).map(|pid| pid != std::process::id() && classify(pid).is_some()).unwrap_or(false))).unwrap_or(false)
@@ -497,6 +529,7 @@ fn update(url: &str) -> Result<(), String> {
     let staged = dir.join(".OOTRR-Tracker.new");
     fs::copy(&new, &staged).map_err(|e| e.to_string())?;
     let _ = fs::set_permissions(&staged, fs::Permissions::from_mode(0o755));
+    if read_setting("allowed.txt") == "1" { let _ = allow_with_password(&staged); }
     // a running file can be replaced on Linux: the new one takes its name, the old one lives on until we exit
     fs::rename(&staged, &me).map_err(|e| e.to_string())?;
     let _ = fs::remove_dir_all(&work);
@@ -544,7 +577,7 @@ fn unescape(s: &str) -> String {
     String::from_utf8_lossy(&out).into_owned()
 }
 
-struct App { live: Mutex<Live>, last_seen: AtomicU64, restart: Mutex<bool> }
+struct App { live: Mutex<Live>, last_seen: AtomicU64, restart: Mutex<bool>, reopen: Mutex<Option<Instant>> }
 
 fn now_secs() -> u64 { SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0) }
 
@@ -631,8 +664,21 @@ fn app_call(app: &Arc<App>, path: &str, q: &HashMap<String, String>) -> (&'stati
             if let Some(p) = q.get("path") { write_setting("longshot.txt", p.trim()); }
             if let Some(a) = q.get("auto") { write_setting("longshot-auto.txt", if a == "1" { "1" } else { "0" }); }
             let p = longshot_path().map(|p| p.display().to_string()).unwrap_or_default();
-            ("200 OK", format!("{{\"path\":{},\"auto\":{},\"running\":{},\"scope\":{},\"self\":{}}}", js(&p), read_setting("longshot-auto.txt") == "1", game_running(), ptrace_scope(), js(&self_path().display().to_string())))
+            let waiting = app.reopen.lock().unwrap().is_some();
+            ("200 OK", format!("{{\"path\":{},\"auto\":{},\"running\":{},\"scope\":{},\"allowed\":{},\"waiting\":{},\"blocked\":{}}}", js(&p), read_setting("longshot-auto.txt") != "0", game_running(), ptrace_scope(),
+                can_ptrace_any(), waiting, app.live.lock().unwrap().why == BLOCKED))
         }
+        // reopen Longshot through the tracker: once the player closes it, the tracker starts it again (10 minutes)
+        "/app/reopen" => {
+            if longshot_path().is_none() { return ("200 OK", "{\"ok\":false,\"why\":\"The tracker hasn't found your Longshot yet: put its path in the box.\"}".into()); }
+            *app.reopen.lock().unwrap() = if q.get("cancel").is_some() { None } else { Some(Instant::now() + Duration::from_secs(600)) };
+            ("200 OK", "{\"ok\":true}".into())
+        }
+        "/app/allow" => match allow_with_password(&self_path()) {
+            // the right only counts from the file's next start: start it again, like after an update
+            Ok(()) => { *app.restart.lock().unwrap() = true; ("200 OK", "{\"ok\":true}".into()) }
+            Err(e) => ("200 OK", format!("{{\"ok\":false,\"why\":{}}}", js(&e))),
+        },
         "/app/launch" => {
             let p = q.get("path").map(PathBuf::from).or_else(longshot_path);
             match p {
@@ -711,7 +757,7 @@ fn main() {
     };
     println!("OOTRR Tracker {} for Linux: {}", VERSION, url);
     install_desktop_entry();
-    if read_setting("longshot-auto.txt") == "1" && !game_running() {
+    if read_setting("longshot-auto.txt") != "0" && !game_running() {
         if let Some(p) = longshot_path() { let _ = launch_longshot(&p); }
     }
 
@@ -719,6 +765,7 @@ fn main() {
         live: Mutex::new(Live { game: None, next_scan: Instant::now(), why: NOT_RUNNING.into(), last_json: None, last_read: Instant::now(), newest: None, next_save_scan: Instant::now(), last_image: None }),
         last_seen: AtomicU64::new(now_secs()),
         restart: Mutex::new(false),
+        reopen: Mutex::new(None),
     });
     {
         let app = app.clone();
@@ -729,6 +776,13 @@ fn main() {
     if window.is_none() && !headless { let _ = Command::new("xdg-open").arg(&url).stdout(Stdio::null()).stderr(Stdio::null()).spawn(); }
     loop {
         std::thread::sleep(Duration::from_millis(500));
+        {
+            let mut r = app.reopen.lock().unwrap();
+            if let Some(until) = *r {
+                if Instant::now() > until { *r = None; }
+                else if !game_running() { *r = None; if let Some(p) = longshot_path() { let _ = launch_longshot(&p); app.live.lock().unwrap().next_scan = Instant::now() + Duration::from_secs(5); } }
+            }
+        }
         if *app.restart.lock().unwrap() {
             // an update was installed: start the new file (it takes over the window) and step aside
             std::thread::sleep(Duration::from_millis(500));
