@@ -1,8 +1,9 @@
 // Game texture reading for the map tracker: zstd frames, BNTX texture files, Tegra block-linear
 // swizzling and ASTC blocks. The BNTX, swizzle and ASTC parts are ported from OOTRR (ootrando/ootrr)
 // (crates/core/src/tex: bntx.rs, swizzle.rs, surface.rs, astc.rs; GPL-3.0). The zstd part follows the
-// format specification (RFC 8878) and handles frames without a dictionary, which is what the game uses
-// for its map textures.
+// format specification (RFC 8878). The map textures need no dictionary; the game's text archives (Mals) do,
+// so dictionaries (the game's Pack/ZsDic.pack.zs) are supported too: dict(bytes) reads one, and
+// decompress(bytes, dicts) takes a Map of id → dictionary.
 const TexDec = (() => {
   "use strict";
 
@@ -163,7 +164,20 @@ const TexDec = (() => {
     }
   }
 
-  function decompress(b) {
+  // a zstd dictionary (RFC 8878 §5): magic, id, then the starting entropy tables (Huffman literals, offsets,
+  // match lengths, literal lengths), three repeat offsets, and the content the first matches may refer back to
+  function dict(b) {
+    const u32 = (o) => (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0;
+    if (u32(0) !== 0xec30a437) zerr("not a dictionary");
+    let o = 8;
+    const [huff, nh] = readHuff(b, o); o += nh;
+    const [of, n1] = readNCount(b, o, 31, 8); o += n1;
+    const [ml, n2] = readNCount(b, o, 52, 9); o += n2;
+    const [ll, n3] = readNCount(b, o, 35, 9); o += n3;
+    const reps = [u32(o), u32(o + 4), u32(o + 8)]; o += 12;
+    return { id: u32(4), huff, of, ml, ll, reps, content: b.subarray(o) };
+  }
+  function decompress(b, dicts) {
     let o = 0;
     const parts = [];
     while (o < b.length) {
@@ -173,7 +187,7 @@ const TexDec = (() => {
         o += 8 + n; continue;
       }
       if (magic !== ZMAGIC) zerr("bad magic");
-      const r = frame(b, o + 4);
+      const r = frame(b, o + 4, dicts);
       parts.push(r.out); o = r.end;
     }
     if (parts.length === 1) return parts[0];
@@ -181,17 +195,24 @@ const TexDec = (() => {
     let k = 0; for (const p of parts) { all.set(p, k); k += p.length; }
     return all;
   }
-  function frame(b, o) {
+  function frame(b, o, dicts) {
     const fhd = b[o++];
     const fcsFlag = fhd >> 6, single = (fhd >> 5) & 1, check = (fhd >> 2) & 1, dictFlag = fhd & 3;
     if (!single) o++; // window descriptor
-    if (dictFlag) { const n = [0, 1, 2, 4][dictFlag]; let id = 0; for (let i = 0; i < n; i++) id |= b[o + i] << (8 * i); o += n; if (id) zerr("dictionaries are not supported"); }
+    let dic = null;
+    if (dictFlag) {
+      const n = [0, 1, 2, 4][dictFlag]; let id = 0; for (let i = 0; i < n; i++) id |= b[o + i] << (8 * i); o += n; id >>>= 0;
+      if (id) { dic = dicts && dicts.get(id); if (!dic) zerr(`needs dictionary ${id}`); }
+    }
     const fn = [single ? 1 : 0, 2, 4, 8][fcsFlag];
     let fcs = -1;
     if (fn) { fcs = 0; for (let i = 0; i < Math.min(fn, 6); i++) fcs += b[o + i] * 2 ** (8 * i); if (fn === 2) fcs += 256; o += fn; }
-    let out = new Uint8Array(fcs >= 0 ? fcs : 1 << 20), op = 0;
+    // with a dictionary, its content sits before the output so matches can reach back into it
+    const pre = dic ? dic.content.length : 0;
+    let out = new Uint8Array(pre + (fcs >= 0 ? fcs : 1 << 20)), op = pre;
+    if (dic) out.set(dic.content);
     const need = (n) => { if (op + n > out.length) { const g = new Uint8Array(Math.max(out.length * 2, op + n)); g.set(out.subarray(0, op)); out = g; } };
-    const st = { reps: [1, 4, 8], huff: null, ll: null, of: null, ml: null };
+    const st = dic ? { reps: dic.reps.slice(), huff: dic.huff, ll: dic.ll, of: dic.of, ml: dic.ml } : { reps: [1, 4, 8], huff: null, ll: null, of: null, ml: null };
     for (;;) {
       const h = b[o] | (b[o + 1] << 8) | (b[o + 2] << 16); o += 3;
       const last = h & 1, type = (h >> 1) & 3, size = h >>> 3;
@@ -204,7 +225,7 @@ const TexDec = (() => {
       if (last) break;
     }
     if (check) o += 4;
-    return { out: op === out.length ? out : out.slice(0, op), end: o };
+    return { out: pre ? out.slice(pre, op) : op === out.length ? out : out.slice(0, op), end: o };
   }
   function block(b, o, end, st, out0, op, need, cur) {
     // literals
@@ -684,6 +705,60 @@ const TexDec = (() => {
     const b = decompress(zs instanceof Uint8Array ? zs : new Uint8Array(zs));
     return bntx(b).map((t) => ({ name: t.name, ...surface(b, t) }));
   }
-  return { decompress, bntx, surface, astcBlock, readTextures };
+  // ---------- SARC archives and MSBT message files (the game's text) ----------
+  // one file out of a SARC archive, or null
+  function sarcFile(b, name) {
+    const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+    if (String.fromCharCode(b[0], b[1], b[2], b[3]) !== "SARC") throw new Error("sarc: bad magic");
+    const le = dv.getUint16(6, true) === 0xfeff, u16 = (o) => dv.getUint16(o, le), u32 = (o) => dv.getUint32(o, le);
+    const data = u32(0x0c), sfat = u16(4), n = u16(sfat + 6), names = sfat + 12 + n * 16 + 8;
+    for (let i = 0; i < n; i++) {
+      const e = sfat + 12 + i * 16, attr = u32(e + 4);
+      if (!(attr >>> 24)) continue;
+      let k = names + (attr & 0xffffff) * 4, end = k;
+      while (b[end]) end++;
+      if (new TextDecoder().decode(b.subarray(k, end)) === name) return b.subarray(data + u32(e + 8), data + u32(e + 12));
+    }
+    return null;
+  }
+  // an MSBT's messages as plain text by label (tags dropped; line and page breaks become spaces)
+  function msbtTexts(b) {
+    const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+    if (new TextDecoder().decode(b.subarray(0, 8)) !== "MsgStdBn") throw new Error("msbt: bad magic");
+    const le = dv.getUint16(8, true) === 0xfeff, u16 = (o) => dv.getUint16(o, le), u32 = (o) => dv.getUint32(o, le);
+    const utf8 = b[0x0c] === 0, sections = u16(0x0e), labels = {}, texts = [];
+    let off = 0x20;
+    for (let s = 0; s < sections && off + 16 <= b.length; s++) {
+      const magic = String.fromCharCode(b[off], b[off + 1], b[off + 2], b[off + 3]), size = u32(off + 4), base = off + 16;
+      if (magic === "LBL1") {
+        const groups = u32(base);
+        for (let g = 0; g < groups; g++) {
+          let p = base + u32(base + 8 + g * 8);
+          for (let j = u32(base + 4 + g * 8); j > 0; j--) { const len = b[p]; labels[new TextDecoder().decode(b.subarray(p + 1, p + 1 + len))] = u32(p + 1 + len); p += 5 + len; }
+        }
+      } else if (magic === "TXT2") {
+        const count = u32(base);
+        for (let i = 0; i < count; i++) {
+          const st = base + u32(base + 4 + i * 4), en = i + 1 < count ? base + u32(base + 8 + i * 4) : base + size;
+          const unit = utf8 ? 1 : 2, chars = [];
+          const ch = (k) => (utf8 ? b[k] : dv.getUint16(k, le));
+          for (let k = st; k < en; ) {
+            const c = ch(k);
+            if (c === 0x0e) { const grp = u16(k + unit), typ = u16(k + unit + 2), sz = u16(k + unit + 4); if (grp === 0 && typ === 4) chars.push(32); k += unit + 6 + sz; continue; }
+            if (c === 0x0f) { k += unit + 4; continue; }
+            if (c === 0) break;
+            chars.push(c === 10 ? 32 : c); k += unit;
+          }
+          texts.push(utf8 ? new TextDecoder().decode(Uint8Array.from(chars)) : String.fromCharCode(...chars));
+        }
+      }
+      off = (base + size + 15) & ~15;
+    }
+    const out = {};
+    for (const [l, i] of Object.entries(labels)) out[l] = (texts[i] || "").replace(/\s+/g, " ").trim();
+    return out;
+  }
+
+  return { decompress, dict, sarcFile, msbtTexts, bntx, surface, astcBlock, readTextures };
 })();
 if (typeof module !== "undefined") module.exports = TexDec;

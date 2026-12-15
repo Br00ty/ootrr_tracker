@@ -1,0 +1,24 @@
+// Checks the tracker's dungeon door roll (Seed.rollDoors) against OOTRR's: each argument is a seed file or an
+// .apootrr's patch.json with an expected door list (a seed file's own "entrances", or <file>.expect.json beside it).
+// Usage: node tools/door_roll_check.js <file>...
+const fs = require("fs"), E = require("../src/engine.js"), Seed = require("../src/seed.js");
+const data = require("../data/data.json");
+if (!data.entr_roll) data.entr_roll = JSON.parse(fs.readFileSync(__dirname + "/out/entr_roll.json", "utf8"));
+let bad = 0;
+for (const f of process.argv.slice(2)) {
+  const text = fs.readFileSync(f, "utf8"), j = JSON.parse(text);
+  const expect = fs.existsSync(f + ".expect.json") ? JSON.parse(fs.readFileSync(f + ".expect.json", "utf8")) : j.entrances;
+  const sd = Seed.parseFile(text, data);
+  const w = E.buildWorld(data, Seed.applySwitches(data.settings, sd.switches), Seed.patchesOf(sd.switches));
+  const souls = Seed.soulItems(sd.switches);
+  const t0 = Date.now();
+  let got;
+  try { got = Seed.rollDoors(E, data, w, sd.seed, Object.keys(sd.placements), sd.start, souls); } catch (e) { got = { error: e.message }; }
+  const ms = Date.now() - t0;
+  const same = JSON.stringify(Object.entries(got).sort()) === JSON.stringify(Object.entries(expect || {}).sort());
+  if (!same) bad++;
+  console.log(`${same ? "match" : "DIFFERENT"}  ${f}  (${ms} ms)`);
+  if (!same) for (const k of Object.keys(expect || {})) if (got[k] !== expect[k]) console.log(`   ${k}: tracker ${got[k]}, ootrr ${expect[k]}`);
+  if (got.error) console.log("   " + got.error);
+}
+process.exitCode = bad ? 1 : 0;

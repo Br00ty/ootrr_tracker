@@ -51,8 +51,14 @@ namespace OotrrTracker
         readonly string placeFile = Path.Combine(Program.Data, "window.txt");
         // which tracker was open last: "stable" (web\index.html, OOTRR's latest release) or "nightly"
         // (web\nightly\index.html, OOTRR's nightly builds); the page's Switch button moves between them
-        readonly string channelFile = Path.Combine(Program.Data, "channel.txt");
+        // channel-0.9.txt (was channel.txt): when the stable tracker moved to OOTRR 0.9, which holds every nightly so far,
+        // the first start of that app opens the stable tracker once, whatever was open before; after that the choice
+        // is remembered again
+        readonly string channelFile = Path.Combine(Program.Data, "channel-0.9.txt");
         bool updateChecked;
+        CoreWebView2Environment env;
+        // the broadcast view's window (Broadcast.cs), while it's open
+        BroadcastForm broadcast;
 
         public MainForm()
         {
@@ -83,7 +89,9 @@ namespace OotrrTracker
             }
             try
             {
-                CoreWebView2Environment env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Program.Data, "WebView2"));
+                // No browser flags here: --allow-running-insecure-content (for plain ws:// Archipelago rooms on
+                // another PC, 2026-11-30) got the release flagged by Windows Defender as Trojan:Script/Wacatac.B!ml.
+                env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Program.Data, "WebView2"));
                 await view.EnsureCoreWebView2Async(env);
             }
             catch (WebView2RuntimeNotFoundException)
@@ -108,13 +116,29 @@ namespace OotrrTracker
             // tell the page it's in the app (it then connects to the built-in helper by itself)
             string version = typeof(Program).Assembly.GetName().Version.ToString(3);
             bool hasNightly = File.Exists(Path.Combine(web, "nightly", "index.html"));
-            await core.AddScriptToExecuteOnDocumentCreatedAsync("window.OOTRR_APP = { version: '" + version + "', channels: " + (hasNightly ? "true" : "false") + " };");
+            await core.AddScriptToExecuteOnDocumentCreatedAsync("window.OOTRR_APP = { version: '" + version + "', channels: " + (hasNightly ? "true" : "false") + ", ndi: true };");
 
             // links out of the tracker (GitHub, bug reports) open in the normal browser; the tracker's own
             // pop-up windows (the stream overlay) stay in the app
-            core.NewWindowRequested += (s, e) =>
+            core.NewWindowRequested += async (s, e) =>
             {
-                if (IsOutside(e.Uri)) { e.Handled = true; OpenOutside(e.Uri); }
+                if (IsOutside(e.Uri)) { e.Handled = true; OpenOutside(e.Uri); return; }
+                // the broadcast view opens in a window of the app's own, so it can be sent over NDI
+                if (e.Name == null || !e.Name.StartsWith("ootrr-broadcast", StringComparison.Ordinal)) return;
+                CoreWebView2Deferral wait = e.GetDeferral();
+                try
+                {
+                    if (broadcast != null && !broadcast.IsDisposed) broadcast.Close();
+                    BroadcastForm f = new BroadcastForm(e.Name, e.WindowFeatures.HasSize ? (int)e.WindowFeatures.Width : 0, e.WindowFeatures.HasSize ? (int)e.WindowFeatures.Height : 0);
+                    broadcast = f;
+                    f.FormClosed += (fs, fe) => { if (broadcast == f) broadcast = null; };
+                    f.Show();
+                    await f.View.EnsureCoreWebView2Async(env);
+                    f.Hook();
+                    e.NewWindow = f.View.CoreWebView2;
+                }
+                catch { }
+                finally { wait.Complete(); }
             };
             core.NavigationStarting += (s, e) =>
             {
@@ -152,6 +176,10 @@ namespace OotrrTracker
                     Environment.SetEnvironmentVariable("OOTRR_SAVES", msg.Substring(6));
                 else if (msg == "update:check")
                     BeginInvoke(new Action(async () => await Updater.Check(this, false)));
+                else if (msg == "ndi:frame")
+                    { BroadcastForm f = broadcast; if (f != null) f.MarkDirty(); }
+                else if (msg == "ndi:on" || msg == "ndi:off")
+                    BeginInvoke(new Action(async () => await SetNdi(msg == "ndi:on")));
             };
 
             // remember which tracker is open, and look for an update once the first page is up
@@ -176,6 +204,24 @@ namespace OotrrTracker
             string channel = "stable";
             try { channel = File.ReadAllText(channelFile).Trim(); } catch { }
             core.Navigate("https://" + Program.Host + (channel == "nightly" && hasNightly ? "/nightly/index.html" : "/index.html"));
+        }
+
+        // the broadcast view's NDI button; when NDI can't start, the page is told to turn its button off
+        async System.Threading.Tasks.Task SetNdi(bool on)
+        {
+            BroadcastForm f = broadcast;
+            if (f == null || f.IsDisposed) return;
+            if (!on) { f.StopNdi(); return; }
+            string err = await f.StartNdi();
+            if (err == null) return;
+            try { view.CoreWebView2.PostWebMessageAsString("ndi:off"); } catch { }
+            if (err == "missing")
+            {
+                if (MessageBox.Show(f, "NDI needs the NDI runtime, which isn't installed on this PC. It comes with NDI Tools (free, from ndi.video).\n\nOpen the NDI Tools download page now?", "OOTRR Tracker", MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
+                    OpenOutside("https://ndi.video/tools/");
+            }
+            else
+                MessageBox.Show(f, "The NDI runtime is installed but wouldn't start. Reinstalling NDI Tools (ndi.video) may fix it.", "OOTRR Tracker", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
 
         static bool IsOutside(string uri)

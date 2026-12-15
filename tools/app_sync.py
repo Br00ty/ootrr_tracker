@@ -1,10 +1,16 @@
-"""Prepare the desktop app's build: copy the live helper's C# out of tools/live/ootrr-live.ps1.
+"""Prepare the desktop app's build: copy the live helper's C# out of tools/live/ootrr-live.ps1, and write the
+app's copies of the tracker pages.
+
+The pages are the website's, less the part marked // <web-only> ... // </web-only>: the website's Longshot window
+with the PowerShell command that starts the helper. The app has the helper built in, and a page holding a
+download-and-run PowerShell command got the app's zip flagged by Windows Defender (2026-11-30).
 
 The helper script keeps its C# inline (Add-Type -TypeDefinition @' ... '@), so players can run it with one
 command. The app compiles that same code, so the script stays the only copy: this writes it to
 app/obj/gen/OotrrLive.cs. Run it from anywhere before building the app (the GitHub workflow does).
 """
 import os
+import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -29,6 +35,19 @@ def main():
     print(f'{os.path.relpath(OUT, ROOT)}: {len(code)} lines from the helper script')
     if not os.path.exists(os.path.join(ROOT, 'index.html')):
         sys.exit('index.html is missing: run python tools/assemble.py first')
+    for page in ('index.html', os.path.join('nightly', 'index.html')):
+        html = open(os.path.join(ROOT, page), encoding='utf-8').read()
+        app, n = re.subn(r'// <web-only>.*?// </web-only>\n', 'function openLongshot() { return openLongshotApp(); }\n', html, flags=re.S)
+        if n != 1:
+            sys.exit(f'{page}: expected one // <web-only> block, found {n}')
+        for bad in ('| iex', 'irm '):
+            if bad in app:
+                sys.exit(f'{page}: the app copy still holds {bad!r}')
+        out = os.path.join(ROOT, 'app', 'obj', 'gen', 'web', page)
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        with open(out, 'w', encoding='utf-8', newline='') as f:
+            f.write(app)
+        print(f'{os.path.relpath(out, ROOT)}: {len(html) - len(app)} characters of website-only code left out')
 
 
 if __name__ == '__main__':

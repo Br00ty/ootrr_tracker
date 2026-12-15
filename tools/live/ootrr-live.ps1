@@ -49,7 +49,9 @@ public static class OotrrLive
     const int BOOL64_TYPE = 0xC58;                  // GameDataMgr offset of the Bool64bitKey entry (v131072)
     const ulong BOOL64_PROBE = 0xECDC46B409ED7D38UL; // the game's first Gold Skulltula key: every save knows it
     const uint MEM_COMMIT = 0x1000;
-    static readonly string[] PORT_EXES = { "longshot.exe", "hookshot.exe" };
+    // longshot-game.exe: the game the Longshot launcher (nightly-1065, Dec 2026) builds into
+    // %LOCALAPPDATA%\Longshot\data\versions\<id>\builds\<name>, with its files in data\ (no romfs folder: it reads the .nup)
+    static readonly string[] PORT_EXES = { "longshot.exe", "hookshot.exe", "longshot-game.exe" };
     static readonly string[] EMULATOR_EXES = { "lichii.exe", "ryuchii.exe", "eden.exe", "yuzu.exe", "suyu.exe", "citron.exe", "sudachi.exe" };
 
     static IntPtr handle = IntPtr.Zero;
@@ -112,7 +114,13 @@ public static class OotrrLive
     }
     static bool IsPortFolder(string folder)
     {
-        try { return folder != null && File.Exists(Path.Combine(folder, "image.bin")) && Directory.Exists(Path.Combine(folder, "romfs")); }
+        try
+        {
+            if (folder == null) return false;
+            if (File.Exists(Path.Combine(folder, "image.bin")) && Directory.Exists(Path.Combine(folder, "romfs"))) return true;
+            // the launcher's builds: data\image.bin beside a longshot_build.json
+            return File.Exists(Path.Combine(folder, @"data\image.bin")) && File.Exists(Path.Combine(folder, "longshot_build.json"));
+        }
         catch { return false; }
     }
     static bool IsPort(string image)
@@ -161,6 +169,37 @@ public static class OotrrLive
         return false;
     }
 
+    // A port keeps the guest memory at HOST_BASE. Should a build put it elsewhere, look for it: the guest memory is
+    // one big reservation, so try the start of each large one (and a few spots into it) as the base, keeping the
+    // one where the game data slot leads to the game's save data (ValidSlot).
+    static bool FindBase()
+    {
+        List<ulong> bases = new List<ulong>();
+        ulong address = 0x10000;
+        MBI info;
+        while (VirtualQueryEx(handle, new IntPtr((long)address), out info, new IntPtr(Marshal.SizeOf(typeof(MBI)))) != IntPtr.Zero)
+        {
+            ulong start = info.AllocationBase;
+            if (info.State == MEM_COMMIT && start != 0 && !bases.Contains(start)) bases.Add(start);
+            ulong next = info.BaseAddress + info.RegionSize;
+            if (next <= address) break;
+            address = next;
+        }
+        foreach (ulong start in bases)
+        {
+            // the guest address space may start at the reservation, or the reservation may begin at guest 0x80000000
+            foreach (ulong b in new ulong[] { start, start - 0x80000000UL, start - 0x80020000UL })
+            {
+                if (b > start) continue;   // wrapped
+                if (Raw(b + GAMEDATA_SLOT, 8) == null) continue;
+                baseAddr = b;
+                if (ValidSlot(GAMEDATA_SLOT)) { slot = GAMEDATA_SLOT; return true; }
+            }
+        }
+        baseAddr = HOST_BASE;
+        return false;
+    }
+
     static bool Alive()
     {
         if (handle == IntPtr.Zero) return false;
@@ -196,6 +235,7 @@ public static class OotrrLive
                 {
                     baseAddr = HOST_BASE; slot = GAMEDATA_SLOT;
                     ok = Raw(HOST_BASE + GAMEDATA_SLOT, 8) != null && ValidSlot(GAMEDATA_SLOT);   // the launcher shares the exe: keep the game
+                    if (!ok && name == "longshot-game.exe") ok = FindBase();   // a launcher build: its memory may sit elsewhere
                 }
             }
             catch { ok = false; }
@@ -370,6 +410,43 @@ public static class OotrrLive
     }
 
     // ---------- the newest progress.sav ----------
+    // folders the Longshot launcher (Dec 2026) lists: the game folders of its mod profiles and builds, and its save
+    // sources ("user": the folder holding save\)
+    static List<string> LauncherFolders(string key = "folder")
+    {
+        List<string> outList = new List<string>();
+        try
+        {
+            string home = Path.Combine(Environment.GetEnvironmentVariable("LOCALAPPDATA") ?? "", "LongshotLauncher");
+            if (!Directory.Exists(home)) return outList;
+            foreach (string file in Directory.GetFiles(home, "*.json"))
+            {
+                string text = File.ReadAllText(file);
+                string pattern = key == "user" ? "\"user\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"" : "\"(?:folder:((?:[^\"\\\\]|\\\\.)*)\"|folder\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\")";
+                foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(text, pattern))
+                {
+                    string v = m.Groups[1].Success && m.Groups[1].Value.Length > 0 ? m.Groups[1].Value : (m.Groups.Count > 2 ? m.Groups[2].Value : "");
+                    v = v.Replace("\\\\", "\\");
+                    if (v.Length > 0 && !outList.Contains(v)) outList.Add(v);
+                }
+            }
+        }
+        catch { }
+        return outList;
+    }
+
+    // the new Longshot launcher's profiles: %LOCALAPPDATA%\Longshot\data\profiles\<profile> (saves, mods)
+    static List<string> LongshotProfiles()
+    {
+        List<string> outList = new List<string>();
+        try
+        {
+            string dir = Path.Combine(Environment.GetEnvironmentVariable("LOCALAPPDATA") ?? "", @"Longshot\data\profiles");
+            if (Directory.Exists(dir)) foreach (string d in Directory.GetDirectories(dir)) outList.Add(d);
+        }
+        catch { }
+        return outList;
+    }
     static List<string> SaveRoots()
     {
         List<string> roots = new List<string>();
@@ -377,6 +454,10 @@ public static class OotrrLive
         // Longshot and Hookshot keep their saves in %APPDATA%\<name>\save (Longshot's log: "fs: mounted save");
         // older Longshot builds used %USERPROFILE%\Games\Longshot\user\save
         roots.Add(Path.Combine(appdata, @"Longshot\save"));
+        // the new Longshot launcher (2026-12): %LOCALAPPDATA%\Longshot\data\profiles\<profile>\saves\save
+        // (its save-work beside it is a working copy, left out)
+        foreach (string prof in LongshotProfiles()) roots.Add(Path.Combine(prof, @"saves\save"));
+        foreach (string u in LauncherFolders("user")) roots.Add(Path.Combine(u, "save"));
         roots.Add(Path.Combine(appdata, @"Hookshot\save"));
         roots.Add(Path.Combine(home, @"Games\Longshot\user\save"));
         foreach (string emu in new string[] { "lichii", "ryuchii", "eden", "yuzu", "suyu", "citron", "sudachi" })
@@ -398,6 +479,118 @@ public static class OotrrLive
             if (s.Trim().Length > 0) roots.Add(Environment.ExpandEnvironmentVariables(s.Trim().Trim('"')));
         return roots;
     }
+    // ---------- the save folder the running game mounted ----------
+    // Longshot logs it: "<game folder>\diagnostics\logs\longshot_log.txt" has "fs: mounted save: -> <folder>"
+    // (the launcher build, Dec 2026: the profile's saves\save-work\<id>, a working copy of saves\save that the
+    // launcher copies back when the game closes, so only save-work is current while it runs). Read from the
+    // running game's own log, so the tracker follows the Longshot it reads, whichever install that is.
+    static string mounted = "";
+    static string mountedFrom = "";   // the log it came from
+    static DateTime nextMountCheck = DateTime.MinValue;
+    static string MountedSave()
+    {
+        if (game.Length == 0 || gameImage.Length == 0) { mounted = ""; return ""; }
+        if (DateTime.UtcNow < nextMountCheck) return mounted;
+        nextMountCheck = DateTime.UtcNow.AddSeconds(5);
+        try
+        {
+            string dir = Path.GetDirectoryName(gameImage);
+            List<string> logs = new List<string>();
+            for (int up = 0; up < 3 && !string.IsNullOrEmpty(dir); up++)
+            {
+                foreach (string sub in new string[] { @"diagnostics\logs", "logs", @"user\logs", "" })
+                {
+                    string d = sub.Length > 0 ? Path.Combine(dir, sub) : dir;
+                    if (Directory.Exists(d)) foreach (string f in Directory.GetFiles(d, "longshot_log*.txt")) logs.Add(f);
+                }
+                dir = Path.GetDirectoryName(dir);
+            }
+            // the log being written now (the newest); the numbered ones are older runs
+            logs.Sort((a, b) => File.GetLastWriteTimeUtc(b).CompareTo(File.GetLastWriteTimeUtc(a)));
+            foreach (string log in logs)
+            {
+                string found = MountLine(log);
+                if (found.Length > 0) { if (found != mounted) Console.WriteLine("The game's save folder (its log): " + found); mounted = found; mountedFrom = log; return mounted; }
+                break;   // only the current log counts: an older run's folder may not be this one's
+            }
+        }
+        catch { }
+        mounted = "";
+        return "";
+    }
+    static string MountLine(string log)
+    {
+        const string KEY = "fs: mounted save: -> ";
+        string last = "";
+        using (FileStream fs = new FileStream(log, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+        using (StreamReader r = new StreamReader(fs))
+        {
+            // the line comes early (the first few hundred); a long run's log can be big, so stop after 8 MB
+            long limit = 8L << 20;
+            string line;
+            while ((line = r.ReadLine()) != null && fs.Position <= limit + 65536)
+            {
+                int i = line.IndexOf(KEY, StringComparison.Ordinal);
+                if (i >= 0) last = line.Substring(i + KEY.Length).Trim().Trim('"');
+                if (fs.Position > limit) break;
+            }
+        }
+        if (last.Length == 0) return "";
+        last = Environment.ExpandEnvironmentVariables(last);
+        return Directory.Exists(last) ? last : "";
+    }
+    // A working copy starts as a byte-for-byte copy of every slot, all written at the game's start: until the game
+    // saves a slot, rank it by its original's time (saves\save\... beside saves\save-work\...), so the slot played
+    // last still wins over the one copied last.
+    static Dictionary<string, long> copyTimes = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+    static long RankTime(FileInfo f)
+    {
+        long t = f.LastWriteTimeUtc.Ticks;
+        string p = f.FullName;
+        int i = p.IndexOf(@"\save-work\", StringComparison.OrdinalIgnoreCase);
+        if (i < 0) return t;
+        string key = p + "|" + t + "|" + f.Length;
+        long known;
+        if (copyTimes.TryGetValue(key, out known)) return known;
+        long rank = t;
+        try
+        {
+            FileInfo o = new FileInfo(p.Substring(0, i) + @"\save\" + p.Substring(i + 11));
+            if (o.Exists && o.Length == f.Length && o.LastWriteTimeUtc.Ticks < t)
+            {
+                byte[] a = ReadShared(f.FullName), b = ReadShared(o.FullName);
+                bool same = a != null && b != null && a.Length == b.Length;
+                for (int k = 0; same && k < a.Length; k++) if (a[k] != b[k]) same = false;
+                if (same) rank = o.LastWriteTimeUtc.Ticks;
+            }
+        }
+        catch { }
+        copyTimes[key] = rank;
+        return rank;
+    }
+    static byte[] ReadShared(string path)
+    {
+        try
+        {
+            using (FileStream fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            {
+                byte[] b = new byte[fs.Length]; int n = 0, k;
+                while (n < b.Length && (k = fs.Read(b, n, b.Length - n)) > 0) n += k;
+                return n == b.Length ? b : null;
+            }
+        }
+        catch { return null; }
+    }
+    static void FindNewestRanked(DirectoryInfo dir, int depth, ref FileInfo best, ref long bestRank)
+    {
+        try
+        {
+            foreach (FileInfo f in dir.GetFiles("progress.sav")) { long r = RankTime(f); if (best == null || r > bestRank) { best = f; bestRank = r; } }
+            if (depth < 6) foreach (DirectoryInfo d in dir.GetDirectories()) FindNewestRanked(d, depth + 1, ref best, ref bestRank);
+        }
+        catch { }
+    }
+
     static FileInfo newest = null;
     static string saidSave = null;   // the save last named in this window ("" for none)
     static DateTime nextSaveScan = DateTime.MinValue;
@@ -416,8 +609,11 @@ public static class OotrrLive
         {
             nextSaveScan = DateTime.UtcNow.AddSeconds(1);
             FileInfo best = null;
+            // the folder the running game mounted first: then no other install's newer save can take over
+            string m = MountedSave();
+            if (m.Length > 0) { long rank = 0; FindNewestRanked(new DirectoryInfo(m), 0, ref best, ref rank); }
             HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (string root in SaveRoots()) if (seen.Add(root) && Directory.Exists(root)) FindNewest(new DirectoryInfo(root), 0, ref best);
+            if (best == null) foreach (string root in SaveRoots()) if (seen.Add(root) && Directory.Exists(root)) FindNewest(new DirectoryInfo(root), 0, ref best);
             string now = best != null ? best.FullName : "";
             if (saidSave != now) Console.WriteLine(best != null ? "Save: " + now : "No progress.sav found yet. For a portable Longshot or saves somewhere else, see the tracker's Longshot window.");
             saidSave = now;
@@ -435,9 +631,128 @@ public static class OotrrLive
             StringBuilder sb = new StringBuilder(",\"save\":null,\"looked\":[");
             bool first = true;
             foreach (string r in SaveRoots()) { if (!first) sb.Append(','); first = false; sb.Append(Str(r)); }
-            return sb.Append(']').ToString();
+            return sb.Append(']').Append(ModSeedJson()).ToString();
         }
-        return ",\"save\":{\"slot\":" + Str(f.Directory.Name) + ",\"path\":" + Str(f.FullName) + ",\"sig\":" + Str(f.LastWriteTimeUtc.Ticks + ":" + f.Length) + "}";
+        bool fromGame = mounted.Length > 0 && f.FullName.StartsWith(mounted, StringComparison.OrdinalIgnoreCase);
+        return ",\"save\":{\"slot\":" + Str(f.Directory.Name) + ",\"path\":" + Str(f.FullName) + ",\"sig\":" + Str(f.LastWriteTimeUtc.Ticks + ":" + f.Length) + ",\"fromGame\":" + (fromGame ? "true" : "false") + "}" + ModSeedJson();
+    }
+
+    // ---------- the seed file inside the Longshot mod ----------
+    // OOTRR writes Seed.ootrr into the mod it builds (mods/<name>/Seed.ootrr beside its romfs; Longshot also loads
+    // mods nested as mods/contents/<title id>/<name>). Longshot's mods folder sits in the game folder, beside bin\
+    // with longshot.exe in it: the installer puts that in %USERPROFILE%\Games\Longshot\<channel>\<version>, a
+    // portable copy anywhere. So: the running game's folder and a few above it, the installer's folders, the
+    // folders above any save folder the player named, and $env:OOTRR_MODS. Only one OOTRR mod is meant to be on at a
+    // time; if there are more, the newest seed file wins.
+    static List<string> ModRoots()
+    {
+        List<string> roots = new List<string>();
+        string home = Environment.GetEnvironmentVariable("USERPROFILE") ?? "";
+        try
+        {
+            string dir = gameImage.Length > 0 ? Path.GetDirectoryName(gameImage) : null;
+            for (int up = 0; up < 4 && !string.IsNullOrEmpty(dir); up++) { roots.Add(Path.Combine(dir, "mods")); dir = Path.GetDirectoryName(dir); }
+        }
+        catch { }
+        try
+        {
+            string games = Path.Combine(home, @"Games\Longshot");
+            if (Directory.Exists(games))
+                foreach (string a in Directory.GetDirectories(games))
+                {
+                    roots.Add(Path.Combine(a, "mods"));
+                    foreach (string b in Directory.GetDirectories(a)) roots.Add(Path.Combine(b, "mods"));
+                }
+        }
+        catch { }
+        // the Longshot launcher's mod profiles (%LOCALAPPDATA%\LongshotLauncher\<channel>-mods-v1.json: "folder:<game folder>")
+        // and its builds (builds.json "folder"): their mods folders
+        foreach (string f in LauncherFolders()) roots.Add(Path.Combine(f, "mods"));
+        foreach (string prof in LongshotProfiles()) roots.Add(Path.Combine(prof, "mods"));
+        foreach (string s in ((Environment.GetEnvironmentVariable("OOTRR_SAVES") ?? "") + ";" + (Environment.GetEnvironmentVariable("OOTRR_MODS") ?? "")).Split(';'))
+        {
+            if (s.Trim().Length == 0) continue;
+            try
+            {
+                string dir = Environment.ExpandEnvironmentVariables(s.Trim().Trim('"'));
+                if (Path.GetFileName(dir).ToLowerInvariant() == "mods") roots.Add(dir);
+                for (int up = 0; up < 3 && !string.IsNullOrEmpty(dir); up++) { roots.Add(Path.Combine(dir, "mods")); dir = Path.GetDirectoryName(dir); }
+            }
+            catch { }
+        }
+        return roots;
+    }
+    static FileInfo modSeed = null;
+    static string saidMod = null;
+    static DateTime nextModScan = DateTime.MinValue;
+    static void FindSeed(DirectoryInfo dir, int depth, ref FileInfo best)
+    {
+        try
+        {
+            foreach (FileInfo f in dir.GetFiles("*.*ootrr"))
+            {
+                string n = f.Name.ToLowerInvariant();
+                if ((n.EndsWith(".ootrr") || n.EndsWith(".apootrr")) && (best == null || f.LastWriteTimeUtc > best.LastWriteTimeUtc)) best = f;
+            }
+            if (depth < 4) foreach (DirectoryInfo d in dir.GetDirectories()) if (d.Name.ToLowerInvariant() != "romfs" && d.Name.ToLowerInvariant() != "exefs") FindSeed(d, depth + 1, ref best);
+        }
+        catch { }
+    }
+    static FileInfo ModSeed()
+    {
+        if (DateTime.UtcNow >= nextModScan)
+        {
+            nextModScan = DateTime.UtcNow.AddSeconds(5);
+            FileInfo best = null;
+            HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string root in ModRoots()) if (seen.Add(root) && Directory.Exists(root)) FindSeed(new DirectoryInfo(root), 0, ref best);
+            string now = best != null ? best.FullName : "";
+            if (saidMod != now && best != null) Console.WriteLine("Seed file in the mod: " + now);
+            saidMod = now;
+            modSeed = best;
+        }
+        if (modSeed != null) modSeed.Refresh();
+        return modSeed != null && modSeed.Exists ? modSeed : null;
+    }
+    static string ModSeedJson()
+    {
+        FileInfo f = ModSeed();
+        if (f == null) return "";
+        // the mod's folder name: the folder that holds the seed file
+        return ",\"modSeed\":{\"mod\":" + Str(f.Directory.Name) + ",\"path\":" + Str(f.FullName) + ",\"sig\":" + Str(f.LastWriteTimeUtc.Ticks + ":" + f.Length) + "}";
+    }
+
+    // the mod's English message archive (its gossip stones say the hints as the game shows them) and the game's
+    // zstd dictionaries to unpack it (romfs\Pack\ZsDic.pack.zs in the game folder that holds the mods folder)
+    static string ModText()
+    {
+        FileInfo f = ModSeed();
+        if (f == null) return null;
+        foreach (string lang in new string[] { "USen", "EUen" })
+        {
+            string p = Path.Combine(f.DirectoryName, @"romfs\Mals\" + lang + ".Product.110.sarc.zs");
+            if (File.Exists(p)) return p;
+        }
+        return null;
+    }
+    static string ZsDic()
+    {
+        List<string> dirs = new List<string>();
+        FileInfo f = ModSeed();
+        try { string d = f != null ? f.DirectoryName : null; for (int up = 0; up < 5 && !string.IsNullOrEmpty(d); up++) { d = Path.GetDirectoryName(d); if (!string.IsNullOrEmpty(d)) dirs.Add(d); } } catch { }
+        try { string d = gameImage.Length > 0 ? Path.GetDirectoryName(gameImage) : null; for (int up = 0; up < 3 && !string.IsNullOrEmpty(d); up++) { dirs.Add(d); d = Path.GetDirectoryName(d); } } catch { }
+        foreach (string d in dirs)
+        {
+            string p = Path.Combine(d, @"romfs\Pack\ZsDic.pack.zs");
+            if (File.Exists(p)) return p;
+        }
+        return null;
+    }
+    static byte[] ReadAll(string p)
+    {
+        if (p == null) return null;
+        try { using (FileStream fs = new FileStream(p, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) { byte[] data = new byte[fs.Length]; int at = 0; while (at < data.Length) { int n = fs.Read(data, at, data.Length - at); if (n <= 0) break; at += n; } return data; } }
+        catch { return null; }
     }
 
     static string Str(string s)
@@ -472,6 +787,89 @@ public static class OotrrLive
         if (body != null && body.Length > 0) stream.Write(body, 0, body.Length);
     }
 
+    // ---------- Archipelago rooms on the player's network ----------
+    // The tracker page is https (the website, and the app's https://tracker.ootrr), and a room that Archipelago's
+    // MultiServer hosts on another PC is plain ws://, which an https page may not open. It may open ws:// to this
+    // PC, so the page connects here (/ap?to=host:port) and this passes the bytes on, both ways, unchanged. Only to
+    // an address on the player's own network, and only for the tracker's own pages. (The app used a browser flag
+    // for this, which got it flagged by Windows Defender, 2026-11-30.)
+    static bool PrivateAddress(IPAddress a)
+    {
+        if (IPAddress.IsLoopback(a)) return true;
+        if (a.IsIPv4MappedToIPv6) a = a.MapToIPv4();
+        byte[] b = a.GetAddressBytes();
+        if (b.Length == 4) return b[0] == 10 || (b[0] == 172 && b[1] >= 16 && b[1] <= 31) || (b[0] == 192 && b[1] == 168) || (b[0] == 169 && b[1] == 254);
+        return (b[0] & 0xfe) == 0xfc || (b[0] == 0xfe && (b[1] & 0xc0) == 0x80);
+    }
+    static bool TrackerOrigin(string origin)
+    {
+        if (origin == null) return false;
+        origin = origin.Trim().ToLowerInvariant();
+        return origin == "https://tracker.ootrr" || origin == "https://br00ty.github.io"
+            || origin == "http://localhost" || origin.StartsWith("http://localhost:") || origin == "http://127.0.0.1" || origin.StartsWith("http://127.0.0.1:");
+    }
+    static string HeaderOf(string request, string name)
+    {
+        foreach (string line in request.Split(new string[] { "\r\n" }, StringSplitOptions.None))
+        {
+            int i = line.IndexOf(':');
+            if (i > 0 && string.Equals(line.Substring(0, i).Trim(), name, StringComparison.OrdinalIgnoreCase)) return line.Substring(i + 1).Trim();
+        }
+        return null;
+    }
+    static void Pipe(Stream from, Stream to)
+    {
+        byte[] b = new byte[65536];
+        try { int n; while ((n = from.Read(b, 0, b.Length)) > 0) to.Write(b, 0, n); } catch { }
+    }
+    static void Relay(TcpClient client, NetworkStream stream, string request, byte[] buffer, int length, string query)
+    {
+        string to = null;
+        foreach (string kv in query.Split('&')) if (kv.StartsWith("to=")) to = Uri.UnescapeDataString(kv.Substring(3));
+        int colon = to == null ? -1 : to.LastIndexOf(':');
+        int port = 0;
+        if (colon <= 0 || !int.TryParse(to.Substring(colon + 1), out port) || port < 1 || port > 65535) { Respond(stream, "400 Bad Request", null, null, null); return; }
+        string host = to.Substring(0, colon).Trim('[', ']');
+        if (!TrackerOrigin(HeaderOf(request, "Origin")) || !string.Equals(HeaderOf(request, "Upgrade"), "websocket", StringComparison.OrdinalIgnoreCase)) { Respond(stream, "403 Forbidden", null, null, null); return; }
+        IPAddress target = null;
+        try
+        {
+            IPAddress ip;
+            IPAddress[] all = IPAddress.TryParse(host, out ip) ? new IPAddress[] { ip } : Dns.GetHostAddresses(host);
+            foreach (IPAddress a in all) if (PrivateAddress(a) && (target == null || a.AddressFamily == AddressFamily.InterNetwork)) target = a;
+        }
+        catch { }
+        if (target == null) { Respond(stream, "403 Forbidden", null, null, null); return; }
+        TcpClient room = new TcpClient(target.AddressFamily);
+        try { room.Connect(target, port); }
+        catch { room.Close(); Respond(stream, "502 Bad Gateway", null, null, null); return; }
+        using (room)
+        {
+            // the page's handshake, asked of the room at its own path and Host
+            int end = request.IndexOf("\r\n\r\n") + 4;
+            string[] lines = request.Substring(0, end).Split(new string[] { "\r\n" }, StringSplitOptions.None);
+            StringBuilder head = new StringBuilder("GET / HTTP/1.1\r\n");
+            for (int i = 1; i < lines.Length; i++)
+            {
+                if (lines[i].Length == 0) continue;
+                if (lines[i].StartsWith("Host:", StringComparison.OrdinalIgnoreCase)) head.Append("Host: ").Append(to).Append("\r\n");
+                else head.Append(lines[i]).Append("\r\n");
+            }
+            head.Append("\r\n");
+            NetworkStream roomStream = room.GetStream();
+            byte[] h = Encoding.ASCII.GetBytes(head.ToString());
+            roomStream.Write(h, 0, h.Length);
+            if (length > end) roomStream.Write(buffer, end, length - end);
+            client.ReceiveTimeout = 0; client.SendTimeout = 0;
+            Thread up = new Thread(delegate () { Pipe(stream, roomStream); try { room.Client.Shutdown(SocketShutdown.Send); } catch { } });
+            up.IsBackground = true;
+            up.Start();
+            Pipe(roomStream, stream);
+            try { client.Client.Shutdown(SocketShutdown.Send); } catch { }
+            up.Join(2000);
+        }
+    }
+
     static void Handle(TcpClient client)
     {
         using (client)
@@ -493,6 +891,7 @@ public static class OotrrLive
             string method = first[0], path = first[1].Split('?')[0];
             if (method == "OPTIONS") { Respond(stream, "204 No Content", null, null, null); return; }
             if (method != "GET") { Respond(stream, "405 Method Not Allowed", null, null, null); return; }
+            if (path == "/ap") { int q = first[1].IndexOf('?'); Relay(client, stream, request, buffer, length, q < 0 ? "" : first[1].Substring(q + 1)); return; }
             if (path == "/state")
             {
                 lock (typeof(OotrrLive))
@@ -516,7 +915,26 @@ public static class OotrrLive
                 if (data == null) Respond(stream, "404 Not Found", null, null, null);
                 else Respond(stream, "200 OK", "application/octet-stream", data, "X-Save-Slot: " + f.Directory.Name + "\r\n");
             }
-            else if (path == "/") Respond(stream, "200 OK", "text/plain; charset=utf-8", Encoding.UTF8.GetBytes("OOTRR Tracker live helper is running. The tracker page reads /state and /save."), null);
+            else if (path == "/modseed")
+            {
+                // the seed file found in the Longshot mod (text), for the tracker to load
+                FileInfo f;
+                lock (typeof(OotrrLive)) { f = ModSeed(); }
+                byte[] data = null;
+                if (f != null) { try { data = File.ReadAllBytes(f.FullName); } catch { data = null; } }
+                if (data == null) Respond(stream, "404 Not Found", null, null, null);
+                else Respond(stream, "200 OK", "application/json; charset=utf-8", data, null);
+            }
+            else if (path == "/modtext" || path == "/zsdic")
+            {
+                // only these two files: the mod's message archive and the game's dictionaries
+                string p;
+                lock (typeof(OotrrLive)) { p = path == "/modtext" ? ModText() : ZsDic(); }
+                byte[] data = ReadAll(p);
+                if (data == null) Respond(stream, "404 Not Found", null, null, null);
+                else Respond(stream, "200 OK", "application/octet-stream", data, null);
+            }
+            else if (path == "/") Respond(stream, "200 OK", "text/plain; charset=utf-8", Encoding.UTF8.GetBytes("OOTRR Tracker live helper is running. The tracker page reads /state, /save and /modseed, and joins Archipelago rooms on your network through /ap."), null);
             else Respond(stream, "404 Not Found", null, null, null);
         }
     }

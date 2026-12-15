@@ -101,6 +101,8 @@ const Auto = (() => {
     set("Progressive Scale", tier(["Item_Scale_Silver", "Item_Scale_Gold"]));
     set("Progressive Wallet", tier(["Item_Wallet_Medium", "Item_Wallet_Large"]));
     set("Ocarina", tier(["Item_Ocarina_Fairy", "Item_Ocarina_Time"]));
+    // the Pocket Egg tile: 1 the egg, 2 the Pocket Cucco (hatched, or straight from Anju with adult trade shuffle)
+    set("Pocket Egg", tier(["Item_PocketEgg", "Item_PocketCucco"]));
     // the Shield: Deku -> Hylian -> Mirror, the best one held (a burnt or eaten shield keeps its IsGet)
     set("Progressive Shield", tier(["Weapon_Shield_Deku", "Weapon_Shield_Hylian", "Weapon_Shield_Mirror"]));
     const mp = p.int("PlayerStatus.MPMax");
@@ -126,7 +128,7 @@ const Auto = (() => {
       "Weird Egg": ["Item_WeirdEgg"], "Zeldas Letter": ["Item_ZeldaLetter"], "Rutos Letter": ["Item_Bottle_Letter"],
       "Keaton Mask": ["Armor_Child_Mask_Keaton"], "Skull Mask": ["Armor_Child_Mask_Skull"], "Spooky Mask": ["Armor_Child_Mask_Spooky"],
       "Bunny Hood": ["Armor_Child_Mask_Bunny"], "Mask of Truth": ["Armor_Child_Mask_Truth"],
-      "Pocket Egg": ["Item_PocketEgg"], Cojiro: ["Item_CojiroCucco"], "Odd Mushroom": ["Item_OddMushroom"], "Odd Potion": ["Item_OddPowder"],
+      Cojiro: ["Item_CojiroCucco"], "Odd Mushroom": ["Item_OddMushroom"], "Odd Potion": ["Item_OddPowder"],
       "Poachers Saw": ["Item_PoacherSaw"], "Broken Sword": ["Item_BrokenSword"], Prescription: ["Item_Prescription"],
       "Eyeball Frog": ["Item_EyeballFrog"], Eyedrops: ["Item_EyeDrop"], "Claim Check": ["Item_ClaimCheck"],
       Bottle: ["Item_Bottle", "Item_Bottle_Milk", "Item_Bottle_HalfMilk", "Item_Bottle_RedPotion", "Item_Bottle_GreenPotion", "Item_Bottle_BluePotion", "Item_Bottle_Fairy", "Item_Bottle_Fish", "Item_Bottle_BlueFire", "Item_Bottle_Bug", "Item_Bottle_Poe", "Item_Bottle_BigPoe"],
@@ -135,6 +137,11 @@ const Auto = (() => {
       "Shadow Medallion": ["Item_Medal_Shadow"], "Spirit Medallion": ["Item_Medal_Spirit"], "Light Medallion": ["Item_Medal_Light"],
     };
     for (const [n, a] of Object.entries(ONE)) set(n, one(...a));
+    // Boss souls (OOTRR boss_souls.rs): each soul is a saved flag of its own, set when it's found. They weren't read,
+    // so a found soul never counted and its boss stayed out of logic (cloud200510's Bongo Bongo, 2026-12-06)
+    const SOUL = { "Queen Gohma Soul": "Gohma", "King Dodongo Soul": "Dodongo", "Barinade Soul": "Barinade", "Phantom Ganon Soul": "Phantom",
+      "Volvagia Soul": "Volvagia", "Morpha Soul": "Morpha", "Bongo Bongo Soul": "Bongo", "Twinrova Soul": "Twinrova", "Ganondorf Soul": "Ganon" };
+    for (const [n, f] of Object.entries(SOUL)) set(n, p.on(`Ootrr_BossSoul_${f}`) ? 1 : 0);
     const SONG = { "Zeldas Lullaby": "ZeldaLullaby", "Eponas Song": "EponaSong", "Sarias Song": "SariaSong", "Suns Song": "SunSong", "Song of Time": "TimeSong", "Song of Storms": "StormSong", "Minuet of Forest": "ForestMinuet", "Bolero of Fire": "FireBolero", "Serenade of Water": "WaterSerenade", "Requiem of Spirit": "SpiritRequiem", "Nocturne of Shadow": "ShadowNocturne", "Prelude of Light": "LightPrelude" };
     for (const [n, a] of Object.entries(SONG)) set(n, p.on(`IsGet.Item_Melody_${a}`) ? 1 : 0);
     set("Magic Bean", p.int("PouchData.Item_MagicBean.StockNum"));
@@ -169,11 +176,15 @@ const Auto = (() => {
   // The lake's rectangle reaches up into the field, so the tracker also wants Link south of z 383: where the
   // path down to the lake starts (measured live in Longshot, child Link at x -79, z 384).
   const SUB_AREAS = [["Lake Hylia", -200, 490, 422, 383], ["Lon Lon Ranch", -86, 239, 276]];
+  // Hyrule Field ground inside the lake's rectangle: the strip east of the lake entrance (measured live in Longshot
+  // 2026-12-05, child Link walked x -83 to 35 at z 388-414, height 139-148, all field; the entrance is at x -83, z 392)
+  const NOT_SUB = { "Lake Hylia": [[-84, Infinity, -Infinity, 425]] };
   const ASPECT = 2000 / 1440;
   function subArea(pos) {
     if (!pos) return null;
     for (const [name, cx, cz, h, minZ] of SUB_AREAS) {
       if (minZ != null && pos[2] < minZ) continue;
+      if ((NOT_SUB[name] || []).some(([x0, x1, z0, z1]) => pos[0] >= x0 && pos[0] <= x1 && pos[2] >= z0 && pos[2] <= z1)) continue;
       const u = 0.5 + (pos[0] - cx) / h, v = 0.5 + ((pos[2] - cz) / h) * ASPECT;
       if (u >= 0 && u <= 1 && v >= 0 && v <= 1) return name;
     }

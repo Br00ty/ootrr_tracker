@@ -1,0 +1,10 @@
+{
+ "id": "night8",
+ "name": "nightly test 8",
+ "tip": "test (0.9.0-nightly.20261201.36: vanilla small keys, so the Water Temple north door starts unlocked; dungeon chests shuffled)",
+ "order": 99,
+ "settings": {
+  "shuffle_smallkeys": "vanilla",
+  "shuffle_chests": "all"
+ }
+}
