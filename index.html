@@ -7835,11 +7835,11 @@ $("#aboutBtn").onclick = () => {
 // Popout Map Tracker (the user, 2026-11-30, in place of "Hide all but Map"): the map in a window of its own,
 // to put on a second screen while the main window keeps everything else
 let PW = null;
-// The popout's address carries this page's build (d07a31b3c2, from tools/assemble.py), so a browser never shows it
+// The popout's address carries this page's build (106e4483cb, from tools/assemble.py), so a browser never shows it
 // from a copy it kept of an older page (2026-12-02: the popout kept its side columns after an update), and the
 // button always (re)loads it: an open popout from an older page is brought up to date too.
 function openPopout() {
-  const u = new URL(location.href); u.search = "?popout&v=d07a31b3c2"; u.hash = "";
+  const u = new URL(location.href); u.search = "?popout&v=106e4483cb"; u.hash = "";
   PW = window.open(u.href, "ootrr-popout-map", "popup=yes,width=1000,height=800");
   if (PW) try { PW.focus(); } catch (e) {}
   if (!PW) { $("#dlgBody").replaceChildren(h("h3", {}, "Popout Map Tracker"), h("p", {}, "The browser blocked the new window. Allow pop-ups for this page (the icon at the right end of the address bar), then click Popout Map Tracker again."), h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); }
@@ -8479,7 +8479,7 @@ function b64(u8) { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += 
 function saveDiag() {
   const { seed, ...state } = S;
   const rep = {
-    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261215.71", build: "d07a31b3c2",
+    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261215.71", build: "106e4483cb",
     app: window.OOTRR_APP ? { version: window.OOTRR_APP.version || null, linux: !!window.OOTRR_APP.linux } : null,
     browser: navigator.userAgent, url: location.href.split("?")[0],
     seed: seed || null, state,
@@ -8990,6 +8990,15 @@ async function livePoll() {
       const p = Auto.fromRows({ rows: (st.bools || []).map((x) => [x, 1]), keys: st.keys || [] });
       // a drop check's item comes in with the next save, so here it only starts waiting (see autoTick)
       DIAG.src = "live"; if (autoTick(Auto.checks(p, detectMap()), null, heartsPicked(p))) changed = true; DIAG.src = "";
+      // items held, live: the ones the save marks with a flag of their own (IsGet, souls, songs, boss keys) are in the
+      // helper's flags at once, while the save comes only when the game writes it (a buddy of the user, 2026-12-16: an
+      // Archipelago Child's Wallet in memory, shops still out of reach). Counts (keys, tokens, pieces, silver rupees,
+      // beans) need the save's numbers, which live flags don't carry, so they stay with the save.
+      for (let [n, v] of Object.entries(Auto.items(p, { childWallet: childWalletOn(), soulFlags: Object.fromEntries(enemySoulTiles().map(([n]) => [n, ((DATA.enemy_souls || {}).flags || {})[n]]).filter(([, f]) => f)) }))) {
+        if (/^(Small Key|Silver Rupee) \(/.test(n) || ["Gold Skulltula Token", "Piece of Heart", "Magic Bean", "Big Poes Sold"].includes(n)) continue;
+        if (MAX[n] != null) v = Math.min(v, MAX[n]);
+        if (v > (S.auto.items[n] || 0)) { S.auto.items[n] = v; changed = true; }
+      }
       W.child = !!st.child;
       // the Gold Skulltula Token count, live (a newer helper reads it; otherwise it comes with the next save)
       const tk = st.tokens, tn = "Gold Skulltula Token";

@@ -5128,6 +5128,15 @@ async function livePoll() {
       const p = Auto.fromRows({ rows: (st.bools || []).map((x) => [x, 1]), keys: st.keys || [] });
       // a drop check's item comes in with the next save, so here it only starts waiting (see autoTick)
       DIAG.src = "live"; if (autoTick(Auto.checks(p, detectMap()), null, heartsPicked(p))) changed = true; DIAG.src = "";
+      // items held, live: the ones the save marks with a flag of their own (IsGet, souls, songs, boss keys) are in the
+      // helper's flags at once, while the save comes only when the game writes it (a buddy of the user, 2026-12-16: an
+      // Archipelago Child's Wallet in memory, shops still out of reach). Counts (keys, tokens, pieces, silver rupees,
+      // beans) need the save's numbers, which live flags don't carry, so they stay with the save.
+      for (let [n, v] of Object.entries(Auto.items(p, { childWallet: childWalletOn(), soulFlags: Object.fromEntries(enemySoulTiles().map(([n]) => [n, ((DATA.enemy_souls || {}).flags || {})[n]]).filter(([, f]) => f)) }))) {
+        if (/^(Small Key|Silver Rupee) \(/.test(n) || ["Gold Skulltula Token", "Piece of Heart", "Magic Bean", "Big Poes Sold"].includes(n)) continue;
+        if (MAX[n] != null) v = Math.min(v, MAX[n]);
+        if (v > (S.auto.items[n] || 0)) { S.auto.items[n] = v; changed = true; }
+      }
       W.child = !!st.child;
       // the Gold Skulltula Token count, live (a newer helper reads it; otherwise it comes with the next save)
       const tk = st.tokens, tn = "Gold Skulltula Token";
