@@ -1654,12 +1654,15 @@ const Seed = (() => {
     if (!list) {
       // A seed with no shop list (an Archipelago .apootrr: OOTRR draws the prices when it builds the player's mod) leaves
       // a shuffled shelf's price unknown. With the Child's Wallet shuffled any price above 0 needs a wallet (price.rs
-      // need()), and the Affordable, Adult's and Giant's ranges never draw 0 (10, 10-500, 10-995; Cheap and the Wallet
-      // weights can), so such a shelf needs one (the user, 2026-12-13: AP seed, no wallet, the shops showed in logic).
-      const lo = { affordable: 10, adult: 10, giant: 10 }[vals && vals.shopsanity_prices] || 0;
+      // need()). The Affordable, Adult's and Giant's ranges never draw 0 (10, 10-500, 10-995) (the user, 2026-12-13).
+      // Cheap (0-95) is the mean of two draws in steps of 5, floored to a step: 0 comes out 3 times in 400, so a Cheap
+      // shelf needs the wallet too (a buddy of the user, 2026-12-16: AP seed, Cheap, no wallet, the shops in logic).
+      // Set By Wallet draws a free price only when its "free" weight (shop_wallet_none) is above 0.
+      const pr = vals && vals.shopsanity_prices;
+      const paid = pr === "affordable" || pr === "adult" || pr === "giant" || pr === "cheap" || (pr === "wallet" && !(+vals.shop_wallet_none > 0));
       for (const [loc, rule] of Object.entries(home)) {
         if (!(placed && loc in placed)) out[loc] = rule;
-        else if (child && lo > 0) out[loc] = "Progressive_Wallet";
+        else if (child && paid) out[loc] = "Progressive_Wallet";
       }
       return out;
     }

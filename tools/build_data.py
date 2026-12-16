@@ -258,6 +258,18 @@ for sl in SH['slots']:
     if sl['name'] in checks and sl.get('counters'):
         det[sl['name']] = [{'f': sl['counters']}]
 print('shop shelves', sum(1 for sl in SH['slots'] if sl['name'] in checks), file=sys.stderr)
+# 1.0.0-nightly.71 (pot_slice/twin.rs): a shuffled breakable is a gold twin that reveals a pickup, and the pickup's own
+# row (twin::pick_hash of the breakable's) is set when its item is taken; the breakable's row only when the game's own
+# rock or pot breaks afterwards (a buddy of the user, 2026-12-16: rocks ticked only once broken a second time). And an
+# enemy item spot is its own flag (enemy_insanity/check.rs). As OOTRR's own Archipelago client (ap/export.rs Detect::of).
+_tk = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'out', 'twin_keys.json')
+if os.path.exists(_tk):
+    TK = json.load(open(_tk))
+    for n, hs in TK.get('pickups', {}).items():
+        if n in checks and not any(set(r.get('k') or []) == set(hs) for r in det.get(n, [])): det.setdefault(n, []).append({'k': list(hs)})
+    for n, fs in TK.get('enemies', {}).items():
+        if n in checks: det[n] = [{'f': list(fs)}]
+    print('twin pickups', len(TK.get('pickups', {})), 'enemy flags', len(TK.get('enemies', {})), file=sys.stderr)
 mapc = collections.defaultdict(collections.Counter)
 for t in T:
     o = t.get('ootr')
