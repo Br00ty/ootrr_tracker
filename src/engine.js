@@ -709,6 +709,24 @@ const Engine = (() => {
       if (eSouls === "enemies") d = { ...d, helpers: soulText(d.helpers) };
       if (strictOn(settings)) list = strictRegions(d, list, settings);
       if (eTerms || eSpots) list = enemyRegions(list, eTerms, eSpots);
+      // The tracker's own location rules (data.loc_rules) stand for OOTRR's base rule only: what the souls, the
+      // Temporary Logic Fix and the enemy gates add on top of it stays (the user, 2026-12-16: Spirit Temple GS Boulder
+      // Room, our own rule, was in logic without the Skulltula soul). Each own rule takes the place of the base rule
+      // inside the finished one.
+      if (Object.keys(d.loc_rules || {}).length && (eSouls || souls.length || strictOn(settings) || eTerms)) {
+        let plain = buildWorld.patched(data, switches);
+        if (child) plain = childRegions(plain, new Set(data.child_paid || []));
+        if (skN !== null || skM !== null) plain = skullRegions(plain, skN, skM);
+        const rulesOf = (L) => { const m = new Map(); for (const r of L) for (const [n, x] of Object.entries(r.l || {})) if (typeof x === "string") m.set(n, x.trim()); return m; };
+        const before = rulesOf(plain), after = rulesOf(list), lr = { ...d.loc_rules };
+        for (const [n, own] of Object.entries(d.loc_rules)) {
+          const a = before.get(n), b = after.get(n);
+          if (!a || !b || a === b) continue;
+          const i = b.indexOf(a);
+          if (i >= 0) lr[n] = `${b.slice(0, i)}(${own})${b.slice(i + a.length)}`;
+        }
+        d = { ...d, loc_rules: lr };
+      }
       return buildWorld({ ...d, regions: list }, { ...settings, sanity_logic_fix: false, boss_souls: "off", ootrr_skull_repeat_tokens: null, ootrr_skull_repeat_shops: null, ootrr_child_wallet: null, ootrr_enemy_souls: null, ootrr_enemy_items: null }, []);
     }
     const items = new Items();

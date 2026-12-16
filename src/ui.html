@@ -806,6 +806,9 @@ function switches() {
 function settingsFor(tricks) {
   const s = Seed.applySwitches(DATA.settings, switches());
   if (tricks) for (const k of Object.keys(s)) if (k.startsWith("logic_") && typeof s[k] === "boolean") s[k] = true;
+  // OOTRR's Temporary Logic Fix asks more of the pots, rocks and other drops than the game does (it keeps more seeds
+  // beatable): such a drop is out of logic, not out of reach (a buddy of the user, 2026-12-16: rocks shown unreachable)
+  if (tricks) s.sanity_logic_fix = false;
   return s;
 }
 let worlds = null, worldKey = "";
