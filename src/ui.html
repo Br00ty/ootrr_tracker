@@ -818,7 +818,7 @@ function withRolledDoors(sd) {
   if (!doorsMissing(sd) || sd.doorRoll || !DATA.entr_roll) return sd;
   try {
     const w = Engine.buildWorld(DATA, Seed.applySwitches(DATA.settings, sd.switches), Seed.patchesOf(sd.switches));
-    const ent = Seed.rollDoors(Engine, DATA, w, sd.seed, Object.keys(sd.placements), sd.start, Seed.soulItems(sd.switches));
+    const ent = Seed.rollDoors(Engine, DATA, w, sd.seed, Object.keys(sd.placements), sd.start, Seed.soulItems(sd.switches, DATA));
     return { ...sd, entrances: ent, doorRoll: "rolled" };
   } catch (e) {
     console.warn("Couldn't roll the dungeon doors:", e);
@@ -834,7 +834,7 @@ function withRolledBosses(sd) {
   try {
     const w = Engine.buildWorld(DATA, Seed.applySwitches(DATA.settings, sd.switches), Seed.patchesOf(sd.switches));
     const lay = Seed.applyEntrances(w, DATA.entrances, Seed.dungeonDoors(sd.entrances || {}), DATA.entr_roll);
-    const b = Seed.rollBosses(Engine, DATA, w, sd.seed, Object.keys(sd.placements), sd.start, Seed.soulItems(sd.switches), lay, sd.vals.boss_shuffle);
+    const b = Seed.rollBosses(Engine, DATA, w, sd.seed, Object.keys(sd.placements), sd.start, Seed.soulItems(sd.switches, DATA), lay, sd.vals.boss_shuffle);
     if (!b) return { ...sd, bossRoll: "failed: no pairing kept the seed beatable" };
     return { ...sd, entrances: { ...(sd.entrances || {}), ...b }, bossRoll: "rolled" };
   } catch (e) {

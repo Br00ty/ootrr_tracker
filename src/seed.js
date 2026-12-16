@@ -1049,9 +1049,15 @@ const Seed = (() => {
   }
   // boss_souls/pool.rs items(): the souls a seed adds to the pool, which the roll counts as held (generate.rs prepare)
   const SOUL_ITEMS = ["Queen Gohma Soul", "King Dodongo Soul", "Barinade Soul", "Phantom Ganon Soul", "Volvagia Soul", "Morpha Soul", "Bongo Bongo Soul", "Twinrova Soul"];
-  function soulItems(switches) {
+  function soulItems(switches, data) {
     const v = ((switches || []).find(([k]) => k === "boss_souls") || [])[1];
-    return v === "dungeons" ? SOUL_ITEMS : v === "ganon" ? ["Ganondorf Soul"] : v === "all" ? [...SOUL_ITEMS, "Ganondorf Soul"] : [];
+    const boss = v === "dungeons" ? SOUL_ITEMS : v === "ganon" ? ["Ganondorf Soul"] : v === "all" ? [...SOUL_ITEMS, "Ganondorf Soul"] : [];
+    // 1.0.0-nightly.69 enemy souls (generate.rs pooled: enemy_souls::pool::add, before entr::choose): every soul of the
+    // seed's grouping is in the pool too (its starting souls are start items), and since the gates' soul rules
+    // (slice/enemy_rules.rs, in the tracker from .71) the doors' roll can't reach the goal without them
+    const e = ((switches || []).find(([k]) => k === "ootrr_enemy_souls") || [])[1], ES = (data && data.enemy_souls) || {};
+    const enemy = e === "true" || e === true ? ES.enemies || [] : e === "regional" ? ES.regional || [] : [];
+    return [...boss, ...enemy];
   }
   function rollDoors(E, data, world, seedText, free, start, extra) {
     const T = data.entr_roll;

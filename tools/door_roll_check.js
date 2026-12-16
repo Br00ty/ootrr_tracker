@@ -10,10 +10,19 @@ for (const f of process.argv.slice(2)) {
   const expect = fs.existsSync(f + ".expect.json") ? JSON.parse(fs.readFileSync(f + ".expect.json", "utf8")) : j.entrances;
   const sd = Seed.parseFile(text, data);
   const w = E.buildWorld(data, Seed.applySwitches(data.settings, sd.switches), Seed.patchesOf(sd.switches));
-  const souls = Seed.soulItems(sd.switches);
+  const souls = Seed.soulItems(sd.switches, data);
   const t0 = Date.now();
   let got;
   try { got = Seed.rollDoors(E, data, w, sd.seed, Object.keys(sd.placements), sd.start, souls); } catch (e) { got = { error: e.message }; }
+  // with Boss Shuffle, the boss doors too, rolled after the doors as the page does (withRolledBosses)
+  if (!got.error && Object.keys(expect || {}).some((k) => k.startsWith("Boss Door ")) && Seed.rollBosses) {
+    try {
+      const w2 = E.buildWorld(data, Seed.applySwitches(data.settings, sd.switches), Seed.patchesOf(sd.switches));
+      const lay = Seed.applyEntrances(w2, data.entrances, Seed.dungeonDoors(got), data.entr_roll);
+      const b = Seed.rollBosses(E, data, w2, sd.seed, Object.keys(sd.placements), sd.start, souls, lay, sd.vals.boss_shuffle);
+      got = { ...got, ...(b || { "Boss Door": "no pairing" }) };
+    } catch (e) { got = { ...got, error: e.message }; }
+  }
   const ms = Date.now() - t0;
   const same = JSON.stringify(Object.entries(got).sort()) === JSON.stringify(Object.entries(expect || {}).sort());
   if (!same) bad++;
