@@ -2220,6 +2220,13 @@ function hashesOf(n) {
 // or null for a pin OOTRR puts in the wrong spot and nobody has placed yet (the check is listed beside the map).
 // place is the map's zone (the map name without _Child/_Adult); u, v are fractions of the map picture.
 const PIN_FIXES = {
+  // 2026-12-16, the user: the Zora's Domain bombable grotto's rupees
+  "ZD Bombable Grotto Blue Rupee 1": { place: "ZoraDomain", u: 0.4155, v: 0.4609 },
+  "ZD Bombable Grotto Blue Rupee 2": { place: "ZoraDomain", u: 0.4155, v: 0.4609 },
+  "ZD Bombable Grotto Blue Rupee 3": { place: "ZoraDomain", u: 0.4155, v: 0.4609 },
+  "ZD Bombable Grotto Blue Rupee 4": { place: "ZoraDomain", u: 0.4141, v: 0.4629 },
+  "ZD Bombable Grotto Blue Rupee 5": { place: "ZoraDomain", u: 0.4141, v: 0.4629 },
+  "ZD Bombable Grotto Blue Rupee 6": { place: "ZoraDomain", u: 0.4155, v: 0.4609 },
   // Floors OOTRR's index has wrong: the game's own dungeon maps (MapParam, each floor's CollectSign list) put these
   // Gold Skulltulas a floor off. The user saw it first for the Water Temple's (2026-11-24: 3F, not 2F); the
   // Forest one came from comparing every pin with MapParam (the two Jabu ones it found are placed further down)
