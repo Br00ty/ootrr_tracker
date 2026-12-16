@@ -1592,6 +1592,10 @@ const Seed = (() => {
   const MOVE_REGION = {
     // (ZR GS Tree: 20261123.5 moved it to Zora River itself, past the boulders, as the user found 2026-11-21)
     // (HF Tektite Grotto Freestanding PoH: the 0.8.3 nightly has it in Hyrule Field itself)
+    // the user, 2026-12-16: it hangs in the big statue room (Central Chamber), taken as adult; OOTRR keeps it in Child
+    // Spirit Temple Climb, which adult never reaches (its rule even has an adult part). Child still gets in with Bombs,
+    // as the user found 2026-11-21. Reported to REALAZK
+    "Spirit Temple GS Lower Right Side Big Statue": "Spirit Temple Central Chamber",
   };
   // checks that need something more for one age (added to OOTRR's rule)
   const AGE_EXTRA = {
