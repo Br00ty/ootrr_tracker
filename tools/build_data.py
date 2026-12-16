@@ -95,6 +95,7 @@ for _f in ('free_remake.json', 'pots_remake.json'):
     for _x in (_j.get('locations') if isinstance(_j, dict) else _j) or []:
         if isinstance(_x, dict) and _x.get('name') and _x.get('kind') in RK and _x['name'] not in kind_of: kind_of[_x['name']] = RK[_x['kind']]
 def guess_kind(n):
+    if re.search(r' Enemy \d+$', n): return 'enemy'
     # a cow's name ends in Cow (HF Cow Grotto Cow); " Cow Grotto" alone names the grotto, not a cow (its crate, pots,
     # gossip stone and rupees were filed as cows, which kept the crate out of the Temporary Logic Fix, 2026-12-11)
     if re.search(r' Cow( \d+)?$', n): return 'cow'
@@ -117,6 +118,11 @@ for ch in patches.values():
     for rn, d in ch.items():
         for n, q in ((d.get('new') or {}).get('l') or d.get('l') or {}).items():
             seen.setdefault(n, rn); rules.setdefault(n, q)
+# 1.0.0-nightly.71 Shuffle Enemy Items: OOTRR's per-seed world adds a spot per counted enemy (enemy_static.rs)
+ES = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'out', 'enemy_static.json'))) if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'out', 'enemy_static.json')) else None
+if ES:
+    for s in ES['items']['all']['off']:
+        seen.setdefault(s['name'], s['region']); rules.setdefault(s['name'], s['rule'])
 checks = {}
 noarea = []
 for n, rn in seen.items():
@@ -354,7 +360,33 @@ if len(sys.argv) > 2: MAP_INDEX = map_index(sys.argv[2])
 else:
     try: MAP_INDEX = json.load(open(os.path.join(os.path.dirname(__file__), '..', 'data', 'data.json'))).get('map_index')
     except Exception: MAP_INDEX = None
-out = {'generator': L['generator'], 'regions': base, 'patches': patches, 'helpers': helpers, 'switch_helpers': L.get('switch_helpers', {}), 'enemy_souls': L.get('enemy_souls'), 'groups': L['groups'], 'root': L['root'],
+# the enemy spots' pins (world position to map as the map index's pins: u = 0.5 + (x - cx) / h, v = 0.5 + (z - cz) / h * 2000/1440;
+# the floor is the highest whose base is at most half a unit below, named from the lowest) and the spots in one list:
+# a spot's rule is the same in every Shuffle Enemy Items mode, so each mode is its spot names (and the regions/rules
+# stay per souls grouping)
+ENEMY = None
+if ES:
+    spots = ES['items']['all']['off']
+    ENEMY = {'terms': ES['terms'], 'spots': {s: {x['name']: [x['region'], x['rule']] for x in ES['items']['all'][s]} for s in ('off', 'enemies', 'regional')},
+             'modes': {m: [x['name'] for x in ES['items'][m]['off']] for m in ('overworld', 'dungeons', 'all')}, 'hashes': {x['name']: x['hash'] for x in spots if x.get('hash')}}
+    if MAP_INDEX:
+        caps, floors, pins = MAP_INDEX.get('caps') or {}, MAP_INDEX.get('floors') or {}, MAP_INDEX.setdefault('pins', {})
+        for x in spots:
+            if not x.get('hash'): continue
+            keys = [x['map']] if x['map'] in caps else [f"{x['map']}_{a}" for a in (('Child', 'Adult') if x['age'] == 'Both' else (x['age'],)) if f"{x['map']}_{a}" in caps]
+            px, py, pz = x['pos']; out_ = []
+            for k in keys:
+                cx, cz, hh = caps[k]
+                u, v = 0.5 + (px - cx) / hh, 0.5 + ((pz - cz) / hh) * (2000 / 1440)
+                if not (0 <= u <= 1 and 0 <= v <= 1): continue
+                fl = floors.get(k); lab = None
+                if fl:
+                    i = max([i for i, y in enumerate(fl['ys']) if y <= py + 0.5] or [0]); n = fl['min'] + i
+                    lab = f"B{-n}" if n < 0 else f"{n + 1}F"
+                out_.append([k, round(u, 4), round(v, 4), lab, False, round(px, 2), round(pz, 2)])
+            if out_: pins[x['hash']] = out_
+        print('enemy spots pinned', sum(1 for x in spots if x.get('hash') in pins), 'of', len(spots), file=sys.stderr)
+out = {'generator': L['generator'], 'regions': base, 'patches': patches, 'helpers': helpers, 'switch_helpers': L.get('switch_helpers', {}), 'enemy_souls': L.get('enemy_souls'), 'enemy_static': ENEMY, 'groups': L['groups'], 'root': L['root'],
        'settings': L['settings'], 'items': items, 'vanilla': L['vanilla'], 'checks': checks, 'classic': classic, 'detect': det, 'maps': maps,
        'schema': schema, 'start_items': L['start_items'], 'item_actors': L['item_actors'], 'cow_flags': L['cow_flags'], 'entrances': L['entrances'], 'skull_notes': skull_notes, 'shop_rules': L['shop_rules'], 'shop_rules_cw': L.get('shop_rules_cw', {}), 'child_paid': L.get('child_paid', []), 'key_rings': L.get('key_rings', []), 'spawn_spots': L.get('spawn_spots', {}), 'shop_goods': L.get('shop_goods', {}), 'labels': {s['id']: {c['id']: c['label'] for c in s.get('choices', [])} | {'_': s['label']} for s in SCH['settings']},
        # OOTRR's settings page: its groups (tabs), presets and the help text of each setting and choice

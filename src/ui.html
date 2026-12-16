@@ -384,8 +384,8 @@ Seed.followsStable(NIGHTLY_PAGE ? null : "{{OOTRR}}");
 const RENAMES = {
   // 2026-11-21, the user: the fifth basement silver rupee is behind rocks you blow up, not at the top of the ladders
   "Bottom of the Well Basement Silver Rupee Ladders Top": { name: "Bottom of the Well Basement Silver Rupee Behind Rocks" },
-  // 2026-11-21, the user: the Skulltula is in the statue room, and child needs explosives for it
-  "Spirit Temple GS Sun on Floor Room": { name: "Spirit Temple GS Statue Room" },
+  // (Spirit Temple GS Sun on Floor Room was shown as Spirit Temple GS Statue Room, the user 2026-11-21: 1.0.0-nightly.71
+  // names it Spirit Temple GS Lower Right Side Big Statue itself)
   // Kakariko's House Under Construction / Near Gate Guard Skulltulas were relabelled here (OOTRR's names were swapped,
   // confirmed in game 2026-11-16) until OOTRR named them right itself in 1.0.0-nightly.40
   // 0.9.0-nightly.20261125.9 renamed the checks the tracker used to relabel itself, and the tracker now shows OOTRR's
@@ -644,6 +644,15 @@ if (NIGHTLY_PAGE && !S.fixes.r69) {
     moved.forEach((o, i) => { m[Seed.RENAMES69[o]] = keep[i]; });
   }
   S.fixes.r69 = 1;
+}
+// and 1.0.0-nightly.71's 226 (some onto names older checks had), once
+if (NIGHTLY_PAGE && !S.fixes.r71) {
+  for (const m of [S.done, S.auto && S.auto.done, S.ignore, S.pinFix]) if (m) {
+    const moved = Object.keys(m).filter((o) => Seed.RENAMES71[o]), keep = moved.map((o) => m[o]);
+    for (const o of moved) delete m[o];
+    moved.forEach((o, i) => { m[Seed.RENAMES71[o]] = keep[i]; });
+  }
+  S.fixes.r71 = 1;
 }
 // When the stable tracker moved to OOTRR 0.9 (which holds every nightly so far), the app and players were sent back to
 // it, but each tracker keeps its own progress: a player who tracked a run on the Nightly tracker is offered, once,
@@ -1031,8 +1040,9 @@ const unseenDungeon = (area) => { const d = areaName(area); return entrancesShuf
 const HIDDEN_CHECKS = new Set([
   // 2026-11-19: the remake's Jabu Jabu has no crates (the user's research). OOTRR's two "crates" are objects in
   // Jabu's room 17 with no item named and region graded "guess" (keys 16293430382336788523, 621843243819307036).
-  "Jabu Jabus Belly Main Remake Crate 1",
-  "Jabu Jabus Belly Before Boss Remake Crate 1",
+  // (1.0.0-nightly.71 names them Before Boss (Not breakable) Crate 2 and 1)
+  "Jabu Jabus Belly Before Boss (Not breakable) Crate 2",
+  "Jabu Jabus Belly Before Boss (Not breakable) Crate 1",
   // 2026-11-27: in the no-seed list (OOTRR 0.6.0's) but no OOTRR seed has ever placed them, and they have no pin.
   // Left out until someone reports one in the game. (The Treasure Chest Game's Salesman and Rooms 4 and 5 were here
   // too, until OOTRR's nightly after .56 placed them with Treasure Chest Game = Keys and chests)
@@ -2188,6 +2198,8 @@ const HASHES = new Map();
 function hashesOf(n) {
   if (HASHES.has(n)) return HASHES.get(n);
   const hs = new Set();
+  // the Shuffle Enemy Items spots: no save key known yet, their enemy's hash places the pin
+  { const eh = ((DATA.enemy_static || {}).hashes || {})[n]; if (eh) hs.add(String(eh)); }
   for (const r of (DATA.detect || {})[n] || []) {
     for (const k of r.k || []) hs.add(String(k));
     for (const f of r.f || []) { const m = /\.(\d{6,})$/.exec(f); if (m) hs.add(m[1]); }
@@ -2203,7 +2215,7 @@ const PIN_FIXES = {
   // Floors OOTRR's index has wrong: the game's own dungeon maps (MapParam, each floor's CollectSign list) put these
   // Gold Skulltulas a floor off. The user saw it first for the Water Temple's (2026-11-24: 3F, not 2F); the
   // Forest one came from comparing every pin with MapParam (the two Jabu ones it found are placed further down)
-  "Water Temple GS Central Pillar": { place: "WaterTemple_3F", u: 0.5867, v: 0.6959 },
+  "Water Temple GS Ceiling Central Structure": { place: "WaterTemple_3F", u: 0.5867, v: 0.6959 },
   "Forest Temple GS East Courtyard Upper Wall": { place: "ForestTemple_1F", u: 0.3569, v: 0.4412 },
   // Kokiri Forest, placed in game by the player (2026-11-16)
   "KF Outside House of Twins Pot 1": { place: "KokiriForest", u: 0.5551, v: 0.6394 },
@@ -2504,10 +2516,10 @@ const PIN_FIXES = {
   "Spirit Temple Silver Gauntlets Chest": { place: "SpiritTemple_3F", u: 0.2247, v: 0.9726 },
   "Spirit Temple Twinrova Heart": { place: "SpiritTemple_3F", u: 0.4992, v: 0.1468 },
   // the four Twinrova boss room pots, placed by the user (2026-12-03)
-  "Twinrova Boss Room Remake Pot 1": { place: "SpiritTemple_3F", u: 0.5, v: 0.127 },
-  "Twinrova Boss Room Remake Pot 2": { place: "SpiritTemple_3F", u: 0.502, v: 0.13 },
-  "Twinrova Boss Room Remake Pot 3": { place: "SpiritTemple_3F", u: 0.502, v: 0.133 },
-  "Twinrova Boss Room Remake Pot 4": { place: "SpiritTemple_3F", u: 0.502, v: 0.1361 },
+  "Spirit Temple Before Twinrova's Platform Hall Pot 1": { place: "SpiritTemple_3F", u: 0.5, v: 0.127 },
+  "Spirit Temple Before Twinrova's Platform Hall Pot 2": { place: "SpiritTemple_3F", u: 0.502, v: 0.13 },
+  "Spirit Temple Before Twinrova's Platform Hall Pot 3": { place: "SpiritTemple_3F", u: 0.502, v: 0.133 },
+  "Spirit Temple Before Twinrova's Platform Hall Pot 4": { place: "SpiritTemple_3F", u: 0.502, v: 0.1361 },
   "Twinrova": { place: "SpiritTemple_3F", u: 0.5023, v: 0.1491 },
   // 1.0.0-nightly.47's menu scrubs, from OOTRR's own map index (tracker-cache index.json, by each scrub's
   // object hash in data/scrubs_b.json). The three in the grotto south of the Lon Lon Ranch wall share one pin
@@ -2536,7 +2548,7 @@ const PIN_FIXES = {
   "Hideout 2 Torches Jail Gerudo Key": { place: "GerudoFortress", u: 0.4524, v: 0.127 },
   "Hideout 3 Torches Jail Gerudo Key": { place: "GerudoFortress", u: 0.349, v: 0.468 },  // moved by the user (2026-11-26), off the Proving Ground door
   "Hideout 4 Torches Jail Gerudo Key": { place: "GerudoFortress", u: 0.2935, v: 0.2712 },
-  "Shadow Temple Freestanding Key": { place: "ShadowTemple_B3", u: 0.6177, v: 0.5822 },
+  "Shadow Temple Bombable Skull Freestanding Key": { place: "ShadowTemple_B3", u: 0.6177, v: 0.5822 },
   "Bottom of the Well Freestanding Key": { place: "BottomOfTheWell_B1", u: 0.2922, v: 0.5781 },
   "LH Sun": { place: "LakeHylia", u: 0.6025, v: 0.6093 },
   "LW GS Bean Patch Near Theater": { place: "LostWood", u: 0.5125, v: 0.3253 },
@@ -2561,10 +2573,10 @@ const PIN_FIXES = {
   "Market Treasure Chest Game Salesman": { place: "Market", u: 0.2088, v: 0.5545 },
   "HF Tektike Grotto Underwater Crate 2": { place: "HyruleField", u: 0.4137, v: 0.1538 },
   "HF Tektike Grotto Underwater Crate 1": { place: "HyruleField", u: 0.4137, v: 0.1508 },
-  "GV Storms Grotto Adult Remake Pot 1": { place: "GerudoValley", u: 0.3052, v: 0.4038 },
-  "GV Storms Grotto Adult Remake Pot 2": { place: "GerudoValley", u: 0.3032, v: 0.4038 },
-  "GV Storms Grotto Adult Remake Pot 3": { place: "GerudoValley", u: 0.3032, v: 0.4069 },
-  "GV Storms Grotto Adult Remake Pot 4": { place: "GerudoValley", u: 0.3052, v: 0.4069 },
+  "GV Storms Grotto Pot 1": { place: "GerudoValley", u: 0.3052, v: 0.4038 },
+  "GV Storms Grotto Pot 2": { place: "GerudoValley", u: 0.3032, v: 0.4038 },
+  "GV Storms Grotto Pot 3": { place: "GerudoValley", u: 0.3032, v: 0.4069 },
+  "GV Storms Grotto Pot 4": { place: "GerudoValley", u: 0.3052, v: 0.4069 },
 };
 // pin changes that are now part of the tracker are no longer the player's own
 for (const [n, f] of Object.entries(S.pinFix || {})) if (JSON.stringify(f) === JSON.stringify(PIN_FIXES[n])) delete S.pinFix[n];
@@ -3658,7 +3670,7 @@ function shopLine(n) {
       itemPic(it) ? h("img", { class: "shopico", src: itemPic(it), alt: it }) : it),
     price != null ? h("span", { class: "price", title: "Price in this seed" }, `${price} rupees`) : null);
 }
-const KIND = { chest: "chest", npc: "npc", song: "song", boss: "boss", gs: "skull", pot: "pot", crate: "crate", rock: "rock", grass: "grass", hive: "hive", cow: "cow", shop: "shop", silver: "silver", scrub: "scrub", free: "item", other: "other" };
+const KIND = { chest: "chest", npc: "npc", song: "song", boss: "boss", gs: "skull", pot: "pot", crate: "crate", rock: "rock", grass: "grass", hive: "hive", cow: "cow", shop: "shop", silver: "silver", scrub: "scrub", free: "item", enemy: "enemy", other: "other" };
 // ---------- items seen at checks ----------
 // An item you can see at a check but can't take yet (a freestanding heart piece on a ledge, a key behind bars...):
 // drag its tile (items, arrows, equipment, songs, stones and medallions, trade items, a counter, a dungeon key or
@@ -4314,7 +4326,7 @@ const OWN_FLAGS = {
   // order of the chests' hashes). Worked out from the game's GameDataList and confirmed by the user's save
   // (2026-11-27: the Water Trial Left Chest set TestField DungeonRoom004 ClearAutoSave; OOTRR's own target, the
   // chest's IsTreasureBoxOpen flag, never fires, so neither the tracker nor the Archipelago client saw it)
-  "Spirit Temple First Mirror Left Chest": ["DungeonRoomStep.TestField.DungeonRoom001.BeenInTheRoom"],
+  "Spirit Temple Second Fake Sun Switch Chest": ["DungeonRoomStep.TestField.DungeonRoom001.BeenInTheRoom"],
   "Ganons Castle Water Trial Left Chest": ["DungeonRoomStep.TestField.DungeonRoom004.ClearAutoSave"],
   "Ganons Castle Light Trial First Right Chest": ["DungeonRoomStep.TestField.DungeonRoom003.ClearRoom"],
   "Gerudo Training Ground Heavy Block Fourth Chest": ["DungeonRoomStep.TestField.DungeonRoom002.BeenInTheRoom"],

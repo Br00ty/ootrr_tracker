@@ -20,7 +20,7 @@ fn main() {
         Err(e) => format!("rebuild: {e}"),
         Ok((w, place)) => match ootrr_core::spoiler::playthrough(&w, &place) { Err(e) => format!("playthrough: {e}"), Ok(sp) => { let names: Vec<String> = sp.required.iter().map(|l| format!("{}={}", w.locs[*l].name, place.get(*l).map(|i| w.items.names[i].clone()).unwrap_or_default())).collect(); format!("ok, {} required: {}", sp.required.len(), names.join(" | ")) } },
     };
-    let said = ootrr_core::hints::pick(&d, &seed, ootrr_core::hints::STONES);
+    let said = ootrr_core::hints::pick(&d, &seed, ootrr_core::hints::STONES).expect("hints");
     let labels: Vec<String> = match a.get(2) {
         Some(f) => { let t = std::fs::read_to_string(f).unwrap(); ootrr_core::json::parse(&t).unwrap().as_arr().unwrap().iter().map(|x| x.as_str().unwrap().to_string()).collect() }
         None => Vec::new(),

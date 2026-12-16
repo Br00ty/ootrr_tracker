@@ -22,7 +22,7 @@ fn main() {
         items: p.remote.iter().map(|r| (r.item.clone(), format!("{}'s world", plain(&r.player)))).collect(),
         marks: Default::default(),
     });
-    let said = ootrr_core::hints::pick(&d, &c.seed, ootrr_core::hints::STONES);
+    let said = ootrr_core::hints::pick(&d, &c.seed, ootrr_core::hints::STONES).expect("hints");
     let t = std::fs::read_to_string(&a[2]).unwrap();
     let labels: Vec<String> = ootrr_core::json::parse(&t).unwrap().as_arr().unwrap().iter().map(|x| x.as_str().unwrap().to_string()).collect();
     let spread = ootrr_core::hints::spread(&labels, &said);

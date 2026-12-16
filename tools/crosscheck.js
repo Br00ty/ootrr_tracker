@@ -1,6 +1,8 @@
 // Compares the tracker's logic with ootrr's own Search (tools/ootrr-export/tracker_check.rs).
 // Usage: node tools/crosscheck.js <folder with default, keysanity, wild, dungeons, dungeons_plain, rewards, rewards_own .ootrr> <path to tracker_check> [<path to plan_switches>]
 // With plan_switches it also checks that the tracker's logic switches equal OOTRR's own plan for each seed.
+// REBUILD=<rebuild_check> compares with OOTRR's world rebuilt for each seed (slice/starts.rs rebuild), which carries the
+// seed's enemy rules (souls, Shuffle Enemy Items, Random enemies); FULL=1 prints each kit's differences as JSON.
 const [SEEDS, CHECK, PLAN] = process.argv.slice(2);
 const E=require('../src/engine.js'),Seed=require('../src/seed.js'),data=require('../data/data.json'),fs=require('fs'),cp=require('child_process');
 const always={'Ocarina A Button':1,'Ocarina C up Button':1,'Ocarina C down Button':1,'Ocarina C left Button':1,'Ocarina C right Button':1};
@@ -31,12 +33,12 @@ kits.sticks={'Ocarina':1,'Song of Storms':1,'Deku Stick Drop':1,'Buy Deku Stick 
 kits.souls={...kits.late,'Time Travel':1}; for (const n of [...data.enemy_souls.enemies,...data.enemy_souls.regional]) kits.souls[n]=1;
 kits.halfsouls={...kits.late,'Time Travel':1}; [...data.enemy_souls.enemies,...data.enemy_souls.regional].forEach((n,i)=>{ if(i%2===0) kits.halfsouls[n]=1; });
 let bad=0;
-const LIST=['default','keysanity','wild','dungeons','dungeons_plain','rewards','rewards_own','door08a','door08b','door08c','prel08','night1','night2','night3','night4','night5','night6','night7','night8','night9','night10','night11','night12','night13','night14','night15','night16','night17','bridge6','bridge3','block1','block2','night18','night19','night20','night21','night22','night23','bosses','bosses_age','tcg','grottos','grottos_er','souls','souls_regional','souls_kills'];
+const LIST=['default','keysanity','wild','dungeons','dungeons_plain','rewards','rewards_own','door08a','door08b','door08c','prel08','night1','night2','night3','night4','night5','night6','night7','night8','night9','night10','night11','night12','night13','night14','night15','night16','night17','bridge6','bridge3','block1','block2','night18','night19','night20','night21','night22','night23','bosses','bosses_age','tcg','grottos','grottos_er','souls','souls_regional','souls_kills','enemy_items','enemy_items_souls','limited_ammo','enemies','enemies_grottos','enemies_sword','enemy_items_plain','enemy_items_regional'];
 for (const f of (process.env.ONLY ? process.env.ONLY.split(',') : LIST)) {
   const text=fs.readFileSync(`${SEEDS}/${f}.ootrr`,'utf8'); const sd=Seed.parseFile(text,data);
   const settings=Seed.applySwitches(data.settings,sd.switches);
   if (PLAN) {
-    const mine=sd.switches.map(([k,v])=>`${k}=${v}`).sort(), theirs=cp.execFileSync(PLAN,[`${SEEDS}/${f}.ootrr`],{encoding:'utf8'}).trim().split('\n').filter(Boolean).sort();
+    const mine=sd.switches.filter(([k])=>k!=='ootrr_enemy_items').map(([k,v])=>`${k}=${v}`).sort(), theirs=cp.execFileSync(PLAN,[`${SEEDS}/${f}.ootrr`],{encoding:'utf8'}).trim().split('\n').filter(Boolean).sort();
     const a=mine.filter(x=>!theirs.includes(x)), b=theirs.filter(x=>!mine.includes(x));
     if (a.length||b.length) { bad++; console.log(f.padEnd(10),'switches: only tracker',a,'only ootrr',b); } else console.log(f.padEnd(10),'switches match',theirs.length);
   }
@@ -60,10 +62,12 @@ for (const f of (process.env.ONLY ? process.env.ONLY.split(',') : LIST)) {
     const js=[...placed].filter(n=>w.lix.has(n)&&s.locAccess(w.lix.get(n))).sort();
     const over=sd.switches.map(([k,v])=>`${k}=${v}`).join(',');
     const itemsArg=Object.entries(inv).map(([n,c])=>`${n}*${c}`).join(',');
-    const rs=cp.execFileSync(CHECK,[`${SEEDS}/${f}.ootrr`,over,itemsArg],{encoding:'utf8'}).trim().split('\n').filter(Boolean).sort();
+    // REBUILD=<rebuild_check>: OOTRR's world rebuilt for the seed itself (slice/starts.rs rebuild), with the seed's
+    // own enemy placements (1.0.0-nightly.71: per-placement kill rules), instead of the plain logic with its switches
+    const rs=(process.env.REBUILD?cp.execFileSync(process.env.REBUILD,[`${SEEDS}/${f}.ootrr`,itemsArg],{encoding:'utf8'}):cp.execFileSync(CHECK,[`${SEEDS}/${f}.ootrr`,over,itemsArg],{encoding:'utf8'})).trim().split('\n').filter(Boolean).sort();
     const onlyJs=js.filter(x=>!rs.includes(x)), onlyRs=rs.filter(x=>!js.includes(x));
     if(onlyJs.length||onlyRs.length) bad++;
-    console.log(f.padEnd(10),kn.padEnd(6),'tracker',String(js.length).padStart(3),'ootrr',String(rs.length).padStart(3),'only tracker',onlyJs.slice(0,4),'only ootrr',onlyRs.slice(0,4));
+    if (process.env.FULL) console.log(JSON.stringify({seed:f,kit:kn,onlyJs,onlyRs})); else console.log(f.padEnd(10),kn.padEnd(6),'tracker',String(js.length).padStart(3),'ootrr',String(rs.length).padStart(3),'only tracker',onlyJs.slice(0,4),'only ootrr',onlyRs.slice(0,4));
   }
 }
 console.log(bad?`${bad} mismatches`:"all match");
