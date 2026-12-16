@@ -814,8 +814,14 @@ let LAYOUT = {}, ENTR_ERR = "";
 // An Archipelago game with dungeon entrances shuffled: its .apootrr has no door list, so the tracker rolls the doors as
 // OOTRR does when it builds the mod (Seed.rollDoors, checked against OOTRR on both of the user's AP games and 40
 // generated seeds). Once per seed; the result is kept with it.
+// A roll stored as failed is tried again once each time the page loads: a newer tracker may get it right (2026-12-16:
+// the user's Archipelago seed kept the .71 tracker's failed roll after the fix, so its doors never came back)
+const rollFailed = (r) => typeof r === "string" && r.startsWith("failed");
+const ROLL_RETRIED = new Set();
+const rollDue = (sd, r, kind) => !r || (rollFailed(r) && !ROLL_RETRIED.has(`${kind}|${sd.seed}`));
 function withRolledDoors(sd) {
-  if (!doorsMissing(sd) || sd.doorRoll || !DATA.entr_roll) return sd;
+  if (!doorsMissing(sd) || !rollDue(sd, sd.doorRoll, "doors") || !DATA.entr_roll) return sd;
+  ROLL_RETRIED.add(`doors|${sd.seed}`);
   try {
     const w = Engine.buildWorld(DATA, Seed.applySwitches(DATA.settings, sd.switches), Seed.patchesOf(sd.switches));
     const ent = Seed.rollDoors(Engine, DATA, w, sd.seed, Object.keys(sd.placements), sd.start, Seed.soulItems(sd.switches, DATA));
@@ -830,7 +836,8 @@ function withRolledDoors(sd) {
 // after the doors. Once per seed; kept with it as "Boss Door ..." entries beside the doors.
 const bossesMissing = (sd) => !!sd && !!sd.vals && sd.vals.boss_shuffle && sd.vals.boss_shuffle !== "off" && !Object.keys(sd.entrances || {}).some((k) => k.startsWith("Boss Door "));
 function withRolledBosses(sd) {
-  if (!bossesMissing(sd) || sd.bossRoll || !DATA.entr_roll || !Seed.rollBosses) return sd;
+  if (!bossesMissing(sd) || !rollDue(sd, sd.bossRoll, "bosses") || !DATA.entr_roll || !Seed.rollBosses) return sd;
+  ROLL_RETRIED.add(`bosses|${sd.seed}`);
   try {
     const w = Engine.buildWorld(DATA, Seed.applySwitches(DATA.settings, sd.switches), Seed.patchesOf(sd.switches));
     const lay = Seed.applyEntrances(w, DATA.entrances, Seed.dungeonDoors(sd.entrances || {}), DATA.entr_roll);
@@ -999,8 +1006,8 @@ const bossIndexOf = (area) => Seed.BOSSES.findIndex((b) => areaName(b[0]) === ar
 // (every boss dungeon, also one that kept its own boss: listing that one's boss checks would give it away)
 function bossMoved(area) { const i = bossIndexOf(area); return bossShuffled() && i >= 0 ? i : -1; }
 function ensureWorlds() {
-  if (S.seed && doorsMissing(S.seed) && !S.seed.doorRoll) { S.seed = withRolledDoors(S.seed); save(); }
-  if (S.seed && bossesMissing(S.seed) && !S.seed.bossRoll && !doorsMissing(S.seed)) { S.seed = withRolledBosses(S.seed); save(); }
+  if (S.seed && doorsMissing(S.seed) && rollDue(S.seed, S.seed.doorRoll, "doors")) { S.seed = withRolledDoors(S.seed); save(); }
+  if (S.seed && bossesMissing(S.seed) && rollDue(S.seed, S.seed.bossRoll, "bosses") && !doorsMissing(S.seed)) { S.seed = withRolledBosses(S.seed); save(); }
   if (S.seed && !mixFresh(S.seed) && mixable(S.seed) && Seed.hintsFromModOnly(S.seed.generator, S.seed.vals)) { S.seed = withMixHints(S.seed); save(); }
   const sw = switches();
   const ent = (S.seed && S.seed.entrances) || {};
