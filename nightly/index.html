@@ -4655,8 +4655,14 @@ let LAYOUT = {}, ENTR_ERR = "";
 // An Archipelago game with dungeon entrances shuffled: its .apootrr has no door list, so the tracker rolls the doors as
 // OOTRR does when it builds the mod (Seed.rollDoors, checked against OOTRR on both of the user's AP games and 40
 // generated seeds). Once per seed; the result is kept with it.
+// A roll stored as failed is tried again once each time the page loads: a newer tracker may get it right (2026-12-16:
+// the user's Archipelago seed kept the .71 tracker's failed roll after the fix, so its doors never came back)
+const rollFailed = (r) => typeof r === "string" && r.startsWith("failed");
+const ROLL_RETRIED = new Set();
+const rollDue = (sd, r, kind) => !r || (rollFailed(r) && !ROLL_RETRIED.has(`${kind}|${sd.seed}`));
 function withRolledDoors(sd) {
-  if (!doorsMissing(sd) || sd.doorRoll || !DATA.entr_roll) return sd;
+  if (!doorsMissing(sd) || !rollDue(sd, sd.doorRoll, "doors") || !DATA.entr_roll) return sd;
+  ROLL_RETRIED.add(`doors|${sd.seed}`);
   try {
     const w = Engine.buildWorld(DATA, Seed.applySwitches(DATA.settings, sd.switches), Seed.patchesOf(sd.switches));
     const ent = Seed.rollDoors(Engine, DATA, w, sd.seed, Object.keys(sd.placements), sd.start, Seed.soulItems(sd.switches, DATA));
@@ -4671,7 +4677,8 @@ function withRolledDoors(sd) {
 // after the doors. Once per seed; kept with it as "Boss Door ..." entries beside the doors.
 const bossesMissing = (sd) => !!sd && !!sd.vals && sd.vals.boss_shuffle && sd.vals.boss_shuffle !== "off" && !Object.keys(sd.entrances || {}).some((k) => k.startsWith("Boss Door "));
 function withRolledBosses(sd) {
-  if (!bossesMissing(sd) || sd.bossRoll || !DATA.entr_roll || !Seed.rollBosses) return sd;
+  if (!bossesMissing(sd) || !rollDue(sd, sd.bossRoll, "bosses") || !DATA.entr_roll || !Seed.rollBosses) return sd;
+  ROLL_RETRIED.add(`bosses|${sd.seed}`);
   try {
     const w = Engine.buildWorld(DATA, Seed.applySwitches(DATA.settings, sd.switches), Seed.patchesOf(sd.switches));
     const lay = Seed.applyEntrances(w, DATA.entrances, Seed.dungeonDoors(sd.entrances || {}), DATA.entr_roll);
@@ -4840,8 +4847,8 @@ const bossIndexOf = (area) => Seed.BOSSES.findIndex((b) => areaName(b[0]) === ar
 // (every boss dungeon, also one that kept its own boss: listing that one's boss checks would give it away)
 function bossMoved(area) { const i = bossIndexOf(area); return bossShuffled() && i >= 0 ? i : -1; }
 function ensureWorlds() {
-  if (S.seed && doorsMissing(S.seed) && !S.seed.doorRoll) { S.seed = withRolledDoors(S.seed); save(); }
-  if (S.seed && bossesMissing(S.seed) && !S.seed.bossRoll && !doorsMissing(S.seed)) { S.seed = withRolledBosses(S.seed); save(); }
+  if (S.seed && doorsMissing(S.seed) && rollDue(S.seed, S.seed.doorRoll, "doors")) { S.seed = withRolledDoors(S.seed); save(); }
+  if (S.seed && bossesMissing(S.seed) && rollDue(S.seed, S.seed.bossRoll, "bosses") && !doorsMissing(S.seed)) { S.seed = withRolledBosses(S.seed); save(); }
   if (S.seed && !mixFresh(S.seed) && mixable(S.seed) && Seed.hintsFromModOnly(S.seed.generator, S.seed.vals)) { S.seed = withMixHints(S.seed); save(); }
   const sw = switches();
   const ent = (S.seed && S.seed.entrances) || {};
@@ -7804,11 +7811,11 @@ $("#aboutBtn").onclick = () => {
 // Popout Map Tracker (the user, 2026-11-30, in place of "Hide all but Map"): the map in a window of its own,
 // to put on a second screen while the main window keeps everything else
 let PW = null;
-// The popout's address carries this page's build (314928d29c, from tools/assemble.py), so a browser never shows it
+// The popout's address carries this page's build (7f8fe4af77, from tools/assemble.py), so a browser never shows it
 // from a copy it kept of an older page (2026-12-02: the popout kept its side columns after an update), and the
 // button always (re)loads it: an open popout from an older page is brought up to date too.
 function openPopout() {
-  const u = new URL(location.href); u.search = "?popout&v=314928d29c"; u.hash = "";
+  const u = new URL(location.href); u.search = "?popout&v=7f8fe4af77"; u.hash = "";
   PW = window.open(u.href, "ootrr-popout-map", "popup=yes,width=1000,height=800");
   if (PW) try { PW.focus(); } catch (e) {}
   if (!PW) { $("#dlgBody").replaceChildren(h("h3", {}, "Popout Map Tracker"), h("p", {}, "The browser blocked the new window. Allow pop-ups for this page (the icon at the right end of the address bar), then click Popout Map Tracker again."), h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); }
@@ -8448,7 +8455,7 @@ function b64(u8) { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += 
 function saveDiag() {
   const { seed, ...state } = S;
   const rep = {
-    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261215.71", build: "314928d29c",
+    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261215.71", build: "7f8fe4af77",
     app: window.OOTRR_APP ? { version: window.OOTRR_APP.version || null, linux: !!window.OOTRR_APP.linux } : null,
     browser: navigator.userAgent, url: location.href.split("?")[0],
     seed: seed || null, state,
