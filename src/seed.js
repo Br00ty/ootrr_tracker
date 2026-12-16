@@ -1751,7 +1751,17 @@ const Seed = (() => {
       for (const [loc] of into) { const from = data.regions.find((x) => x.l && loc in x.l); if (from) l[loc] = from.l[loc]; }
       return { ...r, l };
     });
-    return { ...data, regions, helpers, loc_fixes, loc_rules: { ...OWN_RULES } };
+    // A price fixed at 0 rupees needs no wallet (price.rs need(): the Child's Wallet only above 0). OOTRR's child_wallet
+    // gate_all still asks for it at every paid spot unless the price comes from Set By Wallet (the user, 2026-12-16:
+    // fixed Great Fairy price 0, DMT Great Fairy Reward done without a wallet, out of logic)
+    const free0 = (mode, fixed) => vals && vals[mode] === "fixed" && +vals[fixed] === 0;
+    const unpaid = new Set([
+      ...(free0("fairy_prices", "fairy_price_fixed") ? (data.child_paid || []).filter((n) => / Great Fairy Reward$/.test(n)) : []),
+      ...(free0("scrub_prices", "scrub_price_fixed") ? (data.child_paid || []).filter((n) => / Deku Scrub/.test(n)) : []),
+      ...(free0("merchant_prices", "merchant_price_fixed") ? ["GC Medigoron", "ZR Magic Bean Salesman"] : []),
+    ]);
+    const child_paid = unpaid.size ? (data.child_paid || []).filter((n) => !unpaid.has(n)) : data.child_paid;
+    return { ...data, regions, helpers, loc_fixes, loc_rules: { ...OWN_RULES }, child_paid };
   }
 
   // a seed stored by an older tracker: recompute what newer versions derive from it
