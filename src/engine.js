@@ -646,12 +646,43 @@ const Engine = (() => {
     for (const [k, v] of Object.entries(helpers || {})) if (!k.startsWith("can_kill_")) out[k] = v;
     return Object.assign(out, set);
   }
+  // OOTRR's per-seed world (slice/generate.rs world_for) when no enemy changes kind: with Shuffle Enemy Souls the gates'
+  // soul terms (slice/enemy_rules.rs terms_mode_for), with Shuffle Enemy Items (1.0.0-nightly.71) a spot per counted
+  // enemy (enemy_insanity apply::spots_mode); both with kill_gen's helpers on. Exported by enemy_static.rs. With Random
+  // enemies the seed's own picks change these, which the tracker can't roll: it keeps the enemies' vanilla kinds
+  const itemsMode = (st) => { const v = st && st.ootrr_enemy_items; return ["overworld", "dungeons", "all"].includes(v) ? v : null; };
+  function enemyRegions(list, terms, spots) {
+    const by = new Map(list.map((r) => [r.n, { ...r, l: { ...(r.l || {}) }, e: { ...(r.e || {}) }, x: { ...(r.x || {}) } }]));
+    const and = (rule, term) => `(${String(rule).trim()}) and (${term})`;
+    for (const t of terms || []) {
+      for (const n of t.locations) {
+        let hit = 0;
+        for (const r of by.values()) for (const f of ["l", "e"]) if (n in r[f]) { r[f][n] = and(r[f][n], t.term); hit++; }
+        if (hit !== 1) throw new Error(`enemy rules: ${n} matched ${hit} logic spots instead of one`);
+      }
+      for (const [a, b] of t.exits) {
+        const r = by.get(a);
+        if (!r || !(b in r.x)) throw new Error(`enemy rules: no exit ${a} -> ${b}`);
+        r.x[b] = and(r.x[b], t.term);
+      }
+    }
+    for (const s of spots || []) {
+      const r = by.get(s.region);
+      if (!r) throw new Error(`enemy items: no region ${s.region}`);
+      r.l[s.name] = s.rule;
+    }
+    return [...by.values()];
+  }
   function buildWorld(data, settings, switches = []) {
+    const es = data.enemy_static, eMode = soulMode(settings), iMode = itemsMode(settings);
+    const eTerms = es && eMode ? es.terms[eMode] : null;
+    const eSpots = es && iMode ? es.modes[iMode].map((n) => { const [region, rule] = es.spots[eMode || "off"][n]; return { name: n, region, rule }; }) : null;
+    if ((eTerms || eSpots) && !switches.includes(KILLS)) switches = [...switches, KILLS];
     const souls = soulsOf(settings), skN = skullTokens(settings), child = childOn(settings);
     const skM = skullWallets(settings) === null ? null : skullWallets(settings) + (child ? 1 : 0);
     const kills = switches.includes(KILLS) && data.switch_helpers && data.switch_helpers[KILLS];
     const eSouls = soulMode(settings);
-    if (strictOn(settings) || souls.length || skN !== null || skM !== null || child || kills || eSouls) {
+    if (strictOn(settings) || souls.length || skN !== null || skM !== null || child || kills || eSouls || eSpots) {
       // as slice/logic.rs: the switches' patches, then the boss souls, then the Skulltula repeat reward, then the
       // Temporary Logic Fix, then the world
       let list = buildWorld.patched(data, switches, eSouls);
@@ -677,7 +708,8 @@ const Engine = (() => {
       if (kills) d = { ...d, helpers: killHelpers(d.helpers, kills) };
       if (eSouls === "enemies") d = { ...d, helpers: soulText(d.helpers) };
       if (strictOn(settings)) list = strictRegions(d, list, settings);
-      return buildWorld({ ...d, regions: list }, { ...settings, sanity_logic_fix: false, boss_souls: "off", ootrr_skull_repeat_tokens: null, ootrr_skull_repeat_shops: null, ootrr_child_wallet: null, ootrr_enemy_souls: null }, []);
+      if (eTerms || eSpots) list = enemyRegions(list, eTerms, eSpots);
+      return buildWorld({ ...d, regions: list }, { ...settings, sanity_logic_fix: false, boss_souls: "off", ootrr_skull_repeat_tokens: null, ootrr_skull_repeat_shops: null, ootrr_child_wallet: null, ootrr_enemy_souls: null, ootrr_enemy_items: null }, []);
     }
     const items = new Items();
     for (const [n, adv] of data.items) items.add(n, !!adv);

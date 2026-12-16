@@ -46,7 +46,7 @@ git -C "$O" diff --quiet refs/auto/old refs/auto/new -- randomizer/core/src/slic
 
 # OOTRR's export programs (the tracker's, from tools/ootrr-export) and its CLI
 mkdir -p "$O/randomizer/core/examples"
-cp "$T"/tools/ootrr-export/{tracker_export,settings_schema,vanilla_dump,tracker_check,plan_switches,entr_export,hint_areas,settings_dump}.rs "$O/randomizer/core/examples/"
+cp "$T"/tools/ootrr-export/{tracker_export,settings_schema,vanilla_dump,tracker_check,plan_switches,entr_export,hint_areas,settings_dump,enemy_static,rebuild_check}.rs "$O/randomizer/core/examples/"
 ( cd "$O" && cargo build -q -p ootrr-core --examples && cargo build -q -p ootrr ) > "$W/build.log" 2>&1 || fail "OOTRR $new didn't build:" '```' "$(tail -30 "$W/build.log")" '```'
 # (CARGO_TARGET_DIR: the workflow keeps the build there between runs)
 TD="${CARGO_TARGET_DIR:-$O/target}"; E="$TD/debug/examples"; CLI="$TD/debug/ootrr"
@@ -54,7 +54,7 @@ TD="${CARGO_TARGET_DIR:-$O/target}"; E="$TD/debug/examples"; CLI="$TD/debug/ootr
 # rebuild the data
 cp "$T/data/data.json" "$W/data_old.json"
 mkdir -p "$T/tools/out"
-( cd "$O" && "$E/tracker_export" > "$T/tools/out/logic.json" && "$E/settings_schema" > "$T/tools/out/schema.json" && python3 "$T/tools/loc_names.py" "$T/tools/out/logic.json" > "$W/names.txt" && "$E/vanilla_dump" < "$W/names.txt" > "$T/tools/out/vanilla_gen.json" && "$E/hint_areas" < "$W/names.txt" > "$T/tools/out/hint_areas.json" && "$E/entr_export" > "$T/tools/out/entr_roll.json" ) || fail "OOTRR $new's exports failed."
+( cd "$O" && "$E/tracker_export" > "$T/tools/out/logic.json" && "$E/settings_schema" > "$T/tools/out/schema.json" && python3 "$T/tools/loc_names.py" "$T/tools/out/logic.json" > "$W/names.txt" && "$E/vanilla_dump" < "$W/names.txt" > "$T/tools/out/vanilla_gen.json" && "$E/hint_areas" < "$W/names.txt" > "$T/tools/out/hint_areas.json" && "$E/entr_export" > "$T/tools/out/entr_roll.json" && "$E/enemy_static" > "$T/tools/out/enemy_static.json" ) || fail "OOTRR $new's exports failed."
 ( cd "$T" && python3 tools/pool_matrix.py "$CLI" > "$W/pools.log" 2>&1 && python3 tools/build_data.py "$O/data" > "$W/build_data.log" 2>&1 ) || fail "Rebuilding the data failed:" '```' "$(tail -20 "$W"/build_data.log "$W"/pools.log 2>/dev/null)" '```'
 
 # logic only, and none of our fixes touched?
@@ -63,11 +63,12 @@ set +e; ( cd "$T" && python3 tools/logic_diff.py "$W/data_old.json" data/data.js
 if [ "$plan_changed" = 1 ]; then echo "- OOTRR's logic plan (\`randomizer/core/src/slice/support.rs\`) changed: compare it with \`Seed.logicSwitches\`." >> "$OUT/report.md"; fi
 if [ $diffok != 0 ] || [ "$plan_changed" = 1 ]; then ( cd "$T" && git checkout -q -- data/data.json ); manual; fi
 
-# the crosscheck: the tracker's logic against OOTRR's own on every test seed, made with the new build
+# the crosscheck: the tracker's logic against OOTRR's own per-seed world (rebuild_check: with the seed's enemy rules) on every
+# test seed, made with the new build
 S="$W/seeds"; rm -rf "$S"; mkdir -p "$S"; cp "$T"/tools/seeds/*.json "$S/"
 ( cd "$S" && "$CLI" generate default 7 default.ootrr && "$CLI" generate keysanity 7 keysanity.ootrr && "$CLI" generate races 7 night7.ootrr \
   && for j in *.json; do "$CLI" generate "$j" 7 "${j%.json}.ootrr"; done ) > "$W/seeds.log" 2>&1 || { ( cd "$T" && git checkout -q -- data/data.json ); fail "Making the test seeds with OOTRR $new failed:" '```' "$(tail -20 "$W/seeds.log")" '```'; }
-if ! ( cd "$T" && node tools/crosscheck.js "$S" "$E/tracker_check" "$E/plan_switches" ) > "$W/crosscheck.log" 2>&1; then
+if ! ( cd "$T" && REBUILD="$E/rebuild_check" node tools/crosscheck.js "$S" "$E/tracker_check" "$E/plan_switches" ) > "$W/crosscheck.log" 2>&1; then
   ( cd "$T" && git checkout -q -- data/data.json )
   manual "" "The crosscheck doesn't match OOTRR $new:" '```' "$(grep -v ' 0 only\|switches match\|^all match' "$W/crosscheck.log" | tail -40)" '```'
 fi
