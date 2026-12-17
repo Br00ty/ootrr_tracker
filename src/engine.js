@@ -528,7 +528,10 @@ const Engine = (() => {
   const soulGs = (n) => { const b = n.split(" @ ")[0]; return b.includes(" GS ") || b.endsWith(" GS"); };
   const soulKill = (r) => String(r).split(/[^A-Za-z0-9_]/).some((t) => t.startsWith("can_kill_") && t !== "can_kill_scrub");
   // what needs which soul, read from the world with only the early switches: "l|loc", "e|region|event", "x|region|to"
-  function soulWraps(data, switches, mode) {
+  // opt (1.0.0-nightly.76): gs, the Gold Skulltulas need the Skulltula soul (by kind) or their region's soul, as up to
+  // .73 (soul_rules.rs wrap_gs; from .76 the enemy souls leave them alone); gold, the Gold Skulltula Soul's locations
+  // (slice/gold_rules.rs, applied after the enemy souls: "and Gold_Skulltula_Soul" last). mode may be null (gold alone)
+  function soulWraps(data, switches, mode, opt = { gs: true, gold: null }) {
     const early = buildWorld.patched(data, switches.filter((s) => SOUL_EARLY.includes(s)));
     const S = data.enemy_souls || {}, out = new Map(), reg = mode === "regional";
     // toks: the souls in the order OOTRR adds them (by region, a Deku Baba drop or the Poes / Skull Kid first, then a
@@ -539,11 +542,14 @@ const Engine = (() => {
       const baba = SOUL_BABA.find(([n]) => n === r.n), extra = SOUL_LOCS.filter(([n]) => n === r.n);
       for (const [n, rule] of Object.entries(r.l || {})) {
         const b = n.split(" @ ")[0];
-        if (soulGs(n)) { add(`l|${n}`, rule, [reg ? (S.gs || {})[b] : "Skulltula_Soul"]); continue; }
+        const gold = opt.gold && opt.gold.has(b) ? "Gold_Skulltula_Soul" : null;
+        if (soulGs(n) && (!mode || opt.gs)) { add(`l|${n}`, rule, [mode && opt.gs ? (reg ? (S.gs || {})[b] : "Skulltula_Soul") : null, gold]); continue; }
+        if (!mode) { add(`l|${n}`, rule, [gold]); continue; }
         const x = extra.find(([, l]) => l === b);
         const first = baba && SOUL_EVENTS.includes(b) ? (reg ? baba[1] : "Deku_Baba_Soul") : x ? (reg ? x[3] : x[2]) : null;
-        add(`l|${n}`, rule, [first, kill(rule, r)]);
+        add(`l|${n}`, rule, [first, kill(rule, r), gold]);
       }
+      if (!mode) continue;
       for (const [n, rule] of Object.entries(r.e || {})) add(`e|${r.n}|${n}`, rule, [baba && SOUL_EVENTS.includes(n) ? (reg ? baba[1] : "Deku_Baba_Soul") : null, kill(rule, r)]);
       for (const [to, rule] of Object.entries(r.x || {})) add(`x|${r.n}|${to}`, rule, [kill(rule, r)]);
     }
@@ -681,7 +687,11 @@ const Engine = (() => {
     const souls = soulsOf(settings), skN = skullTokens(settings), child = childOn(settings);
     const skM = skullWallets(settings) === null ? null : skullWallets(settings) + (child ? 1 : 0);
     const kills = switches.includes(KILLS) && data.switch_helpers && data.switch_helpers[KILLS];
-    const eSouls = soulMode(settings);
+    // the souls' rules: the enemy souls' grouping, and (1.0.0-nightly.76) whether the Gold Skulltulas need the Skulltula
+    // soul too (ootrr_souls_gs, the tracker's own switch for seeds made before .76) and the Gold Skulltula Soul
+    const gsOld = settings.ootrr_souls_gs === true || settings.ootrr_souls_gs === "true";
+    const goldOn = (settings.ootrr_gold_souls === true || settings.ootrr_gold_souls === "true") && !!(data.enemy_souls && data.enemy_souls.gold);
+    const eSouls = soulMode(settings) || goldOn ? { mode: soulMode(settings), gs: gsOld, gold: goldOn ? new Set(data.enemy_souls.gold.locations) : null } : null;
     if (strictOn(settings) || souls.length || skN !== null || skM !== null || child || kills || eSouls || eSpots) {
       // as slice/logic.rs: the switches' patches, then the boss souls, then the Skulltula repeat reward, then the
       // Temporary Logic Fix, then the world
@@ -706,7 +716,7 @@ const Engine = (() => {
         }
       }
       if (kills) d = { ...d, helpers: killHelpers(d.helpers, kills) };
-      if (eSouls === "enemies") d = { ...d, helpers: soulText(d.helpers) };
+      if (eSouls && eSouls.mode === "enemies") d = { ...d, helpers: soulText(d.helpers) };
       if (strictOn(settings)) list = strictRegions(d, list, settings);
       if (eTerms || eSpots) list = enemyRegions(list, eTerms, eSpots);
       // The tracker's own location rules (data.loc_rules) stand for OOTRR's base rule only: what the souls, the
@@ -727,7 +737,7 @@ const Engine = (() => {
         }
         d = { ...d, loc_rules: lr };
       }
-      return buildWorld({ ...d, regions: list }, { ...settings, sanity_logic_fix: false, boss_souls: "off", ootrr_skull_repeat_tokens: null, ootrr_skull_repeat_shops: null, ootrr_child_wallet: null, ootrr_enemy_souls: null, ootrr_enemy_items: null }, []);
+      return buildWorld({ ...d, regions: list }, { ...settings, sanity_logic_fix: false, boss_souls: "off", ootrr_skull_repeat_tokens: null, ootrr_skull_repeat_shops: null, ootrr_child_wallet: null, ootrr_enemy_souls: null, ootrr_enemy_items: null, ootrr_gold_souls: null, ootrr_souls_gs: null }, []);
     }
     const items = new Items();
     for (const [n, adv] of data.items) items.add(n, !!adv);
@@ -799,7 +809,7 @@ const Engine = (() => {
   // events and exits, so patches of several switches that touch the same region combine
   buildWorld.patched = function (data, switches = [], eSouls = null) {
     if (!switches.length && !eSouls) return data.regions;
-      const wraps = eSouls ? soulWraps(data, switches, eSouls) : null;
+      const wraps = eSouls ? soulWraps(data, switches, eSouls.mode, eSouls) : null;
       const by = new Map(data.regions.map((r) => [r.n, { ...r, l: { ...(r.l || {}) }, e: { ...(r.e || {}) }, x: { ...(r.x || {}) } }]));
       for (const sw of switches) {
         for (const [n, d] of Object.entries((data.patches || {})[sw] || {})) {

@@ -13,7 +13,10 @@ for (const f of process.argv.slice(2)) {
   const souls = Seed.soulItems(sd.switches, data);
   const t0 = Date.now();
   let got;
-  try { got = Seed.rollDoors(E, data, w, sd.seed, Object.keys(sd.placements), sd.start, souls); } catch (e) { got = { error: e.message }; }
+  // the doors only when the seed shuffles them (as the page's doorsMissing); a Boss Shuffle seed alone keeps them
+  const doorsOn = sd.vals && sd.vals.shuffle_entrances && sd.vals.shuffle_entrances !== "off";
+  if (!doorsOn && !Object.keys(expect || {}).some((k) => k.startsWith("Boss Door "))) { console.log(`no shuffled doors  ${f}`); continue; }
+  try { got = doorsOn ? Seed.rollDoors(E, data, w, sd.seed, Object.keys(sd.placements), sd.start, souls) : {}; } catch (e) { got = { error: e.message }; }
   // with Boss Shuffle, the boss doors too, rolled after the doors as the page does (withRolledBosses)
   if (!got.error && Object.keys(expect || {}).some((k) => k.startsWith("Boss Door ")) && Seed.rollBosses) {
     try {
@@ -24,7 +27,9 @@ for (const f of process.argv.slice(2)) {
     } catch (e) { got = { ...got, error: e.message }; }
   }
   const ms = Date.now() - t0;
-  const same = JSON.stringify(Object.entries(got).sort()) === JSON.stringify(Object.entries(expect || {}).sort());
+  // (a grotto list isn't rolled here)
+  const exp = Object.fromEntries(Object.entries(expect || {}).filter(([k]) => !k.startsWith("Grotto ")));
+  const same = JSON.stringify(Object.entries(got).sort()) === JSON.stringify(Object.entries(exp).sort());
   if (!same) bad++;
   console.log(`${same ? "match" : "DIFFERENT"}  ${f}  (${ms} ms)`);
   if (!same) for (const k of Object.keys(expect || {})) if (got[k] !== expect[k]) console.log(`   ${k}: tracker ${got[k]}, ootrr ${expect[k]}`);
