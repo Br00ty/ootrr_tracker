@@ -106,6 +106,10 @@ old = d.get('hints') or {}
 if old.get('items') and mix: hint_items = old['items']
 areas = {**areas, **{k: v for k, v in (old.get('areas') or {}).items() if k not in areas}}
 d['hints'] = {'items': hint_items, 'areas': areas, 'prefixes': prefixes, 'shown': shown, 'stones': stones, 'where': where, 'kinds': kinds}
+# 1.0.0-nightly.76 (hints/area.rs area_in): checks in a boss room or a grotto are told where their door or hole is
+# (tools/out/hint_rooms.json, from hint_rooms.rs)
+hr = os.path.join(os.path.dirname(__file__), 'out', 'hint_rooms.json')
+if os.path.exists(hr): d['hints']['rooms'] = json.load(open(hr))
 if NEW_AREAS:
     # 1.0.0-nightly.53 hints/area.rs: every spelling of a place (canon), for the dungeon an item belongs to (mix.rs home)
     d['hints']['names'] = [[n, o] for n, o in area_names]

@@ -1,0 +1,28 @@
+//! The rooms whose checks a gossip hint names by the way in (1.0.0-nightly.76, hints/area.rs area_in): a check in a boss
+//! room is told in the dungeon whose boss door leads there, one in a grotto in the area of the hole that leads there.
+//! As area.rs rooms(): every location of the logic with all spots, Grotto Shuffle and the scrubs (and the enemy item
+//! spots), the boss rooms' only when the plain logic has them.
+//! Prints JSON: {"rooms": {location: room}, "boss": [[room, area]] (BOSSES order), "grotto": [[name, area]] (GROTTOS order)}
+fn q(s: &str) -> String { format!("\"{}\"", s.replace('\\', "\\\\").replace('"', "\\\"")) }
+fn main() {
+    use ootrr_core::boss_shuffle::BOSSES;
+    use ootrr_core::grotto_shuffle::GROTTOS;
+    let d = ootrr_core::slice::data::Data::load().unwrap();
+    let mut over: Vec<(&str, &str)> = ootrr_core::spots::FULL.to_vec();
+    over.extend([(ootrr_core::grotto_shuffle::LOGIC_KEY, "true"), (ootrr_core::scrubs_b::logic::KEY, ootrr_core::scrubs_b::logic::ON)]);
+    let w = ootrr_core::slice::logic::world_with(&d, &over).unwrap();
+    let few = ootrr_core::slice::logic::world(&d).unwrap();
+    let e = ootrr_core::enemy_rando::data::data().unwrap();
+    let foes: Vec<(String, String)> = e.placements.iter().filter_map(|p| Some((p.drop.clone()?, p.region.clone()?))).collect();
+    let all: Vec<(String, String)> = w.locs.iter().map(|l| (l.name.clone(), w.regions[l.region].name.clone())).chain(foes).collect();
+    let mut rooms = std::collections::BTreeMap::new();
+    for (n, r) in all {
+        if !(few.loc(&n).is_some() || BOSSES.iter().all(|b| b.room != r)) { continue; }
+        if BOSSES.iter().any(|b| b.room == r) || ootrr_core::grotto_shuffle::index(&r).is_some() { rooms.entry(n).or_insert(r); }
+    }
+    let area = |t: &str| ootrr_core::hints::area::of_text(t).map(q).unwrap_or("null".into());
+    let rs: Vec<String> = rooms.iter().map(|(n, r)| format!("{}:{}", q(n), q(r))).collect();
+    let bs: Vec<String> = BOSSES.iter().map(|b| format!("[{},{}]", q(b.room), area(b.dungeon))).collect();
+    let gs: Vec<String> = GROTTOS.iter().map(|g| format!("[{},{}]", q(g.name), area(g.name))).collect();
+    println!("{{\"rooms\":{{{}}},\"boss\":[{}],\"grotto\":[{}]}}", rs.join(","), bs.join(","), gs.join(","));
+}

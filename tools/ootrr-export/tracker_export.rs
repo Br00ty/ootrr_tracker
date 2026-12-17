@@ -112,7 +112,8 @@ fn main() {
     for (i, b) in ootrr_core::enemy_souls::souls::REGIONS.iter().enumerate() { if i > 0 { out.push(','); } esc(b.item, &mut out); }
     // each soul's saved flag (enemy_souls/flags.rs: a bool set when the soul is found, or from the start)
     out.push_str("],\"flags\":{");
-    for (i, b) in ootrr_core::enemy_souls::souls::SOULS.iter().chain(ootrr_core::enemy_souls::souls::REGIONS.iter()).enumerate() { if i > 0 { out.push(','); } esc(b.item, &mut out); out.push(':'); esc(b.flag, &mut out); }
+    // (and the Gold Skulltula Soul's, 1.0.0-nightly.76: enemy_souls/souls.rs GOLD)
+    for (i, b) in ootrr_core::enemy_souls::souls::SOULS.iter().chain(ootrr_core::enemy_souls::souls::REGIONS.iter()).chain(ootrr_core::enemy_souls::souls::GOLD.iter()).enumerate() { if i > 0 { out.push(','); } esc(b.item, &mut out); out.push(':'); esc(b.flag, &mut out); }
     out.push_str("},\"regions\":{");
     let mut first = true;
     for rn in &soul_regs { if let Some(t) = soul_area(rn).and_then(region_soul) { if !first { out.push(','); } first = false; esc(rn, &mut out); out.push(':'); esc(&t, &mut out); } }
@@ -122,7 +123,13 @@ fn main() {
         let t = ootrr_core::hints::area::area_of(&d, n).or_else(|| soul_area(rn).map(str::to_string)).as_deref().and_then(region_soul);
         if let Some(t) = t { if !first { out.push(','); } first = false; esc(n, &mut out); out.push(':'); esc(&t, &mut out); }
     }
-    out.push_str("}}");
+    // Gold Skulltula Souls (1.0.0-nightly.76, gold_souls.rs / slice/gold_rules.rs): the soul and the 100 Gold Skulltula
+    // locations whose rules then end in "and Gold_Skulltula_Soul"
+    out.push_str("},\"gold\":{\"item\":");
+    esc(ootrr_core::gold_souls::ITEM, &mut out);
+    out.push_str(",\"locations\":[");
+    for (i, n) in ootrr_core::slice::gold_rules::names(&d).iter().enumerate() { if i > 0 { out.push(','); } esc(n, &mut out); }
+    out.push_str("]}}");
     // starting items: what each choice adds to the logic on its own
     let sch = ootrr_core::settings::schema();
     out.push_str(",\"start_items\":{");

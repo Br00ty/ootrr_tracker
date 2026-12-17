@@ -311,7 +311,7 @@ items = [[n, a] for n, a in L['items']]
 # Shuffle Enemy Souls (1.0.0-nightly.69): the base logic leaves the soul items out (souls off), so they're added here
 # for the engine, which needs them only with the souls on
 _have = {n for n, _ in items}
-for _n in (L.get('enemy_souls') or {}).get('enemies', []) + (L.get('enemy_souls') or {}).get('regional', []):
+for _n in (L.get('enemy_souls') or {}).get('enemies', []) + (L.get('enemy_souls') or {}).get('regional', []) + ([((L.get('enemy_souls') or {}).get('gold') or {}).get('item')] if ((L.get('enemy_souls') or {}).get('gold') or {}).get('item') else []):
     if _n not in _have: items.append([_n, 1]); _have.add(_n)
 # Map pins: OOTRR's map index, cut down to what the Map Tracker uses ({pins: hash -> [[map, u, v, floor, tray,
 # x, z]], caps: map -> [x, z, size], floors: map -> {min, ys}}), so players don't need OOTRR's folder for them.

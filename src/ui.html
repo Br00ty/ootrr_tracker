@@ -443,7 +443,12 @@ function enemySoulMode() {
   let v; try { v = S.seed ? S.seed.vals : manualVals(); } catch (e) { v = null; }
   return v && v.shuffle_enemy_souls === true ? (v.enemy_souls_mode === "regional" ? "regional" : "enemies") : null;
 }
-const enemySoulTiles = () => { const m = enemySoulMode(); return m ? ENEMY_SOULS[m] : []; };
+// 1.0.0-nightly.76 Gold Skulltula Souls: one soul of its own, beside the enemy souls (or alone), its own save flag
+function goldSoulOn() {
+  let v; try { v = S.seed ? S.seed.vals : manualVals(); } catch (e) { v = null; }
+  return !!(v && v.shuffle_gold_skulltula_souls === "one" && (DATA.enemy_souls || {}).gold);
+}
+const enemySoulTiles = () => { const m = enemySoulMode(); return [...(m ? ENEMY_SOULS[m] : []), ...(goldSoulOn() ? [[DATA.enemy_souls.gold.item, "Gold Skulltula", 1, "esoul"]] : [])]; };
 function soulTiles() {
   const v = (S.seed ? S.seed.vals : manualVals()) || {};
   return SOULS.filter((t) => t[0] === "Ganondorf Soul" ? v.shuffle_ganon_soul === true : v.shuffle_boss_souls === "dungeons");
