@@ -772,7 +772,8 @@ const HIDDEN_CHECKS = new Set([
   "Market Treasure Chest Game Room 4 Top", "Market Treasure Chest Game Room 4 Bottom",
   "Market Treasure Chest Game Room 5 Top", "Market Treasure Chest Game Room 5 Bottom",
   "Kak Granny Buy Blue Potion",
-  "ZR Magic Bean Salesman",
+  // (ZR Magic Bean Salesman was here too: OOTRR shuffles it with Shuffle Merchants on Bean Merchant Only or All
+  // and Skip Planting Beans on, so hiding it lost a real check. Reported 2026-12-17)
 ]);
 // With a seed, the checks are exactly its shuffled locations. Without one, the kinds ticked in Settings.
 // Excluded locations (OOTRR's disabled_locations setting) only ever hold junk, so the tracker leaves them out
