@@ -7908,11 +7908,11 @@ $("#aboutBtn").onclick = () => {
 // Popout Map Tracker (the user, 2026-11-30, in place of "Hide all but Map"): the map in a window of its own,
 // to put on a second screen while the main window keeps everything else
 let PW = null;
-// The popout's address carries this page's build (9a2aaacb1f, from tools/assemble.py), so a browser never shows it
+// The popout's address carries this page's build (e41e9ca101, from tools/assemble.py), so a browser never shows it
 // from a copy it kept of an older page (2026-12-02: the popout kept its side columns after an update), and the
 // button always (re)loads it: an open popout from an older page is brought up to date too.
 function openPopout() {
-  const u = new URL(location.href); u.search = "?popout&v=9a2aaacb1f"; u.hash = "";
+  const u = new URL(location.href); u.search = "?popout&v=e41e9ca101"; u.hash = "";
   PW = window.open(u.href, "ootrr-popout-map", "popup=yes,width=1000,height=800");
   if (PW) try { PW.focus(); } catch (e) {}
   if (!PW) { $("#dlgBody").replaceChildren(h("h3", {}, "Popout Map Tracker"), h("p", {}, "The browser blocked the new window. Allow pop-ups for this page (the icon at the right end of the address bar), then click Popout Map Tracker again."), h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); }
@@ -8552,7 +8552,7 @@ function b64(u8) { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += 
 function saveDiag() {
   const { seed, ...state } = S;
   const rep = {
-    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261217.76", build: "9a2aaacb1f",
+    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261217.76", build: "e41e9ca101",
     app: window.OOTRR_APP ? { version: window.OOTRR_APP.version || null, linux: !!window.OOTRR_APP.linux } : null,
     browser: navigator.userAgent, url: location.href.split("?")[0],
     seed: seed || null, state,
@@ -9201,13 +9201,18 @@ function apUrls(addr) {
   if (!/:\d+$/.test(rest)) rest += ":38281";
   // 0.0.0.0 / [::] are where MultiServer listens, not addresses to connect to: this PC
   rest = rest.replace(/^(0\.0\.0\.0|\[::\]|::)(?=:)/, "127.0.0.1");
-  if (scheme) return [`${scheme[1].toLowerCase()}://${rest}`];
   const host = apHostOf(rest);
+  // a plain ws:// room typed as such, not on this PC: an https page may only reach it through the helper
+  if (scheme && scheme[1].toLowerCase() === "ws" && !apIsLocal(host) && location.protocol === "https:") return [`ws://127.0.0.1:47811/ap?to=${encodeURIComponent(rest)}`];
+  if (scheme) return [`${scheme[1].toLowerCase()}://${rest}`];
   // a room on another PC of the player's network is plain ws://, which this https page may not open: the helper
   // on this PC (built into the app; the Longshot helper on the website) passes it on, through ws:// to this PC
   if (apIsLan(host) && !apIsLocal(host) && location.protocol === "https:") return [`ws://127.0.0.1:47811/ap?to=${encodeURIComponent(rest)}`, `wss://${rest}`];
   if (apIsLocal(host) || apIsLan(host)) return [`ws://${rest}`, `wss://${rest}`];
-  return location.protocol !== "https:" ? [`wss://${rest}`, `ws://${rest}`] : [`wss://${rest}`];
+  // any other address: archipelago.gg and other hosted rooms are wss://; a room a player hosts on their own PC is
+  // plain ws://, reached over Hamachi (25.x), Radmin VPN (26.x), Tailscale (100.64-127.x), a forwarded port or a
+  // tunnel: through the helper too (a bug report, 2026-12-18: people couldn't connect to a locally hosted room)
+  return location.protocol !== "https:" ? [`wss://${rest}`, `ws://${rest}`] : [`wss://${rest}`, `ws://127.0.0.1:47811/ap?to=${encodeURIComponent(rest)}`];
 }
 function apStop() {
   AP.want = false; clearTimeout(AP.timer);
@@ -9237,11 +9242,11 @@ function apConnect() {
       AP.state = "err";
       AP.why = blocked
         ? `The tracker can't open a plain ws:// connection to another computer (${room.addr}): it's only allowed to this PC. Open the tracker on the PC that hosts the room and use localhost:<port>.`
-        : apIsLan(host) && !apIsLocal(host) && location.protocol === "https:" && !window.OOTRR_APP && !LIVE.on
-        ? `A room on another PC (${room.addr}) is plain ws://, which the website can only reach through the Longshot helper: start it (the Longshot button), or use the desktop app. Trying again shortly.`
+        : !apIsLocal(host) && location.protocol === "https:" && !window.OOTRR_APP && !LIVE.on
+        ? `Couldn't reach the room at ${room.addr}. A room hosted on a player's own PC is plain ws://, which the website can only reach through the Longshot helper: start it (the Longshot button), or use the desktop app. Trying again shortly.`
         : apIsLocal(host) || apIsLan(host)
         ? `Couldn't reach the room at ${room.addr}. Is the Archipelago server running? Its window shows the port ("Hosting game at …:<port>"); on the PC that hosts it, use localhost:<port>. Trying again shortly.`
-        : `Couldn't reach the room at ${room.addr}. Check the address and port (they change when a room is reopened); trying again shortly.`;
+        : `Couldn't reach the room at ${room.addr}. Check the address and port (they change when a room is reopened), and that the host's firewall lets the port through; trying again shortly.`;
       apPaint(); apRetry(); return;
     }
     let ws, opened = false;
