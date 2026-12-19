@@ -3567,7 +3567,7 @@ function compute() {
   const excluded = excludedSet();
   const res = worlds.map((w) => {
     // Locations the seed does not shuffle keep their vanilla item, which the logic collects once reachable.
-    const place = new Array(w.locs.length).fill(null);
+    const place = new Array(w.locs.length).fill(null), goKeys = [];
     const silverShuffled = !!((S.seed ? S.seed.vals : manualVals()) || {}).shuffle_silver_rupees;
     w.locs.forEach((l, k) => {
       if (l.event !== null || tracked.has(l.name) || excluded.has(l.name)) return;
@@ -3592,6 +3592,9 @@ function compute() {
       // checks out of logic until the counter said 5/5 (a user's report, 2026-12-10). Shuffled ones still count only
       // from the counters
       const silverHome = v !== undefined && v.startsWith("Silver Rupee (") && !silverShuffled;
+      // (GO MODE: a key the seed leaves in its own spot is on the way, like Ganon's Boss Key in the tower's chest;
+      // the goal check picks it up there, the in-logic list still waits for the counter)
+      if (v !== undefined && VANILLA_KEY.test(v) && !isDone(l.name)) { const i = w.items.find(v); if (i !== undefined) goKeys.push([k, i]); }
       if (v !== undefined && heldItem(v) && !silverHome) return;
       // SHOP_UNBOUGHT (the user's call, 2026-11-27): a shop shelf's item counts only once it's bought (the check is
       // done, or the save holds the item). OOTRR counts every reachable shelf as bought, so a Kokiri Shop Deku Shield
@@ -3617,11 +3620,23 @@ function compute() {
     for (const n of names) { const i = w.items.find(n), c = have(n); if (i !== undefined && c > 0) counts.push([i, n === "Pocket Egg" ? 1 : c]); }
     // the Pocket Egg tile's second stage is the Pocket Cucco (what wakes Talon)
     if (have("Pocket Egg") >= 2) { const i = w.items.find("Pocket Cucco"); if (i !== undefined) counts.push([i, 1]); }
-    return { w, s: new Engine.Search(w, counts).run(place) };
+    // A boss the player has beaten stays beaten (2026-12-19, for GO MODE): the vanilla bridge wants Bongo Bongo and
+    // Twinrova beaten, and once their dungeons' keys are spent the logic might not walk back to them. Beaten = the
+    // boss's reward or Heart Container check done, or the save saying it's beaten (the heart not picked up yet).
+    w.items.names.forEach((n, i) => {
+      if (!w.items.event[i] || !n.startsWith("Defeat ")) return;
+      HEART_SPOTS = HEART_SPOTS || Object.keys(DATA.checks).filter((c) => / Heart$/.test(c));
+      const boss = n.slice(7), spots = [boss, ...HEART_SPOTS.filter((c) => c.endsWith(` ${boss} Heart`))];
+      if (spots.some((c) => isDone(c) || (S.auto.pend && S.auto.pend[c] !== undefined && BOSS_HEART_WAIT.has(c)))) counts.push([i, 1]);
+    });
+    const s = new Engine.Search(w, counts).run(place);
+    let go = s;
+    if (goKeys.length) { const gp = place.slice(); for (const [k, i] of goKeys) if (gp[k] === null) gp[k] = i; go = new Engine.Search(w, counts).run(gp); }
+    return { w, s, go };
   });
   // GO MODE (the user's call, 2026-12-19): the seed's goal (Search::won: Ganon beaten, the Triforce) is in logic with
   // what the player holds now. The in-logic search above counts only held items and the spots the seed leaves vanilla.
-  { const { w, s } = res[0], tri = w.items.find("Triforce"); GO_MODE = tri !== undefined && (s.cnt[tri] || 0) > 0; }
+  { const { w, go } = res[0], tri = w.items.find("Triforce"); GO_MODE = tri !== undefined && (go.cnt[tri] || 0) > 0; }
   const out = new Map();
   // song spots the seed doesn't shuffle: not checks, but the map still shows them (with their vanilla song)
   VSONGS = new Map();
@@ -3659,6 +3674,7 @@ function compute() {
 
 // ---------- render ----------
 let R = new Map(), VSONGS = new Map(), GO_MODE = false;
+let HEART_SPOTS = null;  // the boss Heart Container checks (DATA.checks names ending " Heart")
 function render() {
   KEYS_FOUND = null; ITEMS_FOUND = null;
   R = compute();
@@ -5824,8 +5840,26 @@ const ITEMS_HELP = "Click an item to add it, right-click to take one away. Saw a
 function goModeTile() {
   return h("div", { class: `gomode ${GO_MODE ? "on" : ""}`, title: GO_MODE
     ? "GO MODE: with the items you have, you can beat Ganon in logic."
-    : "Lights up once the items you have are enough to beat Ganon in logic (this seed's Game Goal)." },
+    : `Lights up once the items you have are enough to beat Ganon in logic (the Game Goal).\n\nWith these settings that takes:\n${goNeeds().map((x) => "• " + x).join("\n")}\n\nA key counts once it's in your counters (or left in its own spot), a boss once it's beaten.` },
     h("span", {}, "GO"), h("span", {}, "MODE"));
+}
+// what beating Ganon asks for with the current settings (LogicHelpers: can_build_rainbow_bridge, the trials,
+// can_receive_ganon_bosskey, and Ganon himself: Light Arrows), for the GO MODE tooltip
+function goNeeds() {
+  const v = settingsFor(false), out = [];
+  const cond = (mode, pre) => ({
+    vanilla: "Bongo Bongo and Twinrova beaten",
+    stones: `${v[pre + "stones"]} Spiritual Stones`, medallions: `${v[pre + "medallions"]} Medallions`,
+    dungeons: `${v[pre + "rewards"]} dungeon rewards`, tokens: `${v[pre + "tokens"]} Gold Skulltula Tokens`,
+    hearts: `${v[pre + "hearts"]} hearts`, triforce: `${v[pre === "ganon_bosskey_" ? "triforce_goal_per_world" : pre + "triforce"]} Triforce Pieces`,
+  })[mode];
+  if (v.bridge !== "open" && cond(v.bridge, "bridge_")) out.push(`the bridge: ${cond(v.bridge, "bridge_")}`);
+  const trials = Number(v.trials) || 0;
+  if (trials) out.push(`${trials} trial${trials > 1 ? "s" : ""} in Ganon's Castle (the Light Trial wants Ganon's Castle small keys)`);
+  const g = v.shuffle_ganon_bosskey;
+  if (g !== "remove") out.push(g !== "vanilla" && cond(g, "ganon_bosskey_") ? `Ganon's Boss Key: ${cond(g, "ganon_bosskey_")}` : "Ganon's Boss Key");
+  out.push(v.shuffle_master_sword ? "Light Arrows and the Master Sword" : "Light Arrows");
+  return out;
 }
 function renderItems() {
   const el = $("#items"), el2 = $("#items2"); const top = el.scrollTop, top2 = el2.scrollTop;
@@ -6380,11 +6414,11 @@ $("#aboutBtn").onclick = () => {
 // Popout Map Tracker (the user, 2026-11-30, in place of "Hide all but Map"): the map in a window of its own,
 // to put on a second screen while the main window keeps everything else
 let PW = null;
-// The popout's address carries this page's build (b39f5a087c, from tools/assemble.py), so a browser never shows it
+// The popout's address carries this page's build (7cac5d3020, from tools/assemble.py), so a browser never shows it
 // from a copy it kept of an older page (2026-12-02: the popout kept its side columns after an update), and the
 // button always (re)loads it: an open popout from an older page is brought up to date too.
 function openPopout() {
-  const u = new URL(location.href); u.search = "?popout&v=b39f5a087c"; u.hash = "";
+  const u = new URL(location.href); u.search = "?popout&v=7cac5d3020"; u.hash = "";
   PW = window.open(u.href, "ootrr-popout-map", "popup=yes,width=1000,height=800");
   if (PW) try { PW.focus(); } catch (e) {}
   if (!PW) { $("#dlgBody").replaceChildren(h("h3", {}, "Popout Map Tracker"), h("p", {}, "The browser blocked the new window. Allow pop-ups for this page (the icon at the right end of the address bar), then click Popout Map Tracker again."), h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); }
@@ -6993,7 +7027,7 @@ function b64(u8) { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += 
 function saveDiag() {
   const { seed, ...state } = S;
   const rep = {
-    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "0.9.1", build: "b39f5a087c",
+    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "0.9.1", build: "7cac5d3020",
     app: window.OOTRR_APP ? { version: window.OOTRR_APP.version || null, linux: !!window.OOTRR_APP.linux } : null,
     browser: navigator.userAgent, url: location.href.split("?")[0],
     seed: seed || null, state,
