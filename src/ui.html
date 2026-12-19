@@ -662,6 +662,9 @@ function itemsFound(n) {
       if (!DATA.checks[c] || !isDone(c)) continue;
       const t = tileOf(it);
       if (!(t in most) || t === "Progressive Shield") continue;
+      // the Giant's Knife shares the Biggoron Sword's tile for hints, but OOTRR's logic never counts it as that sword
+      // (has_adult_sword; with Ageless Biggoron's Sword, has_child_extra_sword): a found knife doesn't light it
+      if (it === "Giants Knife") continue;
       if (it === "Pocket Cucco") { ITEMS_FOUND[t] = 2; continue; }
       ITEMS_FOUND[t] = Math.min(most[t], (ITEMS_FOUND[t] || 0) + 1);
     }
