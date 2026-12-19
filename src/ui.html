@@ -4138,7 +4138,7 @@ $("#resetBtn").onclick = (e) => {
 // any save on purpose (the user, 2026-12-05: the last run's items came back right after a reset). Used by Reset
 // progress and by loading a different seed (the user, 2026-12-05: a new seed showed the last run's medallions/stones)
 function newRun(why) {
-  S.items = {}; S.done = {}; S.auto = { items: {}, done: {} }; S.ignore = {}; S.heard = {}; S.shopSeen = {}; S.seenAt = {}; S.lastFound = null; seenDone = null; lastSig = ""; lastMap = ""; lastFloor = ""; LIVE.saveSig = "";
+  S.items = {}; S.done = {}; S.auto = { items: {}, done: {} }; S.ignore = {}; S.heard = {}; S.shopSeen = {}; S.seenAt = {}; S.lastFound = null; seenDone = null; lastSig = ""; lastMap = ""; lastFloor = ""; lastArea = ""; arenaOf = ""; LIVE.saveSig = "";
   // the room's items and hints go too; a connected room sends its items again at once (they belong to the game)
   S.apItems = {}; S.apHints = {}; S.doorsFound = {}; if (typeof AP === "object" && AP && AP.done) AP.done = new Set();
   S.resetAt = Date.now(); diagLog(why);
@@ -4660,7 +4660,7 @@ function detectMapBase() {
 // Watches the game's save folder: Longshot's ...\Games\Longshot\user\save, or Lichii's
 // %APPDATA%\lichii\nand\user\save\...\0400486024DEC000. The newest slot's progress.sav wins.
 const W = { dir: null, timer: 0, read: null, err: "", where: "", child: false, name: "", mode: "", saved: null, blocked: false };
-let lastSig = "", lastMap = "", lastFloor = "";
+let lastSig = "", lastMap = "", lastFloor = "", lastArea = "", arenaOf = "";  // lastArea: the last area Link was seen in; arenaOf: a dungeon map he reached through a boss door
 const canWatch = typeof window.showDirectoryPicker === "function";
 
 const MAX = {};
@@ -4900,10 +4900,19 @@ function followLink(map, pos, child, live, rot) {
   // follow the area, not the map: Lake Hylia and Lon Lon Ranch share the Hyrule Field map
   if (S.follow && area && area !== lastMap) S.area = area;
   if (S.follow && area) S.mapAge = child ? "child" : "adult";
+  // A boss arena is part of its own dungeon's map, so with Boss Shuffle another dungeon's boss door takes Link onto it
+  // (Dodongo's Cavern → Phantom Ganon, on the Forest Temple map). Coming from one dungeon onto another's map is
+  // that boss door: it uncovers the boss door (Boss Shuffle), never the other dungeon's entrance.
+  if (area && area !== lastArea) {
+    const b = bossBehind(lastArea), via = DUNGEON_AREAS.includes(area) && DUNGEON_AREAS.includes(lastArea) && (b ? b[1] === area : bossUnknown());
+    arenaOf = via ? area : "";
+    if (via && b && !S.bossSeen[lastArea]) { S.bossSeen[lastArea] = 1; diagLog(`boss door ${lastArea} -> ${b[0]} (walked in)`); save(); }
+  }
+  if (area) lastArea = area;
   // Link inside a dungeon has walked through its door, so that door is no secret any more
-  if (area && DUNGEON_AREAS.includes(area) && entrancesShuffled()) S.reveal[area] = true;
+  if (area && DUNGEON_AREAS.includes(area) && entrancesShuffled() && arenaOf !== area) S.reveal[area] = true;
   // without the seed's door list: the door Link just came through (from the last overworld area he was in, live only)
-  if (live && area && area !== lastMap) learnDoor(lastOverworld, area, child);
+  if (live && area && area !== lastMap && arenaOf !== area) learnDoor(lastOverworld, area, child);
   if (live && area && !DUNGEON_AREAS.includes(area)) lastOverworld = area;
   if (!live) lastOverworld = "";
   // in a dungeon: the floor Link is on, from his height. The map follows it when he changes floor,
