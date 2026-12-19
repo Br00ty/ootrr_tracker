@@ -48,6 +48,10 @@ section:last-child{border-right:0}
 h2{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--dim);margin:14px 14px 6px;font-weight:600}
 /* items */
 .grid{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;padding:0 12px}
+.gomode{grid-column:5/7;margin:-5px 0;border-radius:9px;border:1px solid #2c3a52;background:#0f1520;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-family:"WildBreath",serif;font-size:19px;line-height:1;letter-spacing:.12em;color:#3a4659;user-select:none;cursor:default}
+.gomode.on{color:#ffe08a;border-color:#c9a44a;background:radial-gradient(circle at 50% 45%,#3a3016,#141a24 75%);text-shadow:0 0 6px rgba(255,205,90,.8),0 0 14px rgba(255,170,40,.45);animation:gomode 2.4s ease-in-out infinite}
+@keyframes gomode{50%{box-shadow:0 0 14px rgba(255,200,80,.45),inset 0 0 10px rgba(255,200,80,.18)}}
+@media (prefers-reduced-motion:reduce){.gomode.on{animation:none}}
 .it{position:relative;aspect-ratio:1;border:1px solid var(--line);border-radius:6px;background:var(--panel);display:flex;align-items:center;justify-content:center;text-align:center;font-size:10px;line-height:1.1;padding:2px;cursor:pointer;user-select:none;color:var(--faint);transition:background .1s}
 .it:hover{border-color:var(--gold)}
 .it.on{background:#33301f;color:var(--ink);border-color:#6a5c32}
@@ -1214,6 +1218,10 @@ function compute() {
     if (have("Pocket Egg") >= 2) { const i = w.items.find("Pocket Cucco"); if (i !== undefined) counts.push([i, 1]); }
     return { w, s: new Engine.Search(w, counts).run(place) };
   });
+  // GO MODE (the user's call, 2026-12-19): the seed's goal (Search::won: Ganon beaten, or with Triforce Hunt the
+  // needed pieces) is in logic with what the player holds now. The in-logic search above already counts only held
+  // items (HAVE_NOT_REACH) and the spots the seed leaves vanilla, so it's the goal check run on that search.
+  { const { w, s } = res[0], goal = Seed.goalOf(w, (S.seed ? S.seed.vals : manualVals()) || {}); GO_MODE = goal((i) => s.cnt[i] || 0); }
   const out = new Map();
   // song spots the seed doesn't shuffle: not checks, but the map still shows them (with their vanilla song)
   VSONGS = new Map();
@@ -1250,7 +1258,7 @@ function compute() {
 }
 
 // ---------- render ----------
-let R = new Map(), VSONGS = new Map();
+let R = new Map(), VSONGS = new Map(), GO_MODE = false;
 function render() {
   KEYS_FOUND = null; ITEMS_FOUND = null;
   R = compute();
@@ -3524,6 +3532,14 @@ function openStones() {
 const WIDE = window.matchMedia("(min-width:1500px)");
 WIDE.addEventListener("change", () => render());
 const ITEMS_HELP = "Click an item to add it, right-click to take one away. Saw an item at a check you can't take yet? Drag its tile (or a counter, key or silver rupee row) onto the check or its map pin to remember it; double-click the mark to take it away. Logic, settings and data come from OOTRR {{OOTRR}} (GPL-3.0-or-later), and so this tracker is GPL-3.0-or-later too.";
+// GO MODE: lights up once the seed's goal is in logic with the items the player holds (compute sets GO_MODE)
+function goModeTile() {
+  const hunt = triforceHunt(), goal = hunt ? `collect ${hunt.goal} Triforce Pieces${hunt.ganon ? " and beat Ganon" : ""}` : "beat Ganon";
+  return h("div", { class: `gomode ${GO_MODE ? "on" : ""}`, title: GO_MODE
+    ? `GO MODE: with the items you have, you can ${goal} in logic.`
+    : `Lights up once the items you have are enough to ${goal} in logic (this seed's Game Goal).` },
+    h("span", {}, "GO"), h("span", {}, "MODE"));
+}
 function renderItems() {
   const el = $("#items"), el2 = $("#items2"); const top = el.scrollTop, top2 = el2.scrollTop;
   const wide = WIDE.matches;
@@ -3533,7 +3549,7 @@ function renderItems() {
     $("#dlg").showModal(); } }, "?");
   const main = [
     h("h2", { style: "display:flex;align-items:center;margin-right:12px;gap:6px" }, h("span", { style: "flex:1" }, "Items"), stonesButton(), help), h("div", { class: "grid" }, INV.map(tile)),
-    h("h2", {}, "Magic arrows"), h("div", { class: "grid" }, ARROWS.map(tile)),
+    h("h2", {}, "Magic arrows"), h("div", { class: "grid" }, ARROWS.map(tile), goModeTile()),
     h("h2", {}, "Equipment"), h("div", { class: "grid" }, GEAR.map(tile)),
     h("h2", {}, "Songs"), h("div", { class: "grid" }, SONGS.map(tile)),
     h("h2", {}, "Stones & medallions"),

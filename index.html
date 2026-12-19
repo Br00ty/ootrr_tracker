@@ -48,6 +48,10 @@ section:last-child{border-right:0}
 h2{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--dim);margin:14px 14px 6px;font-weight:600}
 /* items */
 .grid{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;padding:0 12px}
+.gomode{grid-column:5/7;margin:-5px 0;border-radius:9px;border:1px solid #2c3a52;background:#0f1520;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-family:"WildBreath",serif;font-size:19px;line-height:1;letter-spacing:.12em;color:#3a4659;user-select:none;cursor:default}
+.gomode.on{color:#ffe08a;border-color:#c9a44a;background:radial-gradient(circle at 50% 45%,#3a3016,#141a24 75%);text-shadow:0 0 6px rgba(255,205,90,.8),0 0 14px rgba(255,170,40,.45);animation:gomode 2.4s ease-in-out infinite}
+@keyframes gomode{50%{box-shadow:0 0 14px rgba(255,200,80,.45),inset 0 0 10px rgba(255,200,80,.18)}}
+@media (prefers-reduced-motion:reduce){.gomode.on{animation:none}}
 .it{position:relative;aspect-ratio:1;border:1px solid var(--line);border-radius:6px;background:var(--panel);display:flex;align-items:center;justify-content:center;text-align:center;font-size:10px;line-height:1.1;padding:2px;cursor:pointer;user-select:none;color:var(--faint);transition:background .1s}
 .it:hover{border-color:var(--gold)}
 .it.on{background:#33301f;color:var(--ink);border-color:#6a5c32}
@@ -3538,7 +3542,7 @@ const AGELESS = ["ageless_kokiri_sword", "ageless_master_sword", "ageless_giants
     }
     return out.length ? out : null;
   }
-  return { GROTTOS, grottoPairing, applyGrottos, rollBosses, BOSSES, bossPairing, dungeonDoors, applyBosses, hintMix, startReward, rollDoors, soulItems, doorWires, wireDoors, hintsFromModOnly, RENAMES40, NIGHTLY40, followsStable, stableVersion, tooNew, tooNewText, enabled, poolOf, hintsFromGame, tradeShuffle, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, parseRace, applyEntrances, applySpawns, withFixes, shopFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9, RENAMES33, RENAMES57, RENAMES65, NIGHTLY65, RENAMES69, NIGHTLY69, upgrade69, NIGHTLY71, RENAMES71, upgrade71, NIGHTLY76 };
+  return { goalOf, GROTTOS, grottoPairing, applyGrottos, rollBosses, BOSSES, bossPairing, dungeonDoors, applyBosses, hintMix, startReward, rollDoors, soulItems, doorWires, wireDoors, hintsFromModOnly, RENAMES40, NIGHTLY40, followsStable, stableVersion, tooNew, tooNewText, enabled, poolOf, hintsFromGame, tradeShuffle, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, parseRace, applyEntrances, applySpawns, withFixes, shopFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9, RENAMES33, RENAMES57, RENAMES65, NIGHTLY65, RENAMES69, NIGHTLY69, upgrade69, NIGHTLY71, RENAMES71, upgrade71, NIGHTLY76 };
 })();
 if (typeof module !== "undefined") module.exports = Seed;
 </script>
@@ -5154,6 +5158,10 @@ function compute() {
     if (have("Pocket Egg") >= 2) { const i = w.items.find("Pocket Cucco"); if (i !== undefined) counts.push([i, 1]); }
     return { w, s: new Engine.Search(w, counts).run(place) };
   });
+  // GO MODE (the user's call, 2026-12-19): the seed's goal (Search::won: Ganon beaten, or with Triforce Hunt the
+  // needed pieces) is in logic with what the player holds now. The in-logic search above already counts only held
+  // items (HAVE_NOT_REACH) and the spots the seed leaves vanilla, so it's the goal check run on that search.
+  { const { w, s } = res[0], goal = Seed.goalOf(w, (S.seed ? S.seed.vals : manualVals()) || {}); GO_MODE = goal((i) => s.cnt[i] || 0); }
   const out = new Map();
   // song spots the seed doesn't shuffle: not checks, but the map still shows them (with their vanilla song)
   VSONGS = new Map();
@@ -5190,7 +5198,7 @@ function compute() {
 }
 
 // ---------- render ----------
-let R = new Map(), VSONGS = new Map();
+let R = new Map(), VSONGS = new Map(), GO_MODE = false;
 function render() {
   KEYS_FOUND = null; ITEMS_FOUND = null;
   R = compute();
@@ -7464,6 +7472,14 @@ function openStones() {
 const WIDE = window.matchMedia("(min-width:1500px)");
 WIDE.addEventListener("change", () => render());
 const ITEMS_HELP = "Click an item to add it, right-click to take one away. Saw an item at a check you can't take yet? Drag its tile (or a counter, key or silver rupee row) onto the check or its map pin to remember it; double-click the mark to take it away. Logic, settings and data come from OOTRR 1.0.0-nightly.20261219.79 (GPL-3.0-or-later), and so this tracker is GPL-3.0-or-later too.";
+// GO MODE: lights up once the seed's goal is in logic with the items the player holds (compute sets GO_MODE)
+function goModeTile() {
+  const hunt = triforceHunt(), goal = hunt ? `collect ${hunt.goal} Triforce Pieces${hunt.ganon ? " and beat Ganon" : ""}` : "beat Ganon";
+  return h("div", { class: `gomode ${GO_MODE ? "on" : ""}`, title: GO_MODE
+    ? `GO MODE: with the items you have, you can ${goal} in logic.`
+    : `Lights up once the items you have are enough to ${goal} in logic (this seed's Game Goal).` },
+    h("span", {}, "GO"), h("span", {}, "MODE"));
+}
 function renderItems() {
   const el = $("#items"), el2 = $("#items2"); const top = el.scrollTop, top2 = el2.scrollTop;
   const wide = WIDE.matches;
@@ -7473,7 +7489,7 @@ function renderItems() {
     $("#dlg").showModal(); } }, "?");
   const main = [
     h("h2", { style: "display:flex;align-items:center;margin-right:12px;gap:6px" }, h("span", { style: "flex:1" }, "Items"), stonesButton(), help), h("div", { class: "grid" }, INV.map(tile)),
-    h("h2", {}, "Magic arrows"), h("div", { class: "grid" }, ARROWS.map(tile)),
+    h("h2", {}, "Magic arrows"), h("div", { class: "grid" }, ARROWS.map(tile), goModeTile()),
     h("h2", {}, "Equipment"), h("div", { class: "grid" }, GEAR.map(tile)),
     h("h2", {}, "Songs"), h("div", { class: "grid" }, SONGS.map(tile)),
     h("h2", {}, "Stones & medallions"),
@@ -8045,11 +8061,11 @@ $("#aboutBtn").onclick = () => {
 // Popout Map Tracker (the user, 2026-11-30, in place of "Hide all but Map"): the map in a window of its own,
 // to put on a second screen while the main window keeps everything else
 let PW = null;
-// The popout's address carries this page's build (fdfeeb27a8, from tools/assemble.py), so a browser never shows it
+// The popout's address carries this page's build (2fdf10cd20, from tools/assemble.py), so a browser never shows it
 // from a copy it kept of an older page (2026-12-02: the popout kept its side columns after an update), and the
 // button always (re)loads it: an open popout from an older page is brought up to date too.
 function openPopout() {
-  const u = new URL(location.href); u.search = "?popout&v=fdfeeb27a8"; u.hash = "";
+  const u = new URL(location.href); u.search = "?popout&v=2fdf10cd20"; u.hash = "";
   PW = window.open(u.href, "ootrr-popout-map", "popup=yes,width=1000,height=800");
   if (PW) try { PW.focus(); } catch (e) {}
   if (!PW) { $("#dlgBody").replaceChildren(h("h3", {}, "Popout Map Tracker"), h("p", {}, "The browser blocked the new window. Allow pop-ups for this page (the icon at the right end of the address bar), then click Popout Map Tracker again."), h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); }
@@ -8694,7 +8710,7 @@ function b64(u8) { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += 
 function saveDiag() {
   const { seed, ...state } = S;
   const rep = {
-    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261219.79", build: "fdfeeb27a8",
+    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261219.79", build: "2fdf10cd20",
     app: window.OOTRR_APP ? { version: window.OOTRR_APP.version || null, linux: !!window.OOTRR_APP.linux } : null,
     browser: navigator.userAgent, url: location.href.split("?")[0],
     seed: seed || null, state,
