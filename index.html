@@ -5339,6 +5339,13 @@ const ITEM_PICS = [
   [/^Pocket Cucco|^Chicken/, "Item_PocketCucco"], [/^Double Defense/, "Item_FairyBless_DefenseDouble"],
   [/^Business Scrub Seed/, "Item_ScrubBusinessSeed"], [/^Bomb Bag/, "Item_BombBag_Small"], [/^Progressive Wallet/, "Item_Wallet_Medium"],
 ];
+// Enemy souls: the game has no 2D enemy art, so these slots only ever hold the player's own pictures (Icons & Maps
+// > Custom icons, or an icon pack: Keese.png or Keese Soul.png). Without one the tile keeps its name (2026-12-19)
+const SOUL_PICS = new Map();
+for (const n of [...((DATA.enemy_souls || {}).enemies || []), ...((DATA.enemy_souls || {}).regional || []), ...(DATA.enemy_souls && DATA.enemy_souls.gold ? [DATA.enemy_souls.gold.item] : [])]) {
+  const label = n.replace(/ Soul$/, ""), id = "Soul_" + label.replace(/[^A-Za-z0-9]+/g, "_");
+  ICON[n] = id; SOUL_PICS.set(n, [id, label]);
+}
 const ICON_IDS = new Set([...Object.values(ICON).flat(), ...ITEM_PICS.map((x) => x[1])]);
 // an item's picture for a shelf, or null (then its name is shown)
 function itemPic(item) {
@@ -5368,12 +5375,16 @@ function saveCustom() { try { localStorage.setItem(CUSTOM_KEY, JSON.stringify(CU
 function customSlots() {
   const out = new Map(), add = (id, label) => { if (!out.has(id)) out.set(id, label); else if (!out.get(id).split(" / ").includes(label)) out.set(id, `${out.get(id)} / ${label}`); };
   for (const [name, id] of Object.entries(ICON)) {
+    if (SOUL_PICS.has(name)) continue;
     const tileLabel = (() => { for (const list of [INV, ARROWS, GEAR, SONGS, REWARDS, typeof CHILD_TRADE !== "undefined" ? CHILD_TRADE : [], typeof ADULT_TRADE !== "undefined" ? ADULT_TRADE : []]) { const t = list.find((x) => x[0] === name); if (t && t[1]) return t[1].replace(/-/g, ""); } return null; })();
     const nice = name === "small key" ? "Small Key" : name === "boss key" ? "Boss Key" : tileLabel || name;
     if (Array.isArray(id)) id.forEach((x, i) => add(x, (TIERS[name] && TIERS[name][i]) || `${nice} ${i + 1}`));
     else add(id, nice);
   }
   add("Map_Player", "Link on the map"); add("Map_Boss", "Boss souls");
+  // the enemy souls this seed or these settings use (all of them when souls are off, so a pack can be set up ahead)
+  const used = new Set(enemySoulTiles().map((x) => x[0]));
+  for (const [name, [id, label]] of SOUL_PICS) if (!used.size || used.has(name)) add(id, label);
   return [...out];
 }
 // an image file's name → the picture id it replaces, or null
@@ -5416,6 +5427,7 @@ function customView() {
   return [h("h3", {}, "Custom icons"),
     h("p", { style: "max-width:640px" }, "Click a picture to use your own for it. Your pictures replace the game's (or the text) everywhere: the item tracker, the broadcast view and the map. Maps can't be replaced."),
     h("p", { class: "hint", style: "padding:0 0 6px" }, "Have a set? ", h("b", {}, "Load an icon pack"), ": a folder of pictures named after the items, like Boomerang.png, Longshot.png or Kokiri Emerald.png."),
+    SOUL_PICS.size ? h("p", { class: "hint", style: "padding:0 0 6px" }, h("b", {}, "Enemy souls"), " have no pictures in the game, so their tiles show names until you give them pictures of your own: here, or in a pack as Keese.png, Lizalfos.png, Gold Skulltula.png… (the name on the tile)." ) : null,
     iconMsg ? h("p", { style: "color:var(--gold)" }, iconMsg) : null,
     h("div", { style: "display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px;max-height:52vh;overflow:auto;padding:2px" }, slots.map(cell)),
     h("div", { style: "display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px" },
@@ -8060,11 +8072,11 @@ $("#aboutBtn").onclick = () => {
 // Popout Map Tracker (the user, 2026-11-30, in place of "Hide all but Map"): the map in a window of its own,
 // to put on a second screen while the main window keeps everything else
 let PW = null;
-// The popout's address carries this page's build (88466cb2e0, from tools/assemble.py), so a browser never shows it
+// The popout's address carries this page's build (a524999b91, from tools/assemble.py), so a browser never shows it
 // from a copy it kept of an older page (2026-12-02: the popout kept its side columns after an update), and the
 // button always (re)loads it: an open popout from an older page is brought up to date too.
 function openPopout() {
-  const u = new URL(location.href); u.search = "?popout&v=88466cb2e0"; u.hash = "";
+  const u = new URL(location.href); u.search = "?popout&v=a524999b91"; u.hash = "";
   PW = window.open(u.href, "ootrr-popout-map", "popup=yes,width=1000,height=800");
   if (PW) try { PW.focus(); } catch (e) {}
   if (!PW) { $("#dlgBody").replaceChildren(h("h3", {}, "Popout Map Tracker"), h("p", {}, "The browser blocked the new window. Allow pop-ups for this page (the icon at the right end of the address bar), then click Popout Map Tracker again."), h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); }
@@ -8827,7 +8839,7 @@ function b64(u8) { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += 
 function saveDiag() {
   const { seed, ...state } = S;
   const rep = {
-    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261219.79", build: "88466cb2e0",
+    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261219.79", build: "a524999b91",
     app: window.OOTRR_APP ? { version: window.OOTRR_APP.version || null, linux: !!window.OOTRR_APP.linux } : null,
     browser: navigator.userAgent, url: location.href.split("?")[0],
     seed: seed || null, state,
