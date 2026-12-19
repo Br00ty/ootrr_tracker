@@ -1982,10 +1982,6 @@ const AGELESS = ["ageless_kokiri_sword", "ageless_master_sword", "ageless_giants
     }
     return out.length ? out : null;
   }
-<<<<<<< HEAD
-  return { GROTTOS, grottoPairing, applyGrottos, rollBosses, hashIcons, BOSSES, bossPairing, dungeonDoors, applyBosses, hintMix, startReward, rollDoors, soulItems, doorWires, wireDoors, hintsFromModOnly, RENAMES40, NIGHTLY40, followsStable, stableVersion, tooNew, tooNewText, enabled, poolOf, hintsFromGame, tradeShuffle, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, parseRace, applyEntrances, applySpawns, withFixes, shopFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9, RENAMES33, RENAMES57, RENAMES65, NIGHTLY65, RENAMES69, NIGHTLY69, upgrade69, NIGHTLY71, RENAMES71, upgrade71, NIGHTLY76 };
-=======
-  return { goalOf, GROTTOS, grottoPairing, applyGrottos, rollBosses, BOSSES, bossPairing, dungeonDoors, applyBosses, hintMix, startReward, rollDoors, soulItems, doorWires, wireDoors, hintsFromModOnly, RENAMES40, NIGHTLY40, followsStable, stableVersion, tooNew, tooNewText, enabled, poolOf, hintsFromGame, tradeShuffle, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, parseRace, applyEntrances, applySpawns, withFixes, shopFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9, RENAMES33, RENAMES57, RENAMES65, NIGHTLY65, RENAMES69, NIGHTLY69, upgrade69, NIGHTLY71, RENAMES71, upgrade71, NIGHTLY76 };
->>>>>>> nightly
+  return { goalOf, GROTTOS, grottoPairing, applyGrottos, rollBosses, hashIcons, BOSSES, bossPairing, dungeonDoors, applyBosses, hintMix, startReward, rollDoors, soulItems, doorWires, wireDoors, hintsFromModOnly, RENAMES40, NIGHTLY40, followsStable, stableVersion, tooNew, tooNewText, enabled, poolOf, hintsFromGame, tradeShuffle, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, parseRace, applyEntrances, applySpawns, withFixes, shopFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9, RENAMES33, RENAMES57, RENAMES65, NIGHTLY65, RENAMES69, NIGHTLY69, upgrade69, NIGHTLY71, RENAMES71, upgrade71, NIGHTLY76 };
 })();
 if (typeof module !== "undefined") module.exports = Seed;
