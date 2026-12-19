@@ -1372,6 +1372,13 @@ const ITEM_PICS = [
   [/^Pocket Cucco|^Chicken/, "Item_PocketCucco"], [/^Double Defense/, "Item_FairyBless_DefenseDouble"],
   [/^Business Scrub Seed/, "Item_ScrubBusinessSeed"], [/^Bomb Bag/, "Item_BombBag_Small"], [/^Progressive Wallet/, "Item_Wallet_Medium"],
 ];
+// Enemy souls: the game has no 2D enemy art, so these slots only ever hold the player's own pictures (Icons & Maps
+// > Custom icons, or an icon pack: Keese.png or Keese Soul.png). Without one the tile keeps its name (2026-12-19)
+const SOUL_PICS = new Map();
+for (const n of [...((DATA.enemy_souls || {}).enemies || []), ...((DATA.enemy_souls || {}).regional || []), ...(DATA.enemy_souls && DATA.enemy_souls.gold ? [DATA.enemy_souls.gold.item] : [])]) {
+  const label = n.replace(/ Soul$/, ""), id = "Soul_" + label.replace(/[^A-Za-z0-9]+/g, "_");
+  ICON[n] = id; SOUL_PICS.set(n, [id, label]);
+}
 const ICON_IDS = new Set([...Object.values(ICON).flat(), ...ITEM_PICS.map((x) => x[1])]);
 // an item's picture for a shelf, or null (then its name is shown)
 function itemPic(item) {
@@ -1401,12 +1408,16 @@ function saveCustom() { try { localStorage.setItem(CUSTOM_KEY, JSON.stringify(CU
 function customSlots() {
   const out = new Map(), add = (id, label) => { if (!out.has(id)) out.set(id, label); else if (!out.get(id).split(" / ").includes(label)) out.set(id, `${out.get(id)} / ${label}`); };
   for (const [name, id] of Object.entries(ICON)) {
+    if (SOUL_PICS.has(name)) continue;
     const tileLabel = (() => { for (const list of [INV, ARROWS, GEAR, SONGS, REWARDS, typeof CHILD_TRADE !== "undefined" ? CHILD_TRADE : [], typeof ADULT_TRADE !== "undefined" ? ADULT_TRADE : []]) { const t = list.find((x) => x[0] === name); if (t && t[1]) return t[1].replace(/-/g, ""); } return null; })();
     const nice = name === "small key" ? "Small Key" : name === "boss key" ? "Boss Key" : tileLabel || name;
     if (Array.isArray(id)) id.forEach((x, i) => add(x, (TIERS[name] && TIERS[name][i]) || `${nice} ${i + 1}`));
     else add(id, nice);
   }
   add("Map_Player", "Link on the map"); add("Map_Boss", "Boss souls");
+  // the enemy souls this seed or these settings use (all of them when souls are off, so a pack can be set up ahead)
+  const used = new Set(enemySoulTiles().map((x) => x[0]));
+  for (const [name, [id, label]] of SOUL_PICS) if (!used.size || used.has(name)) add(id, label);
   return [...out];
 }
 // an image file's name → the picture id it replaces, or null
@@ -1449,6 +1460,7 @@ function customView() {
   return [h("h3", {}, "Custom icons"),
     h("p", { style: "max-width:640px" }, "Click a picture to use your own for it. Your pictures replace the game's (or the text) everywhere: the item tracker, the broadcast view and the map. Maps can't be replaced."),
     h("p", { class: "hint", style: "padding:0 0 6px" }, "Have a set? ", h("b", {}, "Load an icon pack"), ": a folder of pictures named after the items, like Boomerang.png, Longshot.png or Kokiri Emerald.png."),
+    SOUL_PICS.size ? h("p", { class: "hint", style: "padding:0 0 6px" }, h("b", {}, "Enemy souls"), " have no pictures in the game, so their tiles show names until you give them pictures of your own: here, or in a pack as Keese.png, Lizalfos.png, Gold Skulltula.png… (the name on the tile)." ) : null,
     iconMsg ? h("p", { style: "color:var(--gold)" }, iconMsg) : null,
     h("div", { style: "display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px;max-height:52vh;overflow:auto;padding:2px" }, slots.map(cell)),
     h("div", { style: "display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px" },
