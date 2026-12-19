@@ -3183,6 +3183,7 @@ const DEFAULT = {
   settings: Object.fromEntries(DATA.schema.map((s) => [s.id, s.default])),
   seed: null,
   reveal: {},  // dungeons whose door the player has uncovered (dungeon entrance shuffle)
+  doorsFound: {},  // without the seed's door list: door → dungeon (OOTRR pool names), learned live or set by hand (#29)
   heard: {},   // gossip stones the player has talked to: { GOSSIP_label: 1 }
   showLogic: false,
   focus: false,  // "Hide all but Map/Locations": only the map, or only the location lists  // every check shows its logic under it (the "Show logic" button)
@@ -3353,6 +3354,9 @@ function itemsFound(n) {
       if (!DATA.checks[c] || !isDone(c)) continue;
       const t = tileOf(it);
       if (!(t in most) || t === "Progressive Shield") continue;
+      // the Giant's Knife shares the Biggoron Sword's tile for hints, but OOTRR's logic never counts it as that sword
+      // (has_adult_sword; with Ageless Biggoron's Sword, has_child_extra_sword): a found knife doesn't light it
+      if (it === "Giants Knife") continue;
       if (it === "Pocket Cucco") { ITEMS_FOUND[t] = 2; continue; }
       ITEMS_FOUND[t] = Math.min(most[t], (ITEMS_FOUND[t] || 0) + 1);
     }
@@ -3422,20 +3426,75 @@ function withRolledDoors(sd) {
 function ensureWorlds() {
   if (S.seed && doorsMissing(S.seed) && !S.seed.doorRoll) { S.seed = withRolledDoors(S.seed); save(); }
   const sw = switches();
-  const ent = (S.seed && S.seed.entrances) || {};
-  const k = JSON.stringify([sw, ent, S.seed ? seedId(S.seed) : ""]);
+  const unk = doorsUnknown(), found = unk ? foundDoors() : null;
+  const ent = unk ? guessDoors(found) : (S.seed && S.seed.entrances) || {};
+  const k = JSON.stringify([sw, ent, found, S.seed ? seedId(S.seed) : ""]);
   if (worlds && k === worldKey) return;
   const p = Seed.patchesOf(sw);
   // the tracker's corrections to OOTRR's logic (Seed.withFixes): bottles for shop goods, a Bomb Bag for Bombchus
   const D = Seed.withFixes(DATA, S.seed ? S.seed.vals : manualVals(), S.seed ? S.seed.placements : null, S.seed ? S.seed.shops : null);
   worlds = [Engine.buildWorld(D, settingsFor(false), p), Engine.buildWorld(D, settingsFor(true), p)];
-  LAYOUT = {}; ENTR_ERR = "";
-  try { for (const w of worlds) LAYOUT = Seed.applyEntrances(w, DATA.entrances, ent, DATA.entr_roll); }
+  LAYOUT = {}; ENTR_ERR = ""; unknownCut = false;
+  try { for (const w of worlds) LAYOUT = Seed.applyEntrances(w, DATA.entrances, unk && w === worlds[1] ? {} : ent, DATA.entr_roll); }
   catch (e) {
-    ENTR_ERR = e.message; LAYOUT = {};
+    ENTR_ERR = e.message; LAYOUT = {}; unknownCut = false;
     worlds = [Engine.buildWorld(D, settingsFor(false), p), Engine.buildWorld(D, settingsFor(true), p)];
   }
+  // doors not known yet: no way in for the logic (they stay out of logic, yellow, until found; the user's call for
+  // #29, 2026-12-18). The out-of-logic world keeps vanilla doors, so they show yellow where they'd normally be (a
+  // guess there could lock a closed forest: the Deku Tree door to Bottom of the Well put the Deku Tree behind the well)
+  if (unk && !ENTR_ERR) { cutUnknownDoors(worlds[0], found); LAYOUT = Object.fromEntries(DATA.entrances.map((r) => [r[0], found[r[0]] || UNKNOWN_DOOR])); unknownCut = true; }
   worldKey = k;
+}
+// ---------- dungeon doors without the seed's list (issue #29) ----------
+// Dungeon entrances shuffled, but no seed file with the doors (a settings string, manual settings, a race seed, or
+// an Archipelago game whose doors couldn't be rolled): the tracker learns a door when Link walks through it, or the
+// player sets it under the dungeon ("door: ?"). Until then the logic has no way into that dungeon.
+var UNKNOWN_DOOR = "?", unknownCut = false;  // (var: read by ensureWorlds above)
+function doorsUnknown() {
+  const v = S.seed ? S.seed.vals : manualVals();
+  if (!v || v.shuffle_entrances !== "dungeons" || !(DATA.entrances || []).length) return false;
+  if (!S.seed) return true;
+  return !Object.keys(S.seed.entrances || {}).length && (!S.seed.ap || !!S.seed.doorRoll);
+}
+// the doors found (OOTRR names), each dungeon behind one door only
+function foundDoors() {
+  const names = new Set(DATA.entrances.map((r) => r[0])), out = {}, used = new Set();
+  for (const [d, x] of Object.entries(S.doorsFound || {})) if (names.has(d) && names.has(x) && !used.has(x)) { out[d] = x; used.add(x); }
+  return out;
+}
+// a whole layout for the logic to build on: the found doors, every other door its own dungeon where that one is
+// still free, else the next free one
+function guessDoors(found) {
+  const map = { ...found }, free = DATA.entrances.map((r) => r[0]).filter((x) => !Object.values(found).includes(x));
+  for (const [d] of DATA.entrances) if (!(d in map)) { const x = free.includes(d) ? d : free[0]; map[d] = x; free.splice(free.indexOf(x), 1); }
+  return map;
+}
+function cutUnknownDoors(w, found) {
+  const ex = new Map(w.exits.map((x, i) => [x.name, i]));
+  for (const r of DATA.entrances) {
+    if (r[0] in found) continue;
+    const i = ex.get(`${r[2]} -> ${r[3]}`);
+    if (i !== undefined) w.exits[i].rule = { ...w.exits[i].rule, node: { t: "const", v: false }, always: false, never: true };
+  }
+}
+const doorFound = (dungeon) => Object.entries(foundDoors()).find(([, x]) => areaName(x) === dungeon);
+function setDoor(door, dungeon, why) {
+  const f = { ...(S.doorsFound || {}) };
+  for (const [d, x] of Object.entries(f)) if (d === door || x === dungeon) delete f[d];
+  if (door && dungeon) f[door] = dungeon;
+  S.doorsFound = f; diagLog(`door ${door || "?"} -> ${dungeon || "?"} (${why})`); save(); render();
+}
+// Link walked from an overworld area straight into a dungeon: that area's door leads there. Zora's Fountain has two
+// doors (Jabu Jabu's Belly as child, Ice Cavern as adult): told apart by Link's age when there's still a choice
+var lastOverworld = "";
+function learnDoor(from, area, child) {
+  if (!unknownCut || !from || !area || from === area || !DUNGEON_AREAS.includes(area) || !POOL.has(area)) return;
+  const dun = POOL.get(area)[0], f = foundDoors();
+  if (Object.values(f).includes(dun)) return;
+  let doors = DATA.entrances.filter((r) => areaName(r[1]) === from && !(r[0] in f));
+  if (doors.length > 1) doors = doors.filter((r) => { const a = DOOR_AGE[areaName(r[0])]; return !a || a === (child ? "child" : "adult"); });
+  if (doors.length === 1) setDoor(doors[0][0], dun, "walked in");
 }
 // OOTRR's pool names ("Dodongos Cavern", "Zoras Fountain") → the tracker's area names
 const plain = (n) => n.toLowerCase().replace(/'/g, "").replace(/s\b/g, "");
@@ -3450,7 +3509,7 @@ function doorOf(dungeon) {
 }
 const entrancesShuffled = () => Object.entries(LAYOUT).some(([a, b]) => a !== b);
 // a shuffled dungeon the player hasn't uncovered yet (see compute)
-const unseenDungeon = (area) => { const d = areaName(area); return entrancesShuffled() && POOL.has(d) && !S.reveal[d]; };
+const unseenDungeon = (area) => { const d = areaName(area); return !unknownCut && entrancesShuffled() && POOL.has(d) && !S.reveal[d]; };
 // Checks the tracker leaves out for now, even when a seed lists them: OOTRR's data names them but nobody has found
 // the thing in the game. Take a name out of here once it's found (and give it its save key if it lacks one).
 const HIDDEN_CHECKS = new Set([
@@ -3464,7 +3523,8 @@ const HIDDEN_CHECKS = new Set([
   "Market Treasure Chest Game Room 4 Top", "Market Treasure Chest Game Room 4 Bottom",
   "Market Treasure Chest Game Room 5 Top", "Market Treasure Chest Game Room 5 Bottom",
   "Kak Granny Buy Blue Potion",
-  "ZR Magic Bean Salesman",
+  // (ZR Magic Bean Salesman was here too: OOTRR shuffles it with Shuffle Merchants on Bean Merchant Only or All
+  // and Skip Planting Beans on, so hiding it lost a real check. Reported 2026-12-17)
 ]);
 // With a seed, the checks are exactly its shuffled locations. Without one, the kinds ticked in Settings.
 // Excluded locations (OOTRR's disabled_locations setting) only ever hold junk, so the tracker leaves them out
@@ -4478,11 +4538,11 @@ const doorKey = (d) => `${d} (entrance)`;
 const DOOR_AGE = { "Jabu Jabu's Belly": "child", "Bottom of the Well": "child", "Ice Cavern": "adult", "Water Temple": "adult" };
 // the dungeon behind a door: with dungeon entrances shuffled, the seed's layout says
 function behindDoor(d) {
-  for (const [door, dun] of Object.entries(LAYOUT)) if (areaName(door) === d) return areaName(dun);
+  for (const [door, dun] of Object.entries(LAYOUT)) if (areaName(door) === d) return dun === UNKNOWN_DOOR ? UNKNOWN_DOOR : areaName(dun);
   return d;
 }
 // with dungeon entrances shuffled, a door stays a mystery until Link has been through it
-const doorHidden = (d) => entrancesShuffled() && POOL.has(d) && !S.reveal[behindDoor(d)];
+const doorHidden = (d) => entrancesShuffled() && POOL.has(d) && (unknownCut ? behindDoor(d) === UNKNOWN_DOOR : !S.reveal[behindDoor(d)]);
 // the doors on a game map (by its place: "KokiriForest")
 const doorsOn = (key) => {
   const place = key.replace(/_(Child|Adult)$/, ""), age = (/_(Child|Adult)$/.exec(key) || [])[1];
@@ -5018,6 +5078,9 @@ const AGE_FIXES = {
   "LW Gift from Saria": "child",
   // the scrub grotto is the same for both ages (OOTRR pins its scrubs on the child map only; the user, 2026-12-06)
   "LW Deku Scrub Grotto Front": null, "LW Deku Scrub Grotto Rear": null,
+  // Saria's house and its roof have their hearts for adult too (OOTRR pins them on the child map only; the user, 2026-12-16)
+  "KF Top of Sarias Recovery Heart 1": null, "KF Top of Sarias Recovery Heart 2": null, "KF Top of Sarias Recovery Heart 3": null,
+  "KF Sarias House Recovery Heart 1": null, "KF Sarias House Recovery Heart 2": null, "KF Sarias House Recovery Heart 3": null, "KF Sarias House Recovery Heart 4": null,
 };
 // every location's possible ages with every item ([child, adult]), for the current settings
 let FULL = null, FULLkey = "";
@@ -5553,7 +5616,9 @@ function mapPins(area, key, list) {
     if (open) {
       const left = p[1] > 0.6, top = p[2] > 0.6;
       fit.append(h("div", { class: "pinpop", style: `${left ? "right" : "left"}:${(left ? 1 - p[1] : p[1]) * 100 + 1.5}%;${top ? "bottom" : "top"}:${(top ? 1 - p[2] : p[2]) * 100 + 1.5}%`, onclick: (e) => e.stopPropagation() },
-        hid ? h("div", { style: "padding:10px 12px;line-height:1.5" }, h("b", {}, "Dungeon entrance"), h("br"), "Dungeon entrances are shuffled. Go in to see which dungeon is behind this door, and its checks show up here.")
+        hid ? h("div", { style: "padding:10px 12px;line-height:1.5" }, h("b", {}, "Dungeon entrance"), h("br"), unknownCut
+            ? ["Dungeon entrances are shuffled, and the tracker doesn't know this door yet. Walk in with auto-tracking on, or pick the dungeon here:", h("br"), doorPicker(d)]
+            : "Dungeon entrances are shuffled. Go in to see which dungeon is behind this door, and its checks show up here.")
           : [h("div", { class: "ckhead", style: "padding:8px 10px 4px" }, h("b", { style: "flex:1;color:var(--gold)" }, `${dun}`), h("span", { style: "color:var(--dim)" }, `${all.filter((c) => c.st === "done").length}/${all.length} done`),
               h("button", { class: "btn", style: "padding:1px 8px;margin-left:8px", onclick: () => { S.area = dun; pinOpen = null; render(); } }, "Open its map")),
             cs.length ? cs.map((c) => ckRow(c, renderMap)) : h("div", { class: "hint", style: "padding:4px 10px 10px" }, all.length ? "Nothing to show with these filters." : "No tracked checks in there.")]));
@@ -5795,13 +5860,18 @@ function areaRow(name, also = [], onMap = false) {
   // door the seed put it behind)
   // door the seed put it behind). With shuffled entrances that's a spoiler until Link has been inside (or the player
   // clicked "door: ?"), so the hover only tells it then.
-  if (DUNGEON_AREAS.includes(name) && POOL.has(name)) {
+  if (unknownCut && DUNGEON_AREAS.includes(name) && POOL.has(name)) {
+    const f = doorFound(name), at = f ? areaName(f[0]) : null;
+    entranceTip = at ? `${name}: behind the ${at} door (${areaName(POOL.get(at)[1])}). Click the door to change it.` : `${name}: you haven't found its door yet, so it's out of logic. Walk in with auto-tracking on, or click "door: ?" to set it.`;
+    door = h("span", { class: `door ${at ? "" : "hid"}`, title: entranceTip, onclick: (e) => { e.stopPropagation(); doorDialog(name); } },
+      at ? (at === name ? "its own door" : `behind the ${at} door`) : "door: ?");
+  } else if (DUNGEON_AREAS.includes(name) && POOL.has(name)) {
     const shuffled = entrancesShuffled(), at = shuffled ? doorOf(name) : null;
     if (shuffled && !S.reveal[name]) entranceTip = `${name}: you haven't been inside yet, so its entrance stays hidden. Click "door: ?" to show it anyway.`;
     else entranceTip = at ? `${name}: entered through the ${at} entrance (${areaName(POOL.get(at)[1])})`
       : `${name}: entered through its own entrance (${areaName(POOL.get(name)[1])})`;
   }
-  if (DUNGEON_AREAS.includes(name) && entrancesShuffled() && POOL.has(name)) {
+  if (!unknownCut && DUNGEON_AREAS.includes(name) && entrancesShuffled() && POOL.has(name)) {
     const at = doorOf(name), shown = S.reveal[name];
     const where = at ? `the ${at} door, ${areaName(POOL.get(at)[1])}` : "its own door";
     door = h("span", {
@@ -5813,6 +5883,28 @@ function areaRow(name, also = [], onMap = false) {
   return h("div", { class: `area ${S.area === name || also.includes(S.area) ? "sel" : ""} ${t.done === list.length ? "done" : ""}`, title: entranceTip, onclick: () => { S.area = name; render(); } },
     h("span", { class: "nm" }, name, door),
     h("span", { class: "pills" }, list.some((c) => apHintOf(c.n)) ? h("span", { class: "pill aph", title: list.filter((c) => apHintOf(c.n)).map((c) => `${shownName(c.n)}: ${apHintText(c.n)}`).join("\n") }, `${list.filter((c) => apHintOf(c.n)).length} AP`) : null, t.g ? h("span", { class: "pill g" }, t.g) : null, t.y ? h("span", { class: "pill y" }, t.y) : null, t.r && !t.g && !t.y ? h("span", { class: "pill r" }, t.r) : null, !t.g && !t.y && !t.r ? h("span", { style: "color:var(--faint);font-size:11px" }, "✓") : null));
+}
+// set a door by hand: on a door's pin, which dungeon is behind it
+function doorPicker(doorArea) {
+  const door = POOL.get(doorArea)[0], f = foundDoors(), taken = new Set(Object.values(f));
+  const sel = h("select", { class: "btn", style: "margin-top:6px", onchange: () => sel.value && setDoor(door, sel.value, "set by hand") },
+    h("option", { value: "" }, "Which dungeon?"),
+    ...DATA.entrances.filter((r) => !taken.has(r[0])).map((r) => h("option", { value: r[0] }, areaName(r[0]))));
+  return sel;
+}
+// under a dungeon: which door leads to it
+function doorDialog(name) {
+  const dun = POOL.get(name)[0], f = foundDoors(), cur = doorFound(name);
+  const free = DATA.entrances.filter((r) => !(r[0] in f) || (cur && r[0] === cur[0]));
+  const sel = h("select", { class: "btn" }, h("option", { value: "" }, "Not found yet"),
+    ...free.map((r) => h("option", { value: r[0], selected: !!cur && cur[0] === r[0] }, `${areaName(r[0])} door (${areaName(r[1])})`)));
+  $("#dlgBody").replaceChildren(h("h3", {}, `${name}: which door leads here?`),
+    h("p", {}, "Dungeon entrances are shuffled, and without the seed file the tracker learns the doors as Link walks through them. Set it here if you aren't auto-tracking, or to fix one."),
+    h("p", {}, sel),
+    h("div", { style: "display:flex;gap:8px;justify-content:flex-end" },
+      h("button", { class: "btn", onclick: () => $("#dlg").close() }, "Cancel"),
+      h("button", { class: "btn", onclick: () => { const d = sel.value; const f2 = { ...(S.doorsFound || {}) }; for (const [k, x] of Object.entries(f2)) if (x === dun) delete f2[k]; S.doorsFound = f2; if (d) setDoor(d, dun, "set by hand"); else { save(); render(); } $("#dlg").close(); } }, "Save")));
+  $("#dlg").showModal();
 }
 // the Map Tracker's squeezed area list: the same rows (and counts) as the Location Tracker's columns
 function mapAreas() {
@@ -6272,11 +6364,11 @@ $("#aboutBtn").onclick = () => {
 // Popout Map Tracker (the user, 2026-11-30, in place of "Hide all but Map"): the map in a window of its own,
 // to put on a second screen while the main window keeps everything else
 let PW = null;
-// The popout's address carries this page's build (8c92a8271a, from tools/assemble.py), so a browser never shows it
+// The popout's address carries this page's build (c1bf525c43, from tools/assemble.py), so a browser never shows it
 // from a copy it kept of an older page (2026-12-02: the popout kept its side columns after an update), and the
 // button always (re)loads it: an open popout from an older page is brought up to date too.
 function openPopout() {
-  const u = new URL(location.href); u.search = "?popout&v=8c92a8271a"; u.hash = "";
+  const u = new URL(location.href); u.search = "?popout&v=c1bf525c43"; u.hash = "";
   PW = window.open(u.href, "ootrr-popout-map", "popup=yes,width=1000,height=800");
   if (PW) try { PW.focus(); } catch (e) {}
   if (!PW) { $("#dlgBody").replaceChildren(h("h3", {}, "Popout Map Tracker"), h("p", {}, "The browser blocked the new window. Allow pop-ups for this page (the icon at the right end of the address bar), then click Popout Map Tracker again."), h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); }
@@ -6307,7 +6399,7 @@ $("#resetBtn").onclick = (e) => {
 function newRun(why) {
   S.items = {}; S.done = {}; S.auto = { items: {}, done: {} }; S.ignore = {}; S.heard = {}; S.shopSeen = {}; S.seenAt = {}; S.lastFound = null; seenDone = null; lastSig = ""; lastMap = ""; lastFloor = ""; LIVE.saveSig = "";
   // the room's items and hints go too; a connected room sends its items again at once (they belong to the game)
-  S.apItems = {}; S.apHints = {}; if (typeof AP === "object" && AP && AP.done) AP.done = new Set();
+  S.apItems = {}; S.apHints = {}; S.doorsFound = {}; if (typeof AP === "object" && AP && AP.done) AP.done = new Set();
   S.resetAt = Date.now(); diagLog(why);
 }
 // a save the game wrote before the last Reset progress (ms since 1970; undefined when unknown)
@@ -6436,6 +6528,7 @@ function paintSeed() {
   box.append(apChip());
   // what a seed asks for that the tracker cannot model yet
   const notes = [];
+  if (unknownCut) notes.push(`Dungeon entrances are shuffled, but the tracker doesn't have this seed's door list${S.seed && S.seed.ap ? "" : " (load the seed's Seed.ootrr for it)"}. It learns each door as Link walks through it with auto-tracking on, or set them under each dungeon ("door: ?"). Until its door is found, a dungeon stays out of logic. Doors found: ${Object.keys(foundDoors()).length} of ${DATA.entrances.length}.`);
   if (!S.seed && S.race) {
     notes.push("A race seed: its file holds only the settings, not where items are (that's how OOTRR keeps a race blind for everyone). The tracker follows its settings, so every check shows by its logic as usual, and auto-tracking ticks what you find.");
     if (S.race.warn.length) notes.push("Settings notes: " + S.race.warn.join("; "));
@@ -6884,7 +6977,7 @@ function b64(u8) { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += 
 function saveDiag() {
   const { seed, ...state } = S;
   const rep = {
-    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "0.9.1", build: "8c92a8271a",
+    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "0.9.1", build: "c1bf525c43",
     app: window.OOTRR_APP ? { version: window.OOTRR_APP.version || null, linux: !!window.OOTRR_APP.linux } : null,
     browser: navigator.userAgent, url: location.href.split("?")[0],
     seed: seed || null, state,
@@ -6982,6 +7075,10 @@ function followLink(map, pos, child, live, rot) {
   if (S.follow && area) S.mapAge = child ? "child" : "adult";
   // Link inside a dungeon has walked through its door, so that door is no secret any more
   if (area && DUNGEON_AREAS.includes(area) && entrancesShuffled()) S.reveal[area] = true;
+  // without the seed's door list: the door Link just came through (from the last overworld area he was in, live only)
+  if (live && area && area !== lastMap) learnDoor(lastOverworld, area, child);
+  if (live && area && !DUNGEON_AREAS.includes(area)) lastOverworld = area;
+  if (!live) lastOverworld = "";
   // in a dungeon: the floor Link is on, from his height. The map follows it when he changes floor,
   // so a floor you pick by hand stays until he moves to another one.
   const fl = area && MAP_DUNGEONS[area] && pos ? floorAt(MAP_DUNGEONS[area], pos[1], pos) : null;
@@ -7474,13 +7571,18 @@ function apUrls(addr) {
   if (!/:\d+$/.test(rest)) rest += ":38281";
   // 0.0.0.0 / [::] are where MultiServer listens, not addresses to connect to: this PC
   rest = rest.replace(/^(0\.0\.0\.0|\[::\]|::)(?=:)/, "127.0.0.1");
-  if (scheme) return [`${scheme[1].toLowerCase()}://${rest}`];
   const host = apHostOf(rest);
+  // a plain ws:// room typed as such, not on this PC: an https page may only reach it through the helper
+  if (scheme && scheme[1].toLowerCase() === "ws" && !apIsLocal(host) && location.protocol === "https:") return [`ws://127.0.0.1:47811/ap?to=${encodeURIComponent(rest)}`];
+  if (scheme) return [`${scheme[1].toLowerCase()}://${rest}`];
   // a room on another PC of the player's network is plain ws://, which this https page may not open: the helper
   // on this PC (built into the app; the Longshot helper on the website) passes it on, through ws:// to this PC
   if (apIsLan(host) && !apIsLocal(host) && location.protocol === "https:") return [`ws://127.0.0.1:47811/ap?to=${encodeURIComponent(rest)}`, `wss://${rest}`];
   if (apIsLocal(host) || apIsLan(host)) return [`ws://${rest}`, `wss://${rest}`];
-  return location.protocol !== "https:" ? [`wss://${rest}`, `ws://${rest}`] : [`wss://${rest}`];
+  // any other address: archipelago.gg and other hosted rooms are wss://; a room a player hosts on their own PC is
+  // plain ws://, reached over Hamachi (25.x), Radmin VPN (26.x), Tailscale (100.64-127.x), a forwarded port or a
+  // tunnel: through the helper too (a bug report, 2026-12-18: people couldn't connect to a locally hosted room)
+  return location.protocol !== "https:" ? [`wss://${rest}`, `ws://${rest}`] : [`wss://${rest}`, `ws://127.0.0.1:47811/ap?to=${encodeURIComponent(rest)}`];
 }
 function apStop() {
   AP.want = false; clearTimeout(AP.timer);
@@ -7510,11 +7612,11 @@ function apConnect() {
       AP.state = "err";
       AP.why = blocked
         ? `The tracker can't open a plain ws:// connection to another computer (${room.addr}): it's only allowed to this PC. Open the tracker on the PC that hosts the room and use localhost:<port>.`
-        : apIsLan(host) && !apIsLocal(host) && location.protocol === "https:" && !window.OOTRR_APP && !LIVE.on
-        ? `A room on another PC (${room.addr}) is plain ws://, which the website can only reach through the Longshot helper: start it (the Longshot button), or use the desktop app. Trying again shortly.`
+        : !apIsLocal(host) && location.protocol === "https:" && !window.OOTRR_APP && !LIVE.on
+        ? `Couldn't reach the room at ${room.addr}. A room hosted on a player's own PC is plain ws://, which the website can only reach through the Longshot helper: start it (the Longshot button), or use the desktop app. Trying again shortly.`
         : apIsLocal(host) || apIsLan(host)
         ? `Couldn't reach the room at ${room.addr}. Is the Archipelago server running? Its window shows the port ("Hosting game at …:<port>"); on the PC that hosts it, use localhost:<port>. Trying again shortly.`
-        : `Couldn't reach the room at ${room.addr}. Check the address and port (they change when a room is reopened); trying again shortly.`;
+        : `Couldn't reach the room at ${room.addr}. Check the address and port (they change when a room is reopened), and that the host's firewall lets the port through; trying again shortly.`;
       apPaint(); apRetry(); return;
     }
     let ws, opened = false;

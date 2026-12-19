@@ -790,16 +790,17 @@ public static class OotrrLive
     // ---------- Archipelago rooms on the player's network ----------
     // The tracker page is https (the website, and the app's https://tracker.ootrr), and a room that Archipelago's
     // MultiServer hosts on another PC is plain ws://, which an https page may not open. It may open ws:// to this
-    // PC, so the page connects here (/ap?to=host:port) and this passes the bytes on, both ways, unchanged. Only to
-    // an address on the player's own network, and only for the tracker's own pages. (The app used a browser flag
-    // for this, which got it flagged by Windows Defender, 2026-11-30.)
+    // PC, so the page connects here (/ap?to=host:port) and this passes the bytes on, both ways, unchanged. Only for
+    // the tracker's own pages, and only as a WebSocket. (The app used a browser flag for this, which got it flagged
+    // by Windows Defender, 2026-11-30.) Any address a room can be at: at first only the player's own network, but
+    // friends reach a room hosted on someone's PC over Hamachi (25.x), Radmin VPN (26.x), Tailscale (100.64-127.x),
+    // a forwarded port or a tunnel too (a bug report, 2026-12-18), so only addresses that can't be a room are refused.
     static bool PrivateAddress(IPAddress a)
     {
-        if (IPAddress.IsLoopback(a)) return true;
         if (a.IsIPv4MappedToIPv6) a = a.MapToIPv4();
+        if (a.Equals(IPAddress.Any) || a.Equals(IPAddress.IPv6Any) || a.Equals(IPAddress.Broadcast) || a.IsIPv6Multicast) return false;
         byte[] b = a.GetAddressBytes();
-        if (b.Length == 4) return b[0] == 10 || (b[0] == 172 && b[1] >= 16 && b[1] <= 31) || (b[0] == 192 && b[1] == 168) || (b[0] == 169 && b[1] == 254);
-        return (b[0] & 0xfe) == 0xfc || (b[0] == 0xfe && (b[1] & 0xc0) == 0x80);
+        return !(b.Length == 4 && b[0] >= 224);
     }
     static bool TrackerOrigin(string origin)
     {
