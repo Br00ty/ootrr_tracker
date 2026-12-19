@@ -632,6 +632,77 @@ public static class OotrrLive
         }
         return null;
     }
+    // The new Longshot launcher runs the game straight from the player's .nup (profile.json "game", in the profile
+    // folder that holds the mods folder), so there's no loose ZsDic: read it out of the .nup instead. The bytes are
+    // handed over as stored (the page unpacks them). Read once per game file.
+    static string nupDicFor = null; static byte[] nupDic = null;
+    static byte[] NupZsDic()
+    {
+        try
+        {
+            FileInfo f = ModSeed();
+            if (f == null || f.Directory == null || f.Directory.Parent == null || f.Directory.Parent.Parent == null) return null;
+            string prof = Path.Combine(f.Directory.Parent.Parent.FullName, "profile.json");
+            if (!File.Exists(prof)) return null;
+            System.Text.RegularExpressions.Match m = System.Text.RegularExpressions.Regex.Match(File.ReadAllText(prof), "\"game\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"");
+            if (!m.Success) return null;
+            string game = System.Text.RegularExpressions.Regex.Unescape(m.Groups[1].Value);
+            if (game.StartsWith(@"\\?\")) game = game.Substring(4);
+            if (!game.EndsWith(".nup", StringComparison.OrdinalIgnoreCase) || !File.Exists(game)) return null;
+            string sig = game + "|" + new FileInfo(game).LastWriteTimeUtc.Ticks;
+            if (sig == nupDicFor) return nupDic;
+            nupDic = NupFile(game, new string[] { "Pack", "ZsDic.pack.zs" }); nupDicFor = sig;
+            return nupDic;
+        }
+        catch { return null; }
+    }
+    // one file of a .nup game package (format 1, as the page's Nup.open reads it): looked for in the newest game
+    // package's romfs, then in the base under it
+    static byte[] NupFile(string path, string[] parts)
+    {
+        using (FileStream fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+        {
+            Func<long, int, byte[]> at = (from, want) => { byte[] b = new byte[want]; fs.Position = from; int got = 0; while (got < want) { int n = fs.Read(b, got, want - got); if (n <= 0) throw new IOException("short .nup"); got += n; } return b; };
+            byte[] h = at(0, 0x80);
+            if (h[0] != 0x4e || h[1] != 0x55 || h[2] != 0x50 || h[3] != 1) return null;
+            long tocOff = BitConverter.ToInt64(h, 8), tocSize = BitConverter.ToInt64(h, 0x10); int pkgCount = BitConverter.ToInt32(h, 0x48);
+            if (tocSize <= 0 || tocSize > (1 << 30) || tocOff + tocSize > fs.Length) return null;
+            byte[] toc = at(tocOff, (int)tocSize);
+            if (toc[0] != 0x54 || toc[1] != 0x4f || toc[2] != 0x43) return null;
+            long dirCount = BitConverter.ToInt64(toc, 8), fileCount = BitConverter.ToInt64(toc, 0x10), poolOff = BitConverter.ToInt64(toc, 0x18);
+            int dirs = 0x30 + pkgCount * 0x40, files = dirs + (int)dirCount * 0x18, kids = files + (int)fileCount * 0x50;
+            Func<int, string> name = (rec) => Encoding.UTF8.GetString(toc, (int)poolOff + BitConverter.ToInt32(toc, rec), BitConverter.ToInt32(toc, rec + 4));
+            // the game packages (kind 0 base, 1 update), newest first
+            List<int> pk = new List<int>();
+            for (int i = 0; i < pkgCount; i++) { int o = 0x30 + i * 0x40; if ((toc[o + 0x18] == 0 || toc[o + 0x18] == 1) && BitConverter.ToUInt32(toc, o + 0x10) != 0xffffffff) pk.Add(o); }
+            pk.Sort((a, b) => BitConverter.ToUInt32(toc, b + 0x14).CompareTo(BitConverter.ToUInt32(toc, a + 0x14)));
+            foreach (int o in pk)
+            {
+                long d = BitConverter.ToUInt32(toc, o + 0x10);
+                for (int step = 0; step < parts.Length && d >= 0; step++)
+                {
+                    int dn = dirs + (int)d * 0x18, first = BitConverter.ToInt32(toc, dn + 8), count = BitConverter.ToInt32(toc, dn + 12);
+                    long next = -1;
+                    for (int c = first; c < first + count && kids + c * 4 + 4 <= poolOff; c++)
+                    {
+                        long k = BitConverter.ToUInt32(toc, kids + c * 4);
+                        bool last = step == parts.Length - 1;
+                        if (!last && k < dirCount && name(dirs + (int)k * 0x18) == parts[step]) { next = k; break; }
+                        if (last && k >= dirCount && k < dirCount + fileCount)
+                        {
+                            int fo = files + (int)(k - dirCount) * 0x50;
+                            if (name(fo) != parts[step]) continue;
+                            long stored = BitConverter.ToInt64(toc, fo + 0x18), off = BitConverter.ToInt64(toc, fo + 0x10);
+                            if (stored <= 0 || stored > (64 << 20) || off + stored > fs.Length) return null;
+                            return at(off, (int)stored);
+                        }
+                    }
+                    d = next;
+                }
+            }
+            return null;
+        }
+    }
     static byte[] ReadAll(string p)
     {
         if (p == null) return null;
@@ -814,8 +885,8 @@ public static class OotrrLive
             {
                 // only these two files: the mod's message archive and the game's dictionaries
                 string p;
-                lock (typeof(OotrrLive)) { p = path == "/modtext" ? ModText() : ZsDic(); }
-                byte[] data = ReadAll(p);
+                byte[] data;
+                lock (typeof(OotrrLive)) { p = path == "/modtext" ? ModText() : ZsDic(); data = p != null || path == "/modtext" ? ReadAll(p) : NupZsDic(); }
                 if (data == null) Respond(stream, "404 Not Found", null, null, null);
                 else Respond(stream, "200 OK", "application/octet-stream", data, null);
             }
