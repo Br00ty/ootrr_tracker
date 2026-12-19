@@ -1,7 +1,7 @@
 {
   "format": "ootrr-seed",
   "version": 1,
-  "generator": "ootrr-core 1.0.0-nightly.20261217.76",
+  "generator": "ootrr-core 1.0.0-nightly.20261219.79",
   "seed": "7",
   "settings": "OOTRR1-BYAQCJQBAETQCAJTAEAU4AICNEAQBBYBAEAPUAIBACUWI",
   "game": "oot-remake:4d51612e6228acca",
@@ -57,12 +57,12 @@
     "Fire Temple Volvagia Heart": "Deku Shield",
     "Forest Temple Basement Chest": "Heart Container",
     "Forest Temple Blue Poe Chest": "Map (Forest Temple)",
-    "Forest Temple Boss Key Chest": "Goron Tunic",
+    "Forest Temple Boss Key Chest": "Piece of Heart",
     "Forest Temple Bow Chest": "Business Scrub Seed",
     "Forest Temple Eye Switch Chest": "Rupees (20)",
     "Forest Temple Falling Ceiling Room Chest": "Compass (Forest Temple)",
     "Forest Temple Map Chest": "Boss Key (Forest Temple)",
-    "Forest Temple Phantom Ganon Heart": "Piece of Heart",
+    "Forest Temple Phantom Ganon Heart": "Goron Tunic",
     "GC Darunias Joy": "Bombs (5)",
     "GC Maze Center Chest": "Piece of Heart",
     "GC Maze Left Chest": "Progressive Hookshot",
@@ -217,5 +217,5 @@
     "ZR Near Open Grotto Freestanding PoH": "Rupees (20)",
     "ZR Open Grotto Chest": "Rutos Letter"
   },
-  "checksum": "ace30288ed04c6184bfa8a43a884aae40ada47a341006b84c156ec737b34abb2"
+  "checksum": "3301da21aaed5224992540bf48bb04c8e3b3750f71c5f77db9924b66496bdf7b"
 }
