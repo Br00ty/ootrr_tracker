@@ -1,0 +1,51 @@
+{
+  "id": "ageless_all",
+  "name": "ageless_all",
+  "tip": "every Ageless Items toggle on (1.0.0-nightly.79)",
+  "order": 99,
+  "settings": {
+    "open_forest": "open",
+    "open_kakariko": "open",
+    "door_of_time_condition": "open",
+    "zora_fountain": "open",
+    "shuffle_skulltulas": "all",
+    "shuffle_cows": true,
+    "shuffle_cows_other": true,
+    "shuffle_beehives": true,
+    "shuffle_rocks": "overworld",
+    "shuffle_pots": "overworld",
+    "shuffle_crates": "overworld",
+    "shuffle_freestanding_items": "all",
+    "shuffle_songs": "anywhere",
+    "shuffle_smallkeys": "keysanity",
+    "shuffle_potion_shop": true,
+    "plant_beans": true,
+    "starting_items": [
+      "bow",
+      "hookshot",
+      "longshot"
+    ],
+    "starting_songs": [
+      "eponas_song"
+    ],
+    "starting_hearts": 5,
+    "shuffle_frog_songs": true,
+    "bombchus_in_logic": true,
+    "anju_one_cucco": true,
+    "jabu_open": true,
+    "navi_return": "everywhere",
+    "ageless_kokiri_sword": true,
+    "ageless_master_sword": true,
+    "ageless_giants_knife": true,
+    "ageless_biggoron_sword": true,
+    "ageless_deku_shield": true,
+    "ageless_hylian_shield": true,
+    "ageless_sticks": true,
+    "ageless_boomerang": true,
+    "ageless_hammer": true,
+    "ageless_hookshot": true,
+    "ageless_slingshot": true,
+    "ageless_bow": true,
+    "ageless_strength": true
+  }
+}

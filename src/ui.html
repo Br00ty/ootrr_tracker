@@ -4426,7 +4426,8 @@ const EXTRA_FLAGS = {
   // NPC gifts that OOTRR's data only knows by the vanilla item's get event: with a seed file that becomes the placed
   // item's event, but from a settings string the placed item isn't known (a user's report, 2026-11-24). Each
   // NPC's own "done" flag as well (from the game's flag list; not yet seen set in a real save):
-  "DMT Biggoron": ["SubEvent_GetSwordBigGoron_IsCompleted_Exp"],
+  // OOTRR 1.0.0-nightly.79 (open_world/trade.rs GIVEN): Biggoron's gift sets its own flag, in every seed
+  "DMT Biggoron": ["SubEvent_GetSwordBigGoron_IsCompleted_Exp", "OOTRR_BiggoronGiven"],
   "GC Darunias Joy": ["HavePlayedEvent.Meet_Darunia_PlayOcarina"],
   // confirmed 2026-11-24 (Boss Key (Forest Temple) there, whose taking set no get event): Zelda's Light Arrows
   // scene in the Temple of Time ends with this (with Dm_TimeTemple_0090 to 0135)
