@@ -1287,13 +1287,18 @@ const AGELESS = ["ageless_kokiri_sword", "ageless_master_sword", "ageless_giants
     };
     const locs = Object.keys(placed).sort(byteOrder);
     // 1.0.0-nightly.69 enemy souls (enemy_souls::is_item: either grouping's souls)
-    const ES = data.enemy_souls || {}, isSoul = (i) => (ES.enemies || []).includes(i) || (ES.regional || []).includes(i);
+    // enemy_souls::is_item: every soul, the Gold Skulltula's (1.0.0-nightly.76) too
+    const ES = data.enemy_souls || {}, isSoul = (i) => (ES.enemies || []).includes(i) || (ES.regional || []).includes(i) || (!!ES.gold && ES.gold.item === i);
+    // enemy_insanity::check::is_check (1.0.0-nightly.71): an enemy's own item spot ("… Enemy 3") is never a junk hint, nor an
+    // item hint in a seed without souls (hints.rs candidates; mix.rs regular_candidates doesn't skip them). The user,
+    // 2026-12-19: a seed with Shuffle Enemy Items had 26 junk candidates too many, so every stone said something else
+    const e71 = !olderThan(sd.generator, NIGHTLY71), enemySpot = (loc) => { const i = loc.lastIndexOf(" Enemy "); return e71 && i > 0 && /^\d+$/.test(loc.slice(i + 7)); };
     const hasSouls = Object.values(placed).some(isSoul) || ((apHint && apHint.away) || []).some(([i]) => isSoul(i));
     // hints.rs candidates (mix.rs regular_candidates: never a soul)
     const items = [], seenI = new Set();
     for (const loc of locs) {
       const item = placed[loc];
-      if (!told(item) || isSoul(item)) continue;
+      if (!told(item) || isSoul(item) || (!hasSouls && enemySpot(loc))) continue;
       const place = areaOf(loc); if (place === null) continue;
       const key = `${item}\u0000${place}`; if (seenI.has(key)) continue; seenI.add(key);
       items.push({ item: itemText(item), name: item, place });
@@ -1307,7 +1312,7 @@ const AGELESS = ["ageless_kokiri_sword", "ageless_master_sword", "ageless_giants
     // mix.rs junk
     const junk = [], seenJ = new Set();
     for (const loc of locs) {
-      if (cold.has(loc)) continue;
+      if (cold.has(loc) || enemySpot(loc)) continue;
       const item = placed[loc], k = kindOf(item);
       if (!k || k[1] || !M.junk_kinds.includes(k[0]) || M.not_junk.includes(item) || item.startsWith("Buy ")) continue;
       const place = areaOf(loc); if (place === null) continue;
@@ -1472,10 +1477,13 @@ const AGELESS = ["ageless_kokiri_sword", "ageless_master_sword", "ageless_giants
       const rest = place.slice();
       for (const l of required) { const it = rest[l]; rest[l] = null; if (!wins(rest)) hero.add(l); rest[l] = it; }
     }
+    // mix.rs sort_areas: what area_in can't place, the seed's own world places (area::atlas). Only enemy item spots
+    // need it ("Hyrule Field Enemy 40"; exported by hint_rooms.rs, 1.0.0-nightly.71+)
+    const atlas = (data.hints.rooms && data.hints.rooms.atlas) || {}, areaOfH = (n) => { const a = areaOf(n); return a !== null ? a : atlas[n] !== undefined ? atlas[n] : null; };
     const by = new Map(), covered = new Set();
     const tally = (a) => { if (!by.has(a)) by.set(a, { shuffled: 0, valuable: false, hero: false }); return by.get(a); };
     for (const k of real) {
-      const name = w.locs[k].name, ar = areaOf(name);
+      const name = w.locs[k].name, ar = areaOfH(name);
       if (ar === null) continue;
       covered.add(name);
       const t = tally(ar);
@@ -1490,7 +1498,7 @@ const AGELESS = ["ageless_kokiri_sword", "ageless_master_sword", "ageless_giants
     }
     for (const [name, item] of Object.entries(placed)) {
       if (covered.has(name)) continue;
-      const ar = areaOf(name);
+      const ar = areaOfH(name);
       if (ar !== null) { const t = tally(ar); if (n53) t.shuffled++; t.valuable = t.valuable || valuable(item, ar); }
     }
     const keys = [...by.keys()].sort(byteOrder);
