@@ -1,5 +1,5 @@
 # Builds the OOTRR Tracker Linux app (linux/): one static file (musl), with both tracker pages built in.
-# Every push that touches the app or the pages uploads "OOTRR-Tracker-Linux" as a build artifact
+# Every push that touches the app or the pages uploads "OOTRR-Tracker-Linux" (the .tar.gz) as a build artifact
 # (Actions tab → the run → Artifacts); a published release also gets "OOTRR-Tracker(Linux).tar.gz" attached.
 name: Linux app
 
@@ -22,6 +22,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # the tags: a test build is stamped with the newest release's version
 
       - name: Rust for a static build
         run: |
@@ -37,6 +39,12 @@ jobs:
             ver="${tag#v}"; ver="${ver#V}"
             if ! echo "$ver" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then echo "the release tag '$tag' isn't an app version like v0.3.0"; exit 1; fi
             export OOTRR_VERSION="$ver"
+          else
+            # a test build (a push): the newest release's version, so its About box makes sense and the first
+            # release with a Linux download updates it
+            tag="$(git describe --tags --abbrev=0 --match 'v[0-9]*.[0-9]*.[0-9]*' 2>/dev/null || true)"
+            ver="${tag#v}"
+            if echo "$ver" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then export OOTRR_VERSION="$ver"; fi
           fi
           cd linux && cargo build --release --target x86_64-unknown-linux-musl
 
@@ -61,10 +69,12 @@ jobs:
           ls -la pkg
           tar -C pkg -czf "OOTRR-Tracker(Linux).tar.gz" .
 
+      # the .tar.gz itself: an artifact zip drops the file's "can run" bit, the .tar.gz inside it keeps it, so a
+      # tester unpacks and double-clicks with no terminal step (the user's rule, 2026-12-15)
       - uses: actions/upload-artifact@v4
         with:
           name: OOTRR-Tracker-Linux
-          path: pkg/
+          path: OOTRR-Tracker(Linux).tar.gz
 
       - name: Attach to the release
         if: github.event_name == 'release'
