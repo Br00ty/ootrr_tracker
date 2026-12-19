@@ -210,6 +210,8 @@ struct Live {
     newest: Option<PathBuf>,
     next_save_scan: Instant,
     last_image: Option<PathBuf>,
+    mod_seed: Option<PathBuf>,
+    next_mod_scan: Instant,
 }
 
 fn ptrace_scope() -> i32 { fs::read_to_string("/proc/sys/kernel/yama/ptrace_scope").ok().and_then(|s| s.trim().parse().ok()).unwrap_or(0) }
@@ -339,6 +341,71 @@ impl Live {
         self.newest.clone().filter(|p| p.is_file())
     }
     fn saves(&mut self) -> String {
+        let seed = self.mod_seed_json();
+        self.save_json() + &seed
+    }
+    // ---------- the seed file inside the Longshot mod (as the Windows helper, tools/live/ootrr-live.ps1 ModSeed) ----------
+    // OOTRR writes Seed.ootrr into the mod it builds (mods/<name>/Seed.ootrr beside its romfs; Longshot also loads
+    // mods nested as mods/contents/<title id>/<name>). The mods folder sits in Longshot's game folder: beside the
+    // running program or its AppImage (and a few folders up), in Longshot's data folders, above the save folders,
+    // and $OOTRR_MODS (several with ':'). Only one OOTRR mod is meant to be on at a time: the newest seed file wins
+    fn mod_roots(&self) -> Vec<PathBuf> {
+        let home = PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let data = std::env::var("XDG_DATA_HOME").map(PathBuf::from).unwrap_or_else(|_| home.join(".local/share"));
+        let config = std::env::var("XDG_CONFIG_HOME").map(PathBuf::from).unwrap_or_else(|_| home.join(".config"));
+        let mut roots = Vec::new();
+        let up = |start: Option<PathBuf>, n: usize, roots: &mut Vec<PathBuf>| {
+            let mut dir = start;
+            for _ in 0..n { let d = match dir { Some(d) => d, None => break }; roots.push(d.join("mods")); dir = d.parent().map(Path::to_path_buf); }
+        };
+        up(self.last_image.as_ref().and_then(|i| i.parent().map(Path::to_path_buf)), 4, &mut roots);
+        up(longshot_path().and_then(|i| i.parent().map(Path::to_path_buf)), 3, &mut roots);
+        for name in ["Longshot", "longshot", "Hookshot", "hookshot", "LongshotLauncher"] {
+            roots.push(data.join(name).join("mods"));
+            roots.push(config.join(name).join("mods"));
+        }
+        roots.push(home.join("Games/Longshot/mods"));
+        if let Ok(rd) = fs::read_dir(home.join("Games/Longshot")) {
+            for a in rd.flatten().map(|e| e.path()).filter(|p| p.is_dir()) {
+                roots.push(a.join("mods"));
+                if let Ok(rd2) = fs::read_dir(&a) { for b in rd2.flatten().map(|e| e.path()).filter(|p| p.is_dir()) { roots.push(b.join("mods")); } }
+            }
+        }
+        // the folders above every save folder (the game folder holds both user/save and mods)
+        for s in self.save_roots() { up(s.parent().map(Path::to_path_buf), 3, &mut roots); }
+        for s in std::env::var("OOTRR_MODS").unwrap_or_default().split(':') {
+            let s = s.trim().trim_matches('"');
+            if s.is_empty() { continue; }
+            let d = if let Some(r) = s.strip_prefix("~/") { home.join(r) } else { PathBuf::from(s) };
+            if lower_name(&d) == "mods" { roots.push(d.clone()); }
+            up(Some(d), 3, &mut roots);
+        }
+        roots
+    }
+    fn mod_seed(&mut self) -> Option<PathBuf> {
+        if Instant::now() >= self.next_mod_scan {
+            self.next_mod_scan = Instant::now() + Duration::from_secs(5);
+            let mut best: Option<(SystemTime, PathBuf)> = None;
+            let mut seen = HashSet::new();
+            for root in self.mod_roots() { if seen.insert(root.clone()) && root.is_dir() { find_seed(&root, 0, &mut best); } }
+            let now = best.map(|b| b.1);
+            if now != self.mod_seed { if let Some(p) = &now { println!("Seed file in the mod: {}", p.display()); } }
+            self.mod_seed = now;
+        }
+        self.mod_seed.clone().filter(|p| p.is_file())
+    }
+    fn mod_seed_json(&mut self) -> String {
+        match self.mod_seed() {
+            None => String::new(),
+            Some(p) => {
+                let md = fs::metadata(&p).ok();
+                let ticks = md.as_ref().and_then(|m| m.modified().ok()).and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map(|d| d.as_nanos()).unwrap_or(0);
+                let m = p.parent().map(lower_keep).unwrap_or_default();
+                format!(",\"modSeed\":{{\"mod\":{},\"path\":{},\"sig\":{}}}", js(&m), js(&p.display().to_string()), js(&format!("{}:{}", ticks, md.map(|m| m.len()).unwrap_or(0))))
+            }
+        }
+    }
+    fn save_json(&mut self) -> String {
         match self.newest_save() {
             None => {
                 let looked: Vec<String> = self.save_roots().iter().map(|r| js(&r.display().to_string())).collect();
@@ -355,6 +422,21 @@ impl Live {
 }
 
 fn lower_keep(p: &Path) -> String { p.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_default() }
+
+// the newest .ootrr / .apootrr under a mods folder (not inside a mod's romfs or exefs)
+fn find_seed(dir: &Path, depth: u32, best: &mut Option<(SystemTime, PathBuf)>) {
+    let rd = match fs::read_dir(dir) { Ok(r) => r, Err(_) => return };
+    for e in rd.flatten() {
+        let p = e.path();
+        let ft = match e.file_type() { Ok(t) => t, Err(_) => continue };
+        let n = e.file_name().to_string_lossy().to_lowercase();
+        if ft.is_file() && (n.ends_with(".ootrr") || n.ends_with(".apootrr")) {
+            if let Ok(t) = e.metadata().and_then(|m| m.modified()) { if best.as_ref().map(|b| t > b.0).unwrap_or(true) { *best = Some((t, p)); } }
+        } else if ft.is_dir() && depth < 4 && n != "romfs" && n != "exefs" {
+            find_seed(&p, depth + 1, best);
+        }
+    }
+}
 
 fn find_newest(dir: &Path, depth: u32, best: &mut Option<(SystemTime, PathBuf)>) {
     let rd = match fs::read_dir(dir) { Ok(r) => r, Err(_) => return };
@@ -628,6 +710,14 @@ fn handle(mut stream: TcpStream, app: Arc<App>) {
                 None => respond(&mut stream, "404 Not Found", None, &[], "", true),
             }
         }
+        "/modseed" => {
+            // the seed file found in the Longshot mod, for the tracker to load (as the Windows helper)
+            let f = app.live.lock().unwrap().mod_seed();
+            match f.and_then(|p| fs::read(&p).ok()) {
+                Some(d) => respond(&mut stream, "200 OK", Some("application/json; charset=utf-8"), &d, "", true),
+                None => respond(&mut stream, "404 Not Found", None, &[], "", true),
+            }
+        }
         "/" | "/index.html" | "/nightly" | "/nightly/" | "/nightly/index.html" => {
             if !host_ok { respond(&mut stream, "403 Forbidden", None, &[], "", false); return; }
             let nightly = path.starts_with("/nightly");
@@ -762,7 +852,7 @@ fn main() {
     }
 
     let app = Arc::new(App {
-        live: Mutex::new(Live { game: None, next_scan: Instant::now(), why: NOT_RUNNING.into(), last_json: None, last_read: Instant::now(), newest: None, next_save_scan: Instant::now(), last_image: None }),
+        live: Mutex::new(Live { game: None, next_scan: Instant::now(), why: NOT_RUNNING.into(), last_json: None, last_read: Instant::now(), newest: None, next_save_scan: Instant::now(), last_image: None, mod_seed: None, next_mod_scan: Instant::now() }),
         last_seen: AtomicU64::new(now_secs()),
         restart: Mutex::new(false),
         reopen: Mutex::new(None),
