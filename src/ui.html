@@ -5682,21 +5682,47 @@ function liveStatus() {
 // Linux: most systems only let a program read another one's memory when it started it (ptrace_scope 1), so the
 // app can start Longshot itself, now or each time the tracker opens
 function linuxLongshotBox() {
-  const wrap = h("details", { style: "margin-top:10px" }, h("summary", { style: "cursor:pointer" }, h("b", {}, "Start Longshot from the tracker")), h("div", { style: "color:var(--dim);margin-top:6px" }, "…"));
+  // Linux only lets the tracker read Longshot when the tracker started it, so the app finds Longshot by itself and
+  // starts it with the tracker. Nothing here needs a terminal (the user, 2026-12-15): when Longshot was started some
+  // other way, one click has the tracker reopen it, or allows it with the desktop's own password prompt
+  const wrap = h("details", { style: "margin-top:10px" }, h("summary", { style: "cursor:pointer" }, h("b", {}, "Longshot on Linux")), h("div", { style: "color:var(--dim);margin-top:6px" }, "…"));
+  const refresh = () => { if ($("#dlg").open) openLongshotApp(); };
   appCall("longshot").then((ls) => {
-    if (ls.scope >= 1 && !(LIVE.state && LIVE.state.ok)) wrap.open = true;
-    const box = h("input", { type: "text", value: ls.path || "", placeholder: "e.g. ~/Applications/Longshot.AppImage", style: "width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:4px 8px" });
+    if (ls.blocked || ls.waiting || !ls.path) wrap.open = true;
+    const box = h("input", { type: "text", value: ls.path || "", placeholder: "Your Longshot AppImage, e.g. ~/Applications/Longshot.AppImage", style: "width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:4px 8px",
+      onchange: () => appCall("longshot", { path: box.value.trim() }) });
     const msg = h("span", { style: "margin-left:8px" });
     const auto = h("input", { type: "checkbox", checked: !!ls.auto, onchange: (e) => appCall("longshot", { auto: e.target.checked ? "1" : "0" }) });
-    wrap.lastChild.replaceChildren(
-      h("p", { style: "margin:0 0 6px" }, "Linux usually only lets the tracker read Longshot's memory when the tracker started it. If live tracking says it isn't allowed, close Longshot and start it from here. Put the path to your Longshot AppImage (or Longshot's program) here; an AppImage beside the tracker is found by itself."),
-      box,
+    const start = h("button", { class: "btn", style: "border-color:var(--gold)", onclick: async () => {
+      msg.textContent = "Starting…"; const r = await appCall("launch", { path: box.value.trim() });
+      msg.textContent = r.ok ? "Started: live tracking connects once your save is loaded." : (r.why || "Couldn't start it."); } }, "Start Longshot");
+    const parts = [];
+    if (ls.blocked) {
+      parts.push(h("p", { style: "margin:0 0 6px;color:var(--text)" }, "Longshot was started outside the tracker, so Linux won't let the tracker read it. Pick one:"));
+      parts.push(h("div", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap" },
+        ls.waiting ? h("span", {}, "Save and close Longshot: the tracker opens it again right away. ",
+            h("button", { class: "btn", onclick: async () => { await appCall("reopen", { cancel: "1" }); refresh(); } }, "Cancel"))
+          : h("button", { class: "btn", style: "border-color:var(--gold)", onclick: async () => { const r = await appCall("reopen"); if (!r.ok) msg.textContent = r.why || ""; else refresh(); } }, "Reopen Longshot through the tracker"),
+        ls.allowed ? null : h("button", { class: "btn", title: "Your desktop asks for your password once, then the tracker can read Longshot however it was started (also after updates, with the same prompt)",
+          onclick: async () => { msg.textContent = "Waiting for your password…"; const r = await appCall("allow");
+            if (!r.ok) { msg.textContent = r.why || "It wasn't allowed."; return; }
+            msg.textContent = "Allowed. The tracker restarts itself…"; await appWaitBack(); location.reload(); } }, "Allow with my password"), msg));
+    } else if (ls.waiting) {
+      parts.push(h("p", { style: "margin:0 0 6px" }, "Waiting for Longshot to close: the tracker opens it again right away. ",
+        h("button", { class: "btn", onclick: async () => { await appCall("reopen", { cancel: "1" }); refresh(); } }, "Cancel")));
+    }
+    parts.push(h("p", { style: "margin:8px 0 6px" }, ls.path ? "Your Longshot:" : "The tracker hasn't found Longshot yet. Start it once (from anywhere) and the tracker remembers where it is, or put its path here:"), box,
       h("div", { style: "display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap" },
-        h("button", { class: "btn", style: "border-color:var(--gold)", onclick: async () => { msg.textContent = "Starting…"; const r = await appCall("launch", { path: box.value.trim() }); msg.textContent = r.ok ? "Started: live tracking connects once your save is loaded." : (r.why || "Couldn't start it."); } }, ls.running ? "Start another Longshot" : "Start Longshot"),
-        h("label", { style: "display:flex;gap:6px;align-items:center" }, auto, "Start Longshot whenever the tracker opens"), msg),
-      h("p", { style: "margin:6px 0 0;font-size:12px" }, "Or allow it once, so Longshot can be started any way: run ", h("code", { class: "q", style: "word-break:break-all" }, `sudo setcap cap_sys_ptrace=eip "${ls.self || "OOTRR-Tracker"}"`), " in a terminal (needed again after each update)."));
+        ls.running ? null : start,
+        h("label", { style: "display:flex;gap:6px;align-items:center" }, auto, "Start Longshot whenever the tracker opens"), ls.blocked ? null : msg));
+    wrap.lastChild.replaceChildren(...parts);
   });
   return wrap;
+}
+// after the app restarts itself (allowing it, or an update), wait until it answers again
+async function appWaitBack() {
+  await new Promise((r) => setTimeout(r, 1500));
+  for (let i = 0; i < 40; i++) { try { const r = await fetch("/app/ping", { cache: "no-store" }); if (r.ok) return; } catch (e) {} await new Promise((r) => setTimeout(r, 500)); }
 }
 function openLongshotApp() {
   const st = LIVE.state, noSave = LIVE.on && st && st.ok && !st.save;
