@@ -20,9 +20,19 @@ fn main() {
         if !(few.loc(&n).is_some() || BOSSES.iter().all(|b| b.room != r)) { continue; }
         if BOSSES.iter().any(|b| b.room == r) || ootrr_core::grotto_shuffle::index(&r).is_some() { rooms.entry(n).or_insert(r); }
     }
+    // hints/mix.rs sort_areas: a location area_in can't place is put by the seed's own world (area::atlas, the
+    // region's nearest named region). Only the enemy item spots need it (1.0.0-nightly.71: "Hyrule Field Enemy 40"):
+    // their regions in the world with every spot
+    let rs = ootrr_core::hints::area::regions(&w);
+    let mut atlas = std::collections::BTreeMap::new();
+    for p in &e.placements {
+        let (Some(n), Some(r)) = (p.drop.as_ref(), p.region.as_ref()) else { continue };
+        if let Some(a) = w.regions.iter().position(|x| &x.name == r).and_then(|i| rs[i]) { atlas.entry(n.clone()).or_insert(a); }
+    }
     let area = |t: &str| ootrr_core::hints::area::of_text(t).map(q).unwrap_or("null".into());
-    let rs: Vec<String> = rooms.iter().map(|(n, r)| format!("{}:{}", q(n), q(r))).collect();
+    let rs_: Vec<String> = rooms.iter().map(|(n, r)| format!("{}:{}", q(n), q(r))).collect();
     let bs: Vec<String> = BOSSES.iter().map(|b| format!("[{},{}]", q(b.room), area(b.dungeon))).collect();
     let gs: Vec<String> = GROTTOS.iter().map(|g| format!("[{},{}]", q(g.name), area(g.name))).collect();
-    println!("{{\"rooms\":{{{}}},\"boss\":[{}],\"grotto\":[{}]}}", rs.join(","), bs.join(","), gs.join(","));
+    let at: Vec<String> = atlas.iter().map(|(n, a)| format!("{}:{}", q(n), q(a))).collect();
+    println!("{{\"rooms\":{{{}}},\"boss\":[{}],\"grotto\":[{}],\"atlas\":{{{}}}}}", rs_.join(","), bs.join(","), gs.join(","), at.join(","));
 }

@@ -5471,7 +5471,10 @@ async function modHints(ms) {
   try {
     const get = async (u) => { const r = await fetch(`${LIVE_URL}${u}`, { cache: "no-store" }); if (!r.ok) throw new Error(`${u} ${r.status}`); return new Uint8Array(await r.arrayBuffer()); };
     if (!ZS_DICTS) {
-      const pack = TexDec.decompress(await get("/zsdic")), d = new Map();
+      // a loose ZsDic.pack.zs, or the one the helper read out of the player's .nup (as stored there: maybe packed once more)
+      let pack = await get("/zsdic");
+      for (let i = 0; i < 3 && !(pack[0] === 0x53 && pack[1] === 0x41 && pack[2] === 0x52 && pack[3] === 0x43); i++) pack = TexDec.decompress(pack);
+      const d = new Map();
       for (const n of ["zs.zsdic", "pack.zsdic", "bcett.byml.zsdic"]) { const f = TexDec.sarcFile(pack, n); if (f) { const x = TexDec.dict(f); d.set(x.id, x); } }
       ZS_DICTS = d;
     }
