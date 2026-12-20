@@ -17,6 +17,9 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
+/* scrollbars in the tracker's colours (a Linux tester, 2026-12-20: GNOME drew light ones; Windows' WebView2 picks
+   its own dark ones) */
+html{scrollbar-color:#4a4434 var(--panel);color-scheme:dark}
 body{background:var(--bg);color:var(--ink);font:13px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column}
 button,select,input{font:inherit;color:inherit}
 header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
@@ -48,6 +51,10 @@ section:last-child{border-right:0}
 h2{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--dim);margin:14px 14px 6px;font-weight:600}
 /* items */
 .grid{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;padding:0 12px}
+.gomode{grid-column:5/7;margin:-5px 0;border-radius:9px;border:1px solid #2c3a52;background:#0f1520;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-family:"WildBreath",serif;font-size:19px;line-height:1;letter-spacing:.12em;color:#3a4659;user-select:none;cursor:default}
+.gomode.on{color:#ffe08a;border-color:#c9a44a;background:radial-gradient(circle at 50% 45%,#3a3016,#141a24 75%);text-shadow:0 0 6px rgba(255,205,90,.8),0 0 14px rgba(255,170,40,.45);animation:gomode 2.4s ease-in-out infinite}
+@keyframes gomode{50%{box-shadow:0 0 14px rgba(255,200,80,.45),inset 0 0 10px rgba(255,200,80,.18)}}
+@media (prefers-reduced-motion:reduce){.gomode.on{animation:none}}
 .it{position:relative;aspect-ratio:1;border:1px solid var(--line);border-radius:6px;background:var(--panel);display:flex;align-items:center;justify-content:center;text-align:center;font-size:10px;line-height:1.1;padding:2px;cursor:pointer;user-select:none;color:var(--faint);transition:background .1s}
 .it:hover{border-color:var(--gold)}
 .it.on{background:#33301f;color:var(--ink);border-color:#6a5c32}
@@ -278,6 +285,14 @@ body.popout .mapareas,body.popout .mapside{display:none!important}
 .pin:hover{transform:translate(-50%,-50%) scale(1.25);z-index:3}
 .pin.g{background:var(--green)}.pin.y{background:var(--yellow)}.pin.r{background:var(--red);color:#fff}.pin.done{background:var(--grey);opacity:.75}
 .pin.sel{outline:2px solid var(--gold);outline-offset:2px;z-index:3}
+/* a shaped pin: no circle, the shape's two layers instead (see PIN_SHAPES); the count sits on top */
+.pin.shaped{width:22px;height:22px;background:none!important;border:none;box-shadow:none;border-radius:0}
+.pin.shaped.many{width:26px;height:26px}
+.pin.shaped .shp{position:absolute;inset:0;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+.pin.shaped .shp.edge{background:#111}
+.pin.shaped.g .shp.fill{background:var(--green)}.pin.shaped.y .shp.fill{background:var(--yellow)}.pin.shaped.r .shp.fill{background:var(--red)}.pin.shaped.done .shp.fill{background:var(--grey)}
+.pin.shaped .pn{position:relative;z-index:1;color:#fff;font-size:10px;text-shadow:0 0 2px #000,0 0 2px #000,0 0 3px #000}
+.pin.shaped.sel{outline-offset:0;border-radius:4px}
 /* an item seen at a check (dragged onto it): a small picture on the pin's corner, and beside the check's name */
 .pin .pinseen{position:absolute;right:-19px;top:-19px;width:26px;height:26px;border-radius:5px;background:#000c;border:1px solid var(--gold);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--gold);font-size:12px}
 .pin .pinseen img{width:24px;height:24px;object-fit:contain}
@@ -338,6 +353,7 @@ h2 .tilehelp{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
     <div class="menu" id="trkMenu" hidden>
     <button class="btn" id="logicBtn" title="Show or hide the logic (region and rule) under every check">Show logic</button>
     <button class="btn" id="lockBtn" title="While auto-tracking (live or a watched save folder), the − and + of the Counters, Dungeon Keys and Silver Rupees can be hidden so a stray click can't change them. They work as usual when you aren't auto-tracking.">Lock counters while auto-tracking: off</button>
+    <button class="btn" id="pinShapeBtn" title="Map pins shaped like their check (a chest, a rupee, a Gold Skulltula...), or plain circles">Map pins: shapes</button>
     <button class="btn" id="iconBtn" title="Item pictures from OOTRR's icon cache, and the game's maps for the Map Tracker">Icons &amp; Maps</button>
     <button class="btn" id="diagBtn" title="Saves a file with everything needed to look into a problem: your seed, the tracker's state, the last save it read, what live tracking saw and the last checks it ticked. Save it right when something looks wrong and send it with your report.">Save bug report file</button>
     <a class="btn" id="bugBtn" href="https://github.com/Br00ty/ootrr_tracker/issues/new?template=bug_report.yml" target="_blank" rel="noopener" title="Found something wrong? Open a bug report on GitHub (needs a GitHub account)">Report a bug</a>
@@ -3563,7 +3579,7 @@ function compute() {
   const excluded = excludedSet();
   const res = worlds.map((w) => {
     // Locations the seed does not shuffle keep their vanilla item, which the logic collects once reachable.
-    const place = new Array(w.locs.length).fill(null);
+    const place = new Array(w.locs.length).fill(null), goKeys = [];
     const silverShuffled = !!((S.seed ? S.seed.vals : manualVals()) || {}).shuffle_silver_rupees;
     w.locs.forEach((l, k) => {
       if (l.event !== null || tracked.has(l.name) || excluded.has(l.name)) return;
@@ -3588,6 +3604,9 @@ function compute() {
       // checks out of logic until the counter said 5/5 (a user's report, 2026-12-10). Shuffled ones still count only
       // from the counters
       const silverHome = v !== undefined && v.startsWith("Silver Rupee (") && !silverShuffled;
+      // (GO MODE: a key the seed leaves in its own spot is on the way, like Ganon's Boss Key in the tower's chest;
+      // the goal check picks it up there, the in-logic list still waits for the counter)
+      if (v !== undefined && VANILLA_KEY.test(v) && !isDone(l.name)) { const i = w.items.find(v); if (i !== undefined) goKeys.push([k, i]); }
       if (v !== undefined && heldItem(v) && !silverHome) return;
       // SHOP_UNBOUGHT (the user's call, 2026-11-27): a shop shelf's item counts only once it's bought (the check is
       // done, or the save holds the item). OOTRR counts every reachable shelf as bought, so a Kokiri Shop Deku Shield
@@ -3613,8 +3632,23 @@ function compute() {
     for (const n of names) { const i = w.items.find(n), c = have(n); if (i !== undefined && c > 0) counts.push([i, n === "Pocket Egg" ? 1 : c]); }
     // the Pocket Egg tile's second stage is the Pocket Cucco (what wakes Talon)
     if (have("Pocket Egg") >= 2) { const i = w.items.find("Pocket Cucco"); if (i !== undefined) counts.push([i, 1]); }
-    return { w, s: new Engine.Search(w, counts).run(place) };
+    // A boss the player has beaten stays beaten (2026-12-19, for GO MODE): the vanilla bridge wants Bongo Bongo and
+    // Twinrova beaten, and once their dungeons' keys are spent the logic might not walk back to them. Beaten = the
+    // boss's reward or Heart Container check done, or the save saying it's beaten (the heart not picked up yet).
+    w.items.names.forEach((n, i) => {
+      if (!w.items.event[i] || !n.startsWith("Defeat ")) return;
+      HEART_SPOTS = HEART_SPOTS || Object.keys(DATA.checks).filter((c) => / Heart$/.test(c));
+      const boss = n.slice(7), spots = [boss, ...HEART_SPOTS.filter((c) => c.endsWith(` ${boss} Heart`))];
+      if (spots.some((c) => isDone(c) || (S.auto.pend && S.auto.pend[c] !== undefined && BOSS_HEART_WAIT.has(c)))) counts.push([i, 1]);
+    });
+    const s = new Engine.Search(w, counts).run(place);
+    let go = s;
+    if (goKeys.length) { const gp = place.slice(); for (const [k, i] of goKeys) if (gp[k] === null) gp[k] = i; go = new Engine.Search(w, counts).run(gp); }
+    return { w, s, go };
   });
+  // GO MODE (the user's call, 2026-12-19): the seed's goal (Search::won: Ganon beaten, the Triforce) is in logic with
+  // what the player holds now. The in-logic search above counts only held items and the spots the seed leaves vanilla.
+  { const { w, go } = res[0], tri = w.items.find("Triforce"); GO_MODE = tri !== undefined && (go.cnt[tri] || 0) > 0; }
   const out = new Map();
   // song spots the seed doesn't shuffle: not checks, but the map still shows them (with their vanilla song)
   VSONGS = new Map();
@@ -3651,7 +3685,8 @@ function compute() {
 }
 
 // ---------- render ----------
-let R = new Map(), VSONGS = new Map();
+let R = new Map(), VSONGS = new Map(), GO_MODE = false;
+let HEART_SPOTS = null;  // the boss Heart Container checks (DATA.checks names ending " Heart")
 function render() {
   KEYS_FOUND = null; ITEMS_FOUND = null;
   R = compute();
@@ -3665,6 +3700,7 @@ function render() {
   // with a seed its settings are fixed (the seed's name in the top bar still shows them)
   $("#setBtn").hidden = !!S.seed;
   const lb = $("#logicBtn"); lb.classList.toggle("on", !!S.showLogic); lb.textContent = S.showLogic ? "Hide logic" : "Show logic";
+  $("#pinShapeBtn").textContent = `Map pins: ${S.pinCircles ? "circles" : "shapes"}`;
   const kb = $("#lockBtn"); kb.classList.toggle("on", !!S.lockCounts); kb.textContent = `Lock counters while auto-tracking: ${S.lockCounts ? "on" : "off"}`;
   save();
 }
@@ -5391,7 +5427,9 @@ function renderMap() {
 // is In logic; in logic only for the other age (or reachable out of logic) is Out of logic, so a child map doesn't
 // show green what only adult can get, and the other way round. The Location Tracker keeps the state for either age.
 function ageSt(c, i) {
-  if (c.st === "done" || !c.L) return c.st;
+  // a check in a dungeon whose door you haven't been through stays inaccessible on the maps too (compute's unseen:
+  // the map's per-age state read its logic and showed it out of logic, the user 2026-12-19)
+  if (c.st === "done" || !c.L || c.unseen) return c.st;
   if (c.L[i]) return "g";
   if (c.L[1 - i] || (c.T && (c.T[0] || c.T[1]))) return "y";
   return "r";
@@ -5447,8 +5485,70 @@ function pinGroups(key, list) {
     g.st = g.cs[0].st;  // the best state among them: green if any is in logic
     g.pie = pieOf(g.cs);
     g.id = g.cs.map(pinKey).join("|");
+    const shapes = new Set(g.cs.map((c) => shapeOf(c.n)));
+    g.shape = !S.pinCircles && shapes.size === 1 ? [...shapes][0] : null;
   }
   return groups;
+}
+// ---------- pin shapes (the user's call, 2026-12-19) ----------
+// A pin takes the shape of its kind of check (a chest, a rupee, a Gold Skulltula...); a stack takes it when all its
+// checks share one, else stays a circle. Outlines of our own (24x24): f = filled (even-odd, so holes show the dark edge
+// underneath as detail lines), s = stroked lines (legs, blades) and their width. Each is drawn twice as a mask: a dark
+// layer a little wider (the edge), the pin's colour on top.
+const PIN_SHAPES = {
+  chest: { f: "M3 11h18v9.5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM3 9.5C3 5.5 5 4 8 4h8c3 0 5 1.5 5 5.5V10H3zM10.5 12.5h3v4h-3z" },
+  rupee: { f: "M12 1.5 19 7v10l-7 5.5L5 17V7zM12 7l3 2.6v4.8L12 17l-3-2.6V9.6z" },
+  heart: { f: "M12 21.5C5 16 2 12.5 2 8.6 2 5.6 4.3 3.5 7 3.5c2.2 0 3.8 1.2 5 3 1.2-1.8 2.8-3 5-3 2.7 0 5 2.1 5 5.1 0 3.9-3 7.4-10 12.9z" },
+  key: { f: "M8 2.5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11zM8 5.8a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4zM11.2 11.2l2-2 9 9-2 2-1.6-1.6-1.6 1.6-1.6-1.6 1.6-1.6-1.2-1.2-1.6 1.6-1.6-1.6 1.6-1.6z" },
+  pot: { f: "M8 2.5h8v2.2h-1.6v1.6c3.6 1.2 5.6 4.2 5.6 7.8 0 4.6-3.4 7.9-8 7.9s-8-3.3-8-7.9c0-3.6 2-6.6 5.6-7.8V4.7H8zM7 12.2h10v1.8H7z" },
+  crate: { f: "M3 3h18v18H3zM6 6v12h12V6zM7.6 16.6 16.6 7.6 16.4 7.4 7.4 16.4z" },
+  grass: { s: "M5 22C5 16 3 12 1.5 9M9 22c0-7-1-11-3-15M12 22V3M15 22c0-7 1-11 3-15M19 22c0-6 2-10 3.5-13", w: 2.6 },
+  rock: { f: "M2.5 18.5 4.5 10l5-5.5 6 1 4.5 5 1.5 8-3 2.5H5.5zM9 9.5l2.5 3.5-1.5 4" },
+  spider: { f: "M12 6.5a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM12 11.5c2.6 0 4.2 2.4 4.2 5 0 3-1.9 5-4.2 5s-4.2-2-4.2-5c0-2.6 1.6-5 4.2-5z",
+            s: "M9.5 10 6 6.5 4.5 2M9 12.5 4.5 11 1.5 13M9 15l-4 2.5-1.5 4M14.5 10 18 6.5 19.5 2M15 12.5l4.5-1.5 3 2M15 15l4 2.5 1.5 4", w: 1.6 },
+  skull: { f: "M12 2c5 0 8.5 3.5 8.5 8 0 2.6-1.1 4.4-2.8 5.6v3.2a1.2 1.2 0 0 1-1.2 1.2H7.5a1.2 1.2 0 0 1-1.2-1.2v-3.2C4.6 14.4 3.5 12.6 3.5 10 3.5 5.5 7 2 12 2zM8.5 9a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM15.5 9a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM12 13.6l-1.3 2.4h2.6zM9.6 18.5h1.3V20H9.6zM13.1 18.5h1.3V20h-1.3z" },
+  bubble: { f: "M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8l-5.5 4.5V17H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM7 8.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zM12 8.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zM17 8.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z" },
+  tag: { f: "M2.5 4.5v7.3L12.7 22l9.3-9.3L11.8 2.5H4.5a2 2 0 0 0-2 2zM7.5 5.5a2 2 0 1 1 0 4 2 2 0 0 1 0-4z" },
+  leaf: { f: "M3 21C3 10 9 3.5 21.5 2.5 21 15 14 21 3 21zM5.5 19.3 17.5 6.8 16.8 6.2 4.8 18.7z" },
+  hive: { f: "M12 2c3 0 5 2 5.5 4.2 1.8.9 3 2.8 3 5 0 1.4-.4 2.6-1.1 3.6.7.8 1.1 1.8 1.1 2.9 0 1.8-1.3 3.3-3 3.3H6.5c-1.7 0-3-1.5-3-3.3 0-1.1.4-2.1 1.1-2.9-.7-1-1.1-2.2-1.1-3.6 0-2.2 1.2-4.1 3-5C7 4 9 2 12 2zM7 6.4h10V8H7zM4.6 11h14.8v1.6H4.6zM4.8 15.4h14.4V17H4.8zM10.2 21v-2.4a1.8 1.8 0 0 1 3.6 0V21z" },
+
+  crown: { f: "M2 7.5l5 4.5 5-8 5 8 5-4.5-2 11.5H4zM4.4 20.5h15.2V22H4.4z" },
+  note: { f: "M9 4 21 1.5v14.2a3.5 3 0 1 1-2.2-2.8V6.4L11.2 8v10.7A3.5 3 0 1 1 9 15.9z" },
+  cow: { f: "M6.5 4.5C5 3 3.3 2.8 1.5 3.5 2.5 5 4 6 6 6.4L7 8.5 2.8 9c-.8 1.5.3 3 2.2 3.2L7.2 12v4.3c0 3.4 2.2 5.7 4.8 5.7s4.8-2.3 4.8-5.7V12l2.2.2c1.9-.2 3-1.7 2.2-3.2L17 8.5l1-2.1c2-.4 3.5-1.4 4.5-2.9-1.8-.7-3.5-.5-5 1C16.2 3.8 14.3 3.4 12 3.4s-4.2.4-5.5 1.1zM9.3 8.6a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6zM14.7 8.6a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6zM10 16.5a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2zM14 16.5a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2z" },
+};
+// the shape for a kind of check (DATA.checks kind); things lying out in the open by what normally lies there
+const KIND_SHAPE = { chest: "chest", gs: "spider", pot: "pot", crate: "crate", grass: "grass", rock: "rock", enemy: "skull", npc: "bubble",
+  shop: "tag", scrub: "leaf", hive: "hive", boss: "crown", song: "note", cow: "cow", silver: "rupee" };
+function shapeOf(n) {
+  const k = (DATA.checks[n] || [])[1];
+  // the cows you play Epona's Song to are listed with the NPCs ("KF Links House Cow"); "GV Crate Near Cow" is a crate
+  if (/ Crate\b/.test(n)) return "crate";
+  if (/ Cow$/.test(n)) return "cow";
+  if (KIND_SHAPE[k]) return KIND_SHAPE[k];
+  if (k !== "free" && k !== "other") return null;
+  const v = DATA.vanilla[n] || "";
+  if (/^Rupees?\b/.test(v) || (!v && / Rupee\b/.test(n))) return "rupee";
+  if (/Heart/.test(v) || (!v && / Heart\b/.test(n))) return "heart";
+  if (/^Small Key\b/.test(v)) return "key";
+  if (/Grass/.test(n)) return "grass";
+  return null;
+}
+const SHAPE_URL = new Map();
+function shapeMask(name, edge) {
+  const key = name + (edge ? "+" : ""), sh = PIN_SHAPES[name];
+  if (SHAPE_URL.has(key)) return SHAPE_URL.get(key);
+  const e = edge ? 3.2 : 0, j = 'stroke-linejoin="round" stroke-linecap="round"';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 28 28">` +
+    (sh.f ? `<path d="${sh.f}" fill="#fff" fill-rule="${edge ? "nonzero" : "evenodd"}"${edge ? ` stroke="#fff" stroke-width="${e}" ${j}` : ""}/>` : "") +
+    (sh.s ? `<path d="${sh.s}" fill="none" stroke="#fff" stroke-width="${sh.w + e}" ${j}/>` : "") + `</svg>`;
+  const url = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+  SHAPE_URL.set(key, url);
+  return url;
+}
+// a pin's shape layers: the dark edge, then the pin's colour (or its pie of colours) cut to the shape
+function shapeLayers(name, pie) {
+  return [h("i", { class: "shp edge", style: `-webkit-mask-image:${shapeMask(name, true)};mask-image:${shapeMask(name, true)}` }),
+    h("i", { class: "shp fill", style: `-webkit-mask-image:${shapeMask(name, false)};mask-image:${shapeMask(name, false)}${pie ? `;background:${pie}` : ""}` })];
 }
 // ---------- Link on the map ----------
 // Where Link is: live from the Longshot helper every second, or where the last save read put him. Shown on the
@@ -5587,13 +5687,13 @@ function mapPins(area, key, list) {
   for (const g of groups) {
     const n = g.cs.length, open = pinOpen === g.id;
     fit.append(h("div", {
-      class: `pin ${g.st} ${n > 1 ? "many" : ""} ${g.pie ? "pie" : ""} ${open ? "sel" : ""} ${g.cs.some((c) => apHintOf(c.n)) ? "aphint" : ""}`, style: `left:${g.u * 100}%;top:${g.v * 100}%${g.pie ? `;background:${g.pie}` : ""}`,
+      class: `pin ${g.st} ${n > 1 ? "many" : ""} ${g.pie ? "pie" : ""} ${open ? "sel" : ""} ${g.cs.some((c) => apHintOf(c.n)) ? "aphint" : ""} ${g.shape ? "shaped" : ""}`, style: `left:${g.u * 100}%;top:${g.v * 100}%${g.pie && !g.shape ? `;background:${g.pie}` : ""}`,
       title: g.cs.map((c) => shownName(c.n) + (c.vanilla ? ` (${c.vanilla})` : "") + (seenAt(c.n) ? ` · saw ${seenAt(c.n)}` : "") + (apHintOf(c.n) ? `\n  ${apHintText(c.n)}` : "")).join("\n") + (n === 1 ? "\nDouble-click to mark it done" : "") + "\nDrop an item tile here to mark what you saw",
       onclick: (e) => { e.stopPropagation(); clearTimeout(clickTimer); const id = g.id; clickTimer = setTimeout(() => { pinOpen = pinOpen === id ? null : id; openCheck = null; renderMap(); }, 230); },
       ondblclick: (e) => { e.stopPropagation(); clearTimeout(clickTimer); if (n === 1) toggleDone(g.cs[0].n); },
       // a pin for one check takes the item; a pin for several opens, to drop it on the right one
       ...dropOn(n === 1 ? g.cs[0].n : null, () => { if (pinOpen !== g.id) { pinOpen = g.id; openCheck = null; renderMap(); } }),
-    }, n > 1 && left(g.cs) ? String(left(g.cs)) : "",
+    }, g.shape ? shapeLayers(g.shape, g.pie) : null, n > 1 && left(g.cs) ? h("span", { class: "pn" }, String(left(g.cs))) : "",
       seenBadge(g.cs.filter((x) => seenAt(x.n)), n > 1)));
     if (open) {
       const left = g.u > 0.6, top = g.v > 0.6;
@@ -5811,6 +5911,31 @@ function openStones() {
 const WIDE = window.matchMedia("(min-width:1500px)");
 WIDE.addEventListener("change", () => render());
 const ITEMS_HELP = "Click an item to add it, right-click to take one away. Saw an item at a check you can't take yet? Drag its tile (or a counter, key or silver rupee row) onto the check or its map pin to remember it; double-click the mark to take it away. Logic, settings and data come from OOTRR 0.9.1 (GPL-3.0-or-later), and so this tracker is GPL-3.0-or-later too.";
+// GO MODE: lights up once the seed's goal is in logic with the items the player holds (compute sets GO_MODE)
+function goModeTile() {
+  return h("div", { class: `gomode ${GO_MODE ? "on" : ""}`, title: GO_MODE
+    ? "GO MODE: with the items you have, you can beat Ganon in logic."
+    : `Lights up once the items you have are enough to beat Ganon in logic (the Game Goal).\n\nWith these settings that takes:\n${goNeeds().map((x) => "• " + x).join("\n")}\n\nA key counts once it's in your counters (or left in its own spot), a boss once it's beaten.` },
+    h("span", {}, "GO"), h("span", {}, "MODE"));
+}
+// what beating Ganon asks for with the current settings (LogicHelpers: can_build_rainbow_bridge, the trials,
+// can_receive_ganon_bosskey, and Ganon himself: Light Arrows), for the GO MODE tooltip
+function goNeeds() {
+  const v = settingsFor(false), out = [];
+  const cond = (mode, pre) => ({
+    vanilla: "Bongo Bongo and Twinrova beaten",
+    stones: `${v[pre + "stones"]} Spiritual Stones`, medallions: `${v[pre + "medallions"]} Medallions`,
+    dungeons: `${v[pre + "rewards"]} dungeon rewards`, tokens: `${v[pre + "tokens"]} Gold Skulltula Tokens`,
+    hearts: `${v[pre + "hearts"]} hearts`, triforce: `${v[pre === "ganon_bosskey_" ? "triforce_goal_per_world" : pre + "triforce"]} Triforce Pieces`,
+  })[mode];
+  if (v.bridge !== "open" && cond(v.bridge, "bridge_")) out.push(`the bridge: ${cond(v.bridge, "bridge_")}`);
+  const trials = Number(v.trials) || 0;
+  if (trials) out.push(`${trials} trial${trials > 1 ? "s" : ""} in Ganon's Castle (the Light Trial wants Ganon's Castle small keys)`);
+  const g = v.shuffle_ganon_bosskey;
+  if (g !== "remove") out.push(g !== "vanilla" && cond(g, "ganon_bosskey_") ? `Ganon's Boss Key: ${cond(g, "ganon_bosskey_")}` : "Ganon's Boss Key");
+  out.push(v.shuffle_master_sword ? "Light Arrows and the Master Sword" : "Light Arrows");
+  return out;
+}
 function renderItems() {
   const el = $("#items"), el2 = $("#items2"); const top = el.scrollTop, top2 = el2.scrollTop;
   const wide = WIDE.matches;
@@ -5820,7 +5945,7 @@ function renderItems() {
     $("#dlg").showModal(); } }, "?");
   const main = [
     h("h2", { style: "display:flex;align-items:center;margin-right:12px;gap:6px" }, h("span", { style: "flex:1" }, "Items"), stonesButton(), help), h("div", { class: "grid" }, INV.map(tile)),
-    h("h2", {}, "Magic arrows"), h("div", { class: "grid" }, ARROWS.map(tile)),
+    h("h2", {}, "Magic arrows"), h("div", { class: "grid" }, ARROWS.map(tile), goModeTile()),
     h("h2", {}, "Equipment"), h("div", { class: "grid" }, GEAR.map(tile)),
     h("h2", {}, "Songs"), h("div", { class: "grid" }, SONGS.map(tile)),
     h("h2", {}, "Stones & medallions"),
@@ -6364,11 +6489,11 @@ $("#aboutBtn").onclick = () => {
 // Popout Map Tracker (the user, 2026-11-30, in place of "Hide all but Map"): the map in a window of its own,
 // to put on a second screen while the main window keeps everything else
 let PW = null;
-// The popout's address carries this page's build (c1bf525c43, from tools/assemble.py), so a browser never shows it
+// The popout's address carries this page's build (5cb5752ba5, from tools/assemble.py), so a browser never shows it
 // from a copy it kept of an older page (2026-12-02: the popout kept its side columns after an update), and the
 // button always (re)loads it: an open popout from an older page is brought up to date too.
 function openPopout() {
-  const u = new URL(location.href); u.search = "?popout&v=c1bf525c43"; u.hash = "";
+  const u = new URL(location.href); u.search = "?popout&v=5cb5752ba5"; u.hash = "";
   PW = window.open(u.href, "ootrr-popout-map", "popup=yes,width=1000,height=800");
   if (PW) try { PW.focus(); } catch (e) {}
   if (!PW) { $("#dlgBody").replaceChildren(h("h3", {}, "Popout Map Tracker"), h("p", {}, "The browser blocked the new window. Allow pop-ups for this page (the icon at the right end of the address bar), then click Popout Map Tracker again."), h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); }
@@ -6386,6 +6511,8 @@ $("#trkBtn").onclick = (e) => { e.stopPropagation(); $("#trkMenu").hidden = !$("
 document.addEventListener("click", (e) => { const m = $("#trkMenu"); if (!m.hidden && (!m.contains(e.target) || e.target.closest(".btn"))) m.hidden = true; });
 $("#logicBtn").onclick = () => { S.showLogic = !S.showLogic; render(); };
 $("#lockBtn").onclick = () => { S.lockCounts = !S.lockCounts; save(); render(); };
+// Tracker Settings > "Map pins": shaped (the default) or the old circles
+$("#pinShapeBtn").onclick = () => { S.pinCircles = !S.pinCircles; save(); render(); };
 $("#resetBtn").onclick = (e) => {
   const b = e.currentTarget;
   if (!armed) { b.textContent = "Click again to clear"; b.style.borderColor = "var(--red)"; armed = setTimeout(() => { armed = 0; b.textContent = "Reset progress"; b.style.borderColor = ""; }, 3000); return; }
@@ -6977,7 +7104,7 @@ function b64(u8) { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += 
 function saveDiag() {
   const { seed, ...state } = S;
   const rep = {
-    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "0.9.1", build: "c1bf525c43",
+    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "0.9.1", build: "5cb5752ba5",
     app: window.OOTRR_APP ? { version: window.OOTRR_APP.version || null, linux: !!window.OOTRR_APP.linux } : null,
     browser: navigator.userAgent, url: location.href.split("?")[0],
     seed: seed || null, state,
@@ -6994,6 +7121,17 @@ function saveDiag() {
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
 document.getElementById("diagBtn").onclick = saveDiag;
+// Items picked up in the last two minutes that no broken pot, rock or crate has claimed yet. Live tracking can count
+// a drop's item a moment before it sees the break (the user, 2026-12-19: ZR Outside Storms Grotto Rock 4 held the
+// Silver Scale; the scale was counted first, so the break found nothing left to rise and waited for a second scale).
+// A break that comes in with its item already counted takes one of these instead.
+const ITEM_RISE = new Map(), RISE_MS = 120000;
+function noteRise(it, k) { const l = ITEM_RISE.get(it) || []; for (let i = 0; i < k; i++) l.push(Date.now()); ITEM_RISE.set(it, l); }
+function claimRise(it) {
+  const l = (ITEM_RISE.get(it) || []).filter((x) => Date.now() - x < RISE_MS);
+  ITEM_RISE.set(it, l);
+  return l.length ? (l.shift(), true) : false;
+}
 function autoTick(found, before, sure) {
   const pend = (S.auto.pend ||= {});
   let changed = false;
@@ -7006,18 +7144,20 @@ function autoTick(found, before, sure) {
     if (!it) { if (!BOSS_HEART_WAIT.has(n)) tick(n); continue; }
     const now = have(it);
     if (pend[n] === -1) continue;   // waiting for the next save read's count (recheckHeartDrops)
-    if (pend[n] !== undefined) { if (now > pend[n] || now >= MAX[it]) tick(n); continue; }
+    if (pend[n] !== undefined) { if (now > pend[n] || now >= MAX[it]) { claimRise(it); tick(n); } continue; }
     const was = before ? before(it) : now;
     // an item already at its most (a Goron Tunic bought in the shop before its beehive was broken) can't
     // count up, so the break is all there is to go on
-    if (now > was || now >= MAX[it]) tick(n); else { pend[n] = now; changed = true; }
+    if (now > was || now >= MAX[it]) { claimRise(it); tick(n); }
+    else if (claimRise(it)) tick(n);   // its item came in just before the break did
+    else { pend[n] = now; changed = true; }
   }
   // broken earlier, item picked up since
   for (const [n, c] of Object.entries(pend)) {
     const it = dropItem(n);
     if (S.auto.done[n] || !it) { delete pend[n]; continue; }
     if (c === -1) continue;
-    if (have(it) > c || have(it) >= MAX[it]) tick(n);
+    if (have(it) > c || have(it) >= MAX[it]) { claimRise(it); tick(n); }
   }
   return changed;
 }
@@ -7040,6 +7180,7 @@ function applyPeek(p, label) {
       held[n] = v;
     }
     if (MAX[n] != null) got = Math.min(got, MAX[n]);
+    if (got > (S.auto.items[n] || 0)) noteRise(n, got - (S.auto.items[n] || 0));
     S.auto.items[n] = got;
   }
   recheckHeartDrops(); recheckJunkHearts();
@@ -7445,11 +7586,11 @@ async function livePoll() {
       W.child = !!st.child;
       // the Gold Skulltula Token count, live (a newer helper reads it; otherwise it comes with the next save)
       const tk = st.tokens, tn = "Gold Skulltula Token";
-      if (typeof tk === "number" && tk >= 0 && tk <= 100 && tk > (S.auto.items[tn] || 0)) { S.auto.items[tn] = tk; changed = true; }
+      if (typeof tk === "number" && tk >= 0 && tk <= 100 && tk > (S.auto.items[tn] || 0)) { noteRise(tn, tk - (S.auto.items[tn] || 0)); S.auto.items[tn] = tk; changed = true; }
       // and the Pieces of Heart, counted as the save's are (autotrack.js: hearts past three as four pieces each)
       if (typeof st.life === "number" && typeof st.pieces === "number") {
         const ph = Math.min(68, Math.max(0, ((st.life / 4) | 0) - 3) * 4 + Math.min(3, st.pieces));
-        if (ph > (S.auto.items["Piece of Heart"] || 0)) { S.auto.items["Piece of Heart"] = ph; changed = true; }
+        if (ph > (S.auto.items["Piece of Heart"] || 0)) { noteRise("Piece of Heart", ph - (S.auto.items["Piece of Heart"] || 0)); S.auto.items["Piece of Heart"] = ph; changed = true; }
       }
       if (heardLive(st)) changed = true;
       // where Link is, live (the map he's on and his position), so areas and floors follow him at once
@@ -7515,7 +7656,10 @@ async function modHints(ms) {
   try {
     const get = async (u) => { const r = await fetch(`${LIVE_URL}${u}`, { cache: "no-store" }); if (!r.ok) throw new Error(`${u} ${r.status}`); return new Uint8Array(await r.arrayBuffer()); };
     if (!ZS_DICTS) {
-      const pack = TexDec.decompress(await get("/zsdic")), d = new Map();
+      // a loose ZsDic.pack.zs, or the one the helper read out of the player's .nup (as stored there: maybe packed once more)
+      let pack = await get("/zsdic");
+      for (let i = 0; i < 3 && !(pack[0] === 0x53 && pack[1] === 0x41 && pack[2] === 0x52 && pack[3] === 0x43); i++) pack = TexDec.decompress(pack);
+      const d = new Map();
       for (const n of ["zs.zsdic", "pack.zsdic", "bcett.byml.zsdic"]) { const f = TexDec.sarcFile(pack, n); if (f) { const x = TexDec.dict(f); d.set(x.id, x); } }
       ZS_DICTS = d;
     }
@@ -7875,24 +8019,33 @@ function linuxLongshotBox() {
       msg.textContent = "Starting…"; const r = await appCall("launch", { path: box.value.trim() });
       msg.textContent = r.ok ? "Started: live tracking connects once your save is loaded." : (r.why || "Couldn't start it."); } }, "Start Longshot");
     const parts = [];
+    const allow = h("button", { class: "btn", title: "Your desktop asks for your password once. After that the tracker can read Longshot however you start it.",
+      onclick: async () => { msg.textContent = "Waiting for your password…"; const r = await appCall("allow");
+        if (!r.ok) { msg.textContent = r.why || "It wasn't allowed."; return; }
+        msg.textContent = "Allowed. The tracker restarts itself…"; await appWaitBack(); location.reload(); } }, "Allow with my password");
+    const cancel = h("button", { class: "btn", onclick: async () => { await appCall("reopen", { cancel: "1" }); refresh(); } }, "Cancel");
     if (ls.blocked) {
-      parts.push(h("p", { style: "margin:0 0 6px;color:var(--text)" }, "Longshot was started outside the tracker, so Linux won't let the tracker read it. Pick one:"));
-      parts.push(h("div", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap" },
-        ls.waiting ? h("span", {}, "Save and close Longshot: the tracker opens it again right away. ",
-            h("button", { class: "btn", onclick: async () => { await appCall("reopen", { cancel: "1" }); refresh(); } }, "Cancel"))
-          : h("button", { class: "btn", style: "border-color:var(--gold)", onclick: async () => { const r = await appCall("reopen"); if (!r.ok) msg.textContent = r.why || ""; else refresh(); } }, "Reopen Longshot through the tracker"),
-        ls.allowed ? null : h("button", { class: "btn", title: "Your desktop asks for your password once, then the tracker can read Longshot however it was started (also after updates, with the same prompt)",
-          onclick: async () => { msg.textContent = "Waiting for your password…"; const r = await appCall("allow");
-            if (!r.ok) { msg.textContent = r.why || "It wasn't allowed."; return; }
-            msg.textContent = "Allowed. The tracker restarts itself…"; await appWaitBack(); location.reload(); } }, "Allow with my password"), msg));
+      parts.push(h("p", { style: "margin:0 0 6px;color:var(--ink)" }, "Longshot was opened outside the tracker, so Linux won't let the tracker read it."),
+        h("div", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap" },
+          ls.waiting ? h("span", {}, "Close Longshot and the tracker opens it again. ", cancel)
+            : h("button", { class: "btn", style: "border-color:var(--gold)", title: "Close Longshot after you click: the tracker opens it again by itself",
+                onclick: async () => { const r = await appCall("reopen"); if (!r.ok) msg.textContent = r.why || ""; else refresh(); } }, "Reopen it through the tracker"),
+          ls.allowed ? null : allow, msg));
     } else if (ls.waiting) {
-      parts.push(h("p", { style: "margin:0 0 6px" }, "Waiting for Longshot to close: the tracker opens it again right away. ",
-        h("button", { class: "btn", onclick: async () => { await appCall("reopen", { cancel: "1" }); refresh(); } }, "Cancel")));
+      parts.push(h("p", { style: "margin:0 0 6px" }, "Close Longshot and the tracker opens it again. ", cancel));
     }
-    parts.push(h("p", { style: "margin:8px 0 6px" }, ls.path ? "Your Longshot:" : "The tracker hasn't found Longshot yet. Start it once (from anywhere) and the tracker remembers where it is, or put its path here:"), box,
+    // allowed with the password: say so, and let it be undone (a tester, 2026-12-20: without an undo, the
+    // "through the tracker" way can't be tried again)
+    if (ls.allowed) parts.push(h("p", { style: "margin:0 0 6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap" },
+      h("span", {}, "You allowed the tracker to read Longshot with your password."),
+      h("button", { class: "btn", title: "Takes the permission back (the same password prompt). Then Longshot has to be opened through the tracker again.",
+        onclick: async () => { msg.textContent = "Waiting for your password…"; const r = await appCall("disallow");
+          if (!r.ok) { msg.textContent = r.why || "It wasn't undone."; return; }
+          msg.textContent = "Undone. The tracker restarts itself…"; await appWaitBack(); location.reload(); } }, "Undo"), ls.blocked ? null : msg));
+    parts.push(h("p", { style: "margin:8px 0 6px" }, ls.path ? "Your Longshot:" : "The tracker hasn't found Longshot yet. Open it once and the tracker remembers it, or put its path here:"), box,
       h("div", { style: "display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap" },
         ls.running ? null : start,
-        h("label", { style: "display:flex;gap:6px;align-items:center" }, auto, "Start Longshot whenever the tracker opens"), ls.blocked ? null : msg));
+        h("label", { style: "display:flex;gap:6px;align-items:center" }, auto, "Start Longshot whenever the tracker opens"), ls.blocked || ls.allowed ? null : msg));
     wrap.lastChild.replaceChildren(...parts);
   });
   return wrap;
@@ -7908,8 +8061,9 @@ function openLongshotApp() {
   $("#dlgBody").replaceChildren(...K(
     h("h3", {}, "Longshot: live tracking"),
     h("div", { style: "max-width:600px;line-height:1.55" },
-      h("p", {}, h("b", {}, "Your seed loads by itself: "), "OOTRR puts the seed file (Seed.ootrr) inside the mod it builds, and when you connect, ", "the app", " looks in your Longshot mods folder for it (an installed or a portable Longshot). No seed loaded yet: it's loaded for you. A different one: you're asked first. If your seed file is somewhere else, ", h("b", {}, "Load seed"), " still works as before."),
-      h("p", {}, "The app reads the game's memory while you play, so checks tick the moment you get them and the map follows Link from area to area and floor to floor. Items come from your newest save, which the app finds by itself. Works with ", h("b", {}, "Longshot"), " (and Hookshot) and with emulators like ", h("b", {}, "Lichii"), ". It only reads: it never changes the game or your files."),
+      // kept short (a Linux tester, 2026-12-20: "a lot of text")
+      h("p", {}, "While you play, the app reads the game's memory: checks tick as you get them and the map follows Link. It only reads, never changes the game or your files."),
+      h("p", {}, h("b", {}, "Your seed loads by itself"), " from the OOTRR mod in Longshot. Somewhere else? ", h("b", {}, "Load seed"), " still works."),
       liveStatus(),
       APP.linux ? linuxLongshotBox() : null,
       h("div", { style: "margin-top:8px" },
@@ -7918,7 +8072,7 @@ function openLongshotApp() {
       h("details", { open: noSave || !!appSaves, style: "margin-top:10px" },
         h("summary", { style: "cursor:pointer" }, h("b", {}, "Portable Longshot, or saves somewhere else?")),
         h("div", { style: "color:var(--dim);margin-top:6px" },
-          h("p", { style: "margin:0 0 6px" }, "The app looks in ", h("code", { class: "q" }, APP.linux ? "~/.local/share/Longshot/save" : "%APPDATA%\\Longshot\\save"), " and, for a portable Longshot, beside the running game (its ", h("code", { class: "q" }, "user"), " folder or the launcher's ", h("code", { class: "q" }, "LongshotLauncher-data"), "). If it still says no save was found, find the folder that holds ", h("code", { class: "q" }, "slot_00"), ", ", h("code", { class: "q" }, "slot_01"), " … (search your Longshot folder for ", h("code", { class: "q" }, "progress.sav"), ") and paste it, or any folder above it, here:"),
+          h("p", { style: "margin:0 0 6px" }, "The app finds your saves by itself (installed, portable, or the new Longshot launcher's). If it still says no save was found, paste the folder that holds ", h("code", { class: "q" }, "slot_00"), ", ", h("code", { class: "q" }, "slot_01"), "… (or any folder above it) here:"),
           box,
           h("div", { style: "display:flex;gap:8px;margin-top:6px" },
             h("button", { class: "btn", onclick: () => { appSetSaves(box.value); openLongshotApp(); } }, "Use this folder"),
