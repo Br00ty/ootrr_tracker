@@ -2824,6 +2824,9 @@ const KIND_SHAPE = { chest: "chest", gs: "spider", pot: "pot", crate: "crate", g
   shop: "tag", scrub: "leaf", hive: "hive", boss: "crown", song: "note", cow: "cow", silver: "rupee" };
 function shapeOf(n) {
   const k = (DATA.checks[n] || [])[1];
+  // the cows you play Epona's Song to are listed with the NPCs ("KF Links House Cow"); "GV Crate Near Cow" is a crate
+  if (/ Crate\b/.test(n)) return "crate";
+  if (/ Cow$/.test(n)) return "cow";
   if (KIND_SHAPE[k]) return KIND_SHAPE[k];
   if (k !== "free" && k !== "other") return null;
   const v = DATA.vanilla[n] || "";
