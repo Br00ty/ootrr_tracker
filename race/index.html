@@ -8208,11 +8208,11 @@ $("#aboutBtn").onclick = () => {
 // Popout Map Tracker (the user, 2026-11-30, in place of "Hide all but Map"): the map in a window of its own,
 // to put on a second screen while the main window keeps everything else
 let PW = null;
-// The popout's address carries this page's build (8f4f0f86fb, from tools/assemble.py), so a browser never shows it
+// The popout's address carries this page's build (988aa81af9, from tools/assemble.py), so a browser never shows it
 // from a copy it kept of an older page (2026-12-02: the popout kept its side columns after an update), and the
 // button always (re)loads it: an open popout from an older page is brought up to date too.
 function openPopout() {
-  const u = new URL(location.href); u.search = "?popout&v=8f4f0f86fb"; u.hash = "";
+  const u = new URL(location.href); u.search = "?popout&v=988aa81af9"; u.hash = "";
   PW = window.open(u.href, "ootrr-popout-map", "popup=yes,width=1000,height=800");
   if (PW) try { PW.focus(); } catch (e) {}
   if (!PW) { $("#dlgBody").replaceChildren(h("h3", {}, "Popout Map Tracker"), h("p", {}, "The browser blocked the new window. Allow pop-ups for this page (the icon at the right end of the address bar), then click Popout Map Tracker again."), h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); }
@@ -8977,7 +8977,7 @@ function b64(u8) { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += 
 function saveDiag() {
   const { seed, ...state } = S;
   const rep = {
-    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261219.79", build: "8f4f0f86fb",
+    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261219.79", build: "988aa81af9",
     app: window.OOTRR_APP ? { version: window.OOTRR_APP.version || null, linux: !!window.OOTRR_APP.linux } : null,
     browser: navigator.userAgent, url: location.href.split("?")[0],
     seed: seed || null, state,
@@ -8994,6 +8994,17 @@ function saveDiag() {
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
 document.getElementById("diagBtn").onclick = saveDiag;
+// Items picked up in the last two minutes that no broken pot, rock or crate has claimed yet. Live tracking can count
+// a drop's item a moment before it sees the break (the user, 2026-12-19: ZR Outside Storms Grotto Rock 4 held the
+// Silver Scale; the scale was counted first, so the break found nothing left to rise and waited for a second scale).
+// A break that comes in with its item already counted takes one of these instead.
+const ITEM_RISE = new Map(), RISE_MS = 120000;
+function noteRise(it, k) { const l = ITEM_RISE.get(it) || []; for (let i = 0; i < k; i++) l.push(Date.now()); ITEM_RISE.set(it, l); }
+function claimRise(it) {
+  const l = (ITEM_RISE.get(it) || []).filter((x) => Date.now() - x < RISE_MS);
+  ITEM_RISE.set(it, l);
+  return l.length ? (l.shift(), true) : false;
+}
 function autoTick(found, before, sure) {
   const pend = (S.auto.pend ||= {});
   let changed = false;
@@ -9006,18 +9017,20 @@ function autoTick(found, before, sure) {
     if (!it) { if (!BOSS_HEART_WAIT.has(n)) tick(n); continue; }
     const now = have(it);
     if (pend[n] === -1) continue;   // waiting for the next save read's count (recheckHeartDrops)
-    if (pend[n] !== undefined) { if (now > pend[n] || now >= MAX[it]) tick(n); continue; }
+    if (pend[n] !== undefined) { if (now > pend[n] || now >= MAX[it]) { claimRise(it); tick(n); } continue; }
     const was = before ? before(it) : now;
     // an item already at its most (a Goron Tunic bought in the shop before its beehive was broken) can't
     // count up, so the break is all there is to go on
-    if (now > was || now >= MAX[it]) tick(n); else { pend[n] = now; changed = true; }
+    if (now > was || now >= MAX[it]) { claimRise(it); tick(n); }
+    else if (claimRise(it)) tick(n);   // its item came in just before the break did
+    else { pend[n] = now; changed = true; }
   }
   // broken earlier, item picked up since
   for (const [n, c] of Object.entries(pend)) {
     const it = dropItem(n);
     if (S.auto.done[n] || !it) { delete pend[n]; continue; }
     if (c === -1) continue;
-    if (have(it) > c || have(it) >= MAX[it]) tick(n);
+    if (have(it) > c || have(it) >= MAX[it]) { claimRise(it); tick(n); }
   }
   return changed;
 }
@@ -9040,6 +9053,7 @@ function applyPeek(p, label) {
       held[n] = v;
     }
     if (MAX[n] != null) got = Math.min(got, MAX[n]);
+    if (got > (S.auto.items[n] || 0)) noteRise(n, got - (S.auto.items[n] || 0));
     S.auto.items[n] = got;
   }
   recheckHeartDrops(); recheckJunkHearts();
@@ -9508,16 +9522,16 @@ async function livePoll() {
       for (let [n, v] of Object.entries(Auto.items(p, { childWallet: childWalletOn(), soulFlags: Object.fromEntries(enemySoulTiles().map(([n]) => [n, ((DATA.enemy_souls || {}).flags || {})[n]]).filter(([, f]) => f)) }))) {
         if (/^(Small Key|Silver Rupee) \(/.test(n) || ["Gold Skulltula Token", "Piece of Heart", "Magic Bean", "Big Poes Sold"].includes(n)) continue;
         if (MAX[n] != null) v = Math.min(v, MAX[n]);
-        if (v > (S.auto.items[n] || 0)) { S.auto.items[n] = v; changed = true; }
+        if (v > (S.auto.items[n] || 0)) { noteRise(n, v - (S.auto.items[n] || 0)); S.auto.items[n] = v; changed = true; }
       }
       W.child = !!st.child;
       // the Gold Skulltula Token count, live (a newer helper reads it; otherwise it comes with the next save)
       const tk = st.tokens, tn = "Gold Skulltula Token";
-      if (typeof tk === "number" && tk >= 0 && tk <= 100 && tk > (S.auto.items[tn] || 0)) { S.auto.items[tn] = tk; changed = true; }
+      if (typeof tk === "number" && tk >= 0 && tk <= 100 && tk > (S.auto.items[tn] || 0)) { noteRise(tn, tk - (S.auto.items[tn] || 0)); S.auto.items[tn] = tk; changed = true; }
       // and the Pieces of Heart, counted as the save's are (autotrack.js: hearts past three as four pieces each)
       if (typeof st.life === "number" && typeof st.pieces === "number") {
         const ph = Math.min(68, Math.max(0, ((st.life / 4) | 0) - 3) * 4 + Math.min(3, st.pieces));
-        if (ph > (S.auto.items["Piece of Heart"] || 0)) { S.auto.items["Piece of Heart"] = ph; changed = true; }
+        if (ph > (S.auto.items["Piece of Heart"] || 0)) { noteRise("Piece of Heart", ph - (S.auto.items["Piece of Heart"] || 0)); S.auto.items["Piece of Heart"] = ph; changed = true; }
       }
       if (heardLive(st)) changed = true;
       // where Link is, live (the map he's on and his position), so areas and floors follow him at once
