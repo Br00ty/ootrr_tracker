@@ -2740,9 +2740,12 @@ const AGES = new Map();
 // under "<check> @<area>"). The Spirit Temple's two hand chests sit outside, on the Colossus.
 const MAP_ALSO = {
   "Desert Colossus": ["Spirit Temple Silver Gauntlets Chest", "Spirit Temple Mirror Shield Chest"],
-  // the chest is on a Lost Woods ledge at the forest's west edge; the Kokiri Forest pin stays too
+  // the chest is on a Lost Woods ledge at the forest's west edge
   "Lost Woods": ["LW Bridge Bean Chest Above Scrub"],
 };
+// ...and of those, the ones whose own area's map doesn't show them at all (the user's call, 2026-12-19: the bean chest
+// only on the Lost Woods map). They stay under their own area in the Location Tracker.
+const MAP_ONLY_ALSO = new Set(["LW Bridge Bean Chest Above Scrub"]);
 const pinKey = (c) => c.pk || c.n;
 // Dungeon checks that also show on another floor's map, at the same spot (a dungeon's floors share one frame):
 // the Forest Temple's first room is reached from 1F but drawn on 2F.
@@ -3015,7 +3018,7 @@ function renderMap() {
   // Child / Adult switch says which (2026-12-08)
   const age = /_(Child|Adult)$/.exec(m.key || ""), ai = age ? (age[1] === "Child" ? 0 : 1) : dungeon ? (S.mapAge === "adult" ? 1 : 0) : -1;
   const forAge = (c) => (ai < 0 ? c : { ...c, st: ageSt(c, ai) });
-  const list = [...R.values()].filter((c) => inMapArea(area, mapAreaOfCheck(c))).map(forAge);
+  const list = [...R.values()].filter((c) => inMapArea(area, mapAreaOfCheck(c)) && !MAP_ONLY_ALSO.has(c.n)).map(forAge);
   // (the counts are of the checks this map shows: on a child or adult map not the other age's own checks, as below)
   const own = age ? list.filter((c) => { const a = ageOf(c.n); return !a || a === age[1].toLowerCase(); }) : list, t = tally(own);
   // copies of other areas' checks that show on this map too (not counted in this area's tally)

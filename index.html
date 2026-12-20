@@ -6713,9 +6713,12 @@ const AGES = new Map();
 // under "<check> @<area>"). The Spirit Temple's two hand chests sit outside, on the Colossus.
 const MAP_ALSO = {
   "Desert Colossus": ["Spirit Temple Silver Gauntlets Chest", "Spirit Temple Mirror Shield Chest"],
-  // the chest is on a Lost Woods ledge at the forest's west edge; the Kokiri Forest pin stays too
+  // the chest is on a Lost Woods ledge at the forest's west edge
   "Lost Woods": ["LW Bridge Bean Chest Above Scrub"],
 };
+// ...and of those, the ones whose own area's map doesn't show them at all (the user's call, 2026-12-19: the bean chest
+// only on the Lost Woods map). They stay under their own area in the Location Tracker.
+const MAP_ONLY_ALSO = new Set(["LW Bridge Bean Chest Above Scrub"]);
 const pinKey = (c) => c.pk || c.n;
 // Dungeon checks that also show on another floor's map, at the same spot (a dungeon's floors share one frame):
 // the Forest Temple's first room is reached from 1F but drawn on 2F.
@@ -6988,7 +6991,7 @@ function renderMap() {
   // Child / Adult switch says which (2026-12-08)
   const age = /_(Child|Adult)$/.exec(m.key || ""), ai = age ? (age[1] === "Child" ? 0 : 1) : dungeon ? (S.mapAge === "adult" ? 1 : 0) : -1;
   const forAge = (c) => (ai < 0 ? c : { ...c, st: ageSt(c, ai) });
-  const list = [...R.values()].filter((c) => inMapArea(area, mapAreaOfCheck(c))).map(forAge);
+  const list = [...R.values()].filter((c) => inMapArea(area, mapAreaOfCheck(c)) && !MAP_ONLY_ALSO.has(c.n)).map(forAge);
   // (the counts are of the checks this map shows: on a child or adult map not the other age's own checks, as below)
   const own = age ? list.filter((c) => { const a = ageOf(c.n); return !a || a === age[1].toLowerCase(); }) : list, t = tally(own);
   // copies of other areas' checks that show on this map too (not counted in this area's tally)
@@ -8205,11 +8208,11 @@ $("#aboutBtn").onclick = () => {
 // Popout Map Tracker (the user, 2026-11-30, in place of "Hide all but Map"): the map in a window of its own,
 // to put on a second screen while the main window keeps everything else
 let PW = null;
-// The popout's address carries this page's build (dd4e9990a3, from tools/assemble.py), so a browser never shows it
+// The popout's address carries this page's build (8f4f0f86fb, from tools/assemble.py), so a browser never shows it
 // from a copy it kept of an older page (2026-12-02: the popout kept its side columns after an update), and the
 // button always (re)loads it: an open popout from an older page is brought up to date too.
 function openPopout() {
-  const u = new URL(location.href); u.search = "?popout&v=dd4e9990a3"; u.hash = "";
+  const u = new URL(location.href); u.search = "?popout&v=8f4f0f86fb"; u.hash = "";
   PW = window.open(u.href, "ootrr-popout-map", "popup=yes,width=1000,height=800");
   if (PW) try { PW.focus(); } catch (e) {}
   if (!PW) { $("#dlgBody").replaceChildren(h("h3", {}, "Popout Map Tracker"), h("p", {}, "The browser blocked the new window. Allow pop-ups for this page (the icon at the right end of the address bar), then click Popout Map Tracker again."), h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); }
@@ -8974,7 +8977,7 @@ function b64(u8) { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += 
 function saveDiag() {
   const { seed, ...state } = S;
   const rep = {
-    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261219.79", build: "dd4e9990a3",
+    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261219.79", build: "8f4f0f86fb",
     app: window.OOTRR_APP ? { version: window.OOTRR_APP.version || null, linux: !!window.OOTRR_APP.linux } : null,
     browser: navigator.userAgent, url: location.href.split("?")[0],
     seed: seed || null, state,
