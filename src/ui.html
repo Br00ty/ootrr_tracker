@@ -1415,7 +1415,10 @@ for (const n of [...((DATA.enemy_souls || {}).enemies || []), ...((DATA.enemy_so
   const label = n.replace(/ Soul$/, ""), id = "Soul_" + label.replace(/[^A-Za-z0-9]+/g, "_");
   ICON[n] = id; SOUL_PICS.set(n, [id, label]);
 }
-const ICON_IDS = new Set([...Object.values(ICON).flat(), ...ITEM_PICS.map((x) => x[1])]);
+// the pictures the game has (what loading the UI folder or a .nup fills in); the enemy soul slots aren't among them,
+// the game has no pictures for souls (they counted as 72 missing pictures that no load could find, 2026-12-19)
+const SOUL_IDS = new Set([...SOUL_PICS.values()].map((x) => x[0]));
+const ICON_IDS = new Set([...Object.values(ICON).flat(), ...ITEM_PICS.map((x) => x[1])].filter((id) => !SOUL_IDS.has(id)));
 // an item's picture for a shelf, or null (then its name is shown)
 function itemPic(item) {
   const n = String(item || "").replace(/^Buy /, "").replace(/ for \d+ Rupees$/, "").replace(/^Goron Tunic$|^Zora Tunic$/, (m) => m);
