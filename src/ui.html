@@ -357,6 +357,7 @@ h2 .tilehelp{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
     <div class="menu" id="trkMenu" hidden>
     <button class="btn" id="logicBtn" title="Show or hide the logic (region and rule) under every check">Show logic</button>
     <button class="btn" id="lockBtn" title="While auto-tracking (live or a watched save folder), the − and + of the Counters, Dungeon Keys and Silver Rupees can be hidden so a stray click can't change them. They work as usual when you aren't auto-tracking.">Lock counters while auto-tracking: off</button>
+    <button class="btn" id="pinShapeBtn" title="Map pins shaped like their check (a chest, a rupee, a Gold Skulltula...), or plain circles">Map pins: shapes</button>
     <button class="btn" id="iconBtn" title="Item pictures from OOTRR's icon cache, and the game's maps for the Map Tracker">Icons &amp; Maps</button>
     <button class="btn" id="raceBtn" title="Report your progress to an OOTRR race lobby: paste the tracker link from the lobby">Race lobby</button>
     <button class="btn" id="diagBtn" title="Saves a file with everything needed to look into a problem: your seed, the tracker's state, the last save it read, what live tracking saw and the last checks it ticked. Save it right when something looks wrong and send it with your report.">Save bug report file</button>
@@ -1297,6 +1298,7 @@ function render() {
   // with a seed its settings are fixed (the seed's name in the top bar still shows them)
   $("#setBtn").hidden = !!S.seed;
   const lb = $("#logicBtn"); lb.classList.toggle("on", !!S.showLogic); lb.textContent = S.showLogic ? "Hide logic" : "Show logic";
+  $("#pinShapeBtn").textContent = `Map pins: ${S.pinCircles ? "circles" : "shapes"}`;
   const kb = $("#lockBtn"); kb.classList.toggle("on", !!S.lockCounts); kb.textContent = `Lock counters while auto-tracking: ${S.lockCounts ? "on" : "off"}`;
   save();
   raceTick();
@@ -3130,7 +3132,7 @@ function pinGroups(key, list) {
     g.pie = pieOf(g.cs);
     g.id = g.cs.map(pinKey).join("|");
     const shapes = new Set(g.cs.map((c) => shapeOf(c.n)));
-    g.shape = shapes.size === 1 ? [...shapes][0] : null;
+    g.shape = !S.pinCircles && shapes.size === 1 ? [...shapes][0] : null;
   }
   return groups;
 }
@@ -4249,6 +4251,8 @@ $("#trkBtn").onclick = (e) => { e.stopPropagation(); $("#trkMenu").hidden = !$("
 document.addEventListener("click", (e) => { const m = $("#trkMenu"); if (!m.hidden && (!m.contains(e.target) || e.target.closest(".btn"))) m.hidden = true; });
 $("#logicBtn").onclick = () => { S.showLogic = !S.showLogic; render(); };
 $("#lockBtn").onclick = () => { S.lockCounts = !S.lockCounts; save(); render(); };
+// Tracker Settings > "Map pins": shaped (the default) or the old circles
+$("#pinShapeBtn").onclick = () => { S.pinCircles = !S.pinCircles; save(); render(); };
 $("#resetBtn").onclick = (e) => {
   const b = e.currentTarget;
   if (!armed) { b.textContent = "Click again to clear"; b.style.borderColor = "var(--red)"; armed = setTimeout(() => { armed = 0; b.textContent = "Reset progress"; b.style.borderColor = ""; }, 3000); return; }
