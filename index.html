@@ -282,6 +282,14 @@ body.popout .mapareas,body.popout .mapside{display:none!important}
 .pin:hover{transform:translate(-50%,-50%) scale(1.25);z-index:3}
 .pin.g{background:var(--green)}.pin.y{background:var(--yellow)}.pin.r{background:var(--red);color:#fff}.pin.done{background:var(--grey);opacity:.75}
 .pin.sel{outline:2px solid var(--gold);outline-offset:2px;z-index:3}
+/* a shaped pin: no circle, the shape's two layers instead (see PIN_SHAPES); the count sits on top */
+.pin.shaped{width:22px;height:22px;background:none!important;border:none;box-shadow:none;border-radius:0}
+.pin.shaped.many{width:26px;height:26px}
+.pin.shaped .shp{position:absolute;inset:0;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+.pin.shaped .shp.edge{background:#111}
+.pin.shaped.g .shp.fill{background:var(--green)}.pin.shaped.y .shp.fill{background:var(--yellow)}.pin.shaped.r .shp.fill{background:var(--red)}.pin.shaped.done .shp.fill{background:var(--grey)}
+.pin.shaped .pn{position:relative;z-index:1;color:#fff;font-size:10px;text-shadow:0 0 2px #000,0 0 2px #000,0 0 3px #000}
+.pin.shaped.sel{outline-offset:0;border-radius:4px}
 /* an item seen at a check (dragged onto it): a small picture on the pin's corner, and beside the check's name */
 .pin .pinseen{position:absolute;right:-19px;top:-19px;width:26px;height:26px;border-radius:5px;background:#000c;border:1px solid var(--gold);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--gold);font-size:12px}
 .pin .pinseen img{width:24px;height:24px;object-fit:contain}
@@ -5472,8 +5480,67 @@ function pinGroups(key, list) {
     g.st = g.cs[0].st;  // the best state among them: green if any is in logic
     g.pie = pieOf(g.cs);
     g.id = g.cs.map(pinKey).join("|");
+    const shapes = new Set(g.cs.map((c) => shapeOf(c.n)));
+    g.shape = shapes.size === 1 ? [...shapes][0] : null;
   }
   return groups;
+}
+// ---------- pin shapes (the user's call, 2026-12-19) ----------
+// A pin takes the shape of its kind of check (a chest, a rupee, a Gold Skulltula...); a stack takes it when all its
+// checks share one, else stays a circle. Outlines of our own (24x24): f = filled (even-odd, so holes show the dark edge
+// underneath as detail lines), s = stroked lines (legs, blades) and their width. Each is drawn twice as a mask: a dark
+// layer a little wider (the edge), the pin's colour on top.
+const PIN_SHAPES = {
+  chest: { f: "M3 11h18v9.5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM3 9.5C3 5.5 5 4 8 4h8c3 0 5 1.5 5 5.5V10H3zM10.5 12.5h3v4h-3z" },
+  rupee: { f: "M12 1.5 19 7v10l-7 5.5L5 17V7zM12 7l3 2.6v4.8L12 17l-3-2.6V9.6z" },
+  heart: { f: "M12 21.5C5 16 2 12.5 2 8.6 2 5.6 4.3 3.5 7 3.5c2.2 0 3.8 1.2 5 3 1.2-1.8 2.8-3 5-3 2.7 0 5 2.1 5 5.1 0 3.9-3 7.4-10 12.9z" },
+  key: { f: "M8 2.5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11zM8 5.8a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4zM11.2 11.2l2-2 9 9-2 2-1.6-1.6-1.6 1.6-1.6-1.6 1.6-1.6-1.2-1.2-1.6 1.6-1.6-1.6 1.6-1.6z" },
+  pot: { f: "M8 2.5h8v2.2h-1.6v1.6c3.6 1.2 5.6 4.2 5.6 7.8 0 4.6-3.4 7.9-8 7.9s-8-3.3-8-7.9c0-3.6 2-6.6 5.6-7.8V4.7H8zM7 12.2h10v1.8H7z" },
+  crate: { f: "M3 3h18v18H3zM6 6v12h12V6zM7.6 16.6 16.6 7.6 16.4 7.4 7.4 16.4z" },
+  grass: { s: "M5 22C5 16 3 12 1.5 9M9 22c0-7-1-11-3-15M12 22V3M15 22c0-7 1-11 3-15M19 22c0-6 2-10 3.5-13", w: 2.6 },
+  rock: { f: "M2.5 18.5 4.5 10l5-5.5 6 1 4.5 5 1.5 8-3 2.5H5.5zM9 9.5l2.5 3.5-1.5 4" },
+  spider: { f: "M12 6.5a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM12 11.5c2.6 0 4.2 2.4 4.2 5 0 3-1.9 5-4.2 5s-4.2-2-4.2-5c0-2.6 1.6-5 4.2-5z",
+            s: "M9.5 10 6 6.5 4.5 2M9 12.5 4.5 11 1.5 13M9 15l-4 2.5-1.5 4M14.5 10 18 6.5 19.5 2M15 12.5l4.5-1.5 3 2M15 15l4 2.5 1.5 4", w: 1.6 },
+  skull: { f: "M12 2c5 0 8.5 3.5 8.5 8 0 2.6-1.1 4.4-2.8 5.6v3.2a1.2 1.2 0 0 1-1.2 1.2H7.5a1.2 1.2 0 0 1-1.2-1.2v-3.2C4.6 14.4 3.5 12.6 3.5 10 3.5 5.5 7 2 12 2zM8.5 9a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM15.5 9a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM12 13.6l-1.3 2.4h2.6zM9.6 18.5h1.3V20H9.6zM13.1 18.5h1.3V20h-1.3z" },
+  bubble: { f: "M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8l-5.5 4.5V17H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM7 8.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zM12 8.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zM17 8.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z" },
+  tag: { f: "M2.5 4.5v7.3L12.7 22l9.3-9.3L11.8 2.5H4.5a2 2 0 0 0-2 2zM7.5 5.5a2 2 0 1 1 0 4 2 2 0 0 1 0-4z" },
+  leaf: { f: "M3 21C3 10 9 3.5 21.5 2.5 21 15 14 21 3 21zM5.5 19.3 17.5 6.8 16.8 6.2 4.8 18.7z" },
+  hive: { f: "M12 2c3 0 5 2 5.5 4.2 1.8.9 3 2.8 3 5 0 1.4-.4 2.6-1.1 3.6.7.8 1.1 1.8 1.1 2.9 0 1.8-1.3 3.3-3 3.3H6.5c-1.7 0-3-1.5-3-3.3 0-1.1.4-2.1 1.1-2.9-.7-1-1.1-2.2-1.1-3.6 0-2.2 1.2-4.1 3-5C7 4 9 2 12 2zM7 6.4h10V8H7zM4.6 11h14.8v1.6H4.6zM4.8 15.4h14.4V17H4.8zM10.2 21v-2.4a1.8 1.8 0 0 1 3.6 0V21z" },
+
+  crown: { f: "M2 7.5l5 4.5 5-8 5 8 5-4.5-2 11.5H4zM4.4 20.5h15.2V22H4.4z" },
+  note: { f: "M9 4 21 1.5v14.2a3.5 3 0 1 1-2.2-2.8V6.4L11.2 8v10.7A3.5 3 0 1 1 9 15.9z" },
+  cow: { f: "M6.5 4.5C5 3 3.3 2.8 1.5 3.5 2.5 5 4 6 6 6.4L7 8.5 2.8 9c-.8 1.5.3 3 2.2 3.2L7.2 12v4.3c0 3.4 2.2 5.7 4.8 5.7s4.8-2.3 4.8-5.7V12l2.2.2c1.9-.2 3-1.7 2.2-3.2L17 8.5l1-2.1c2-.4 3.5-1.4 4.5-2.9-1.8-.7-3.5-.5-5 1C16.2 3.8 14.3 3.4 12 3.4s-4.2.4-5.5 1.1zM9.3 8.6a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6zM14.7 8.6a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6zM10 16.5a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2zM14 16.5a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2z" },
+};
+// the shape for a kind of check (DATA.checks kind); things lying out in the open by what normally lies there
+const KIND_SHAPE = { chest: "chest", gs: "spider", pot: "pot", crate: "crate", grass: "grass", rock: "rock", enemy: "skull", npc: "bubble",
+  shop: "tag", scrub: "leaf", hive: "hive", boss: "crown", song: "note", cow: "cow", silver: "rupee" };
+function shapeOf(n) {
+  const k = (DATA.checks[n] || [])[1];
+  if (KIND_SHAPE[k]) return KIND_SHAPE[k];
+  if (k !== "free" && k !== "other") return null;
+  const v = DATA.vanilla[n] || "";
+  if (/^Rupees?\b/.test(v) || (!v && / Rupee\b/.test(n))) return "rupee";
+  if (/Heart/.test(v) || (!v && / Heart\b/.test(n))) return "heart";
+  if (/^Small Key\b/.test(v)) return "key";
+  if (/Grass/.test(n)) return "grass";
+  return null;
+}
+const SHAPE_URL = new Map();
+function shapeMask(name, edge) {
+  const key = name + (edge ? "+" : ""), sh = PIN_SHAPES[name];
+  if (SHAPE_URL.has(key)) return SHAPE_URL.get(key);
+  const e = edge ? 3.2 : 0, j = 'stroke-linejoin="round" stroke-linecap="round"';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 28 28">` +
+    (sh.f ? `<path d="${sh.f}" fill="#fff" fill-rule="${edge ? "nonzero" : "evenodd"}"${edge ? ` stroke="#fff" stroke-width="${e}" ${j}` : ""}/>` : "") +
+    (sh.s ? `<path d="${sh.s}" fill="none" stroke="#fff" stroke-width="${sh.w + e}" ${j}/>` : "") + `</svg>`;
+  const url = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+  SHAPE_URL.set(key, url);
+  return url;
+}
+// a pin's shape layers: the dark edge, then the pin's colour (or its pie of colours) cut to the shape
+function shapeLayers(name, pie) {
+  return [h("i", { class: "shp edge", style: `-webkit-mask-image:${shapeMask(name, true)};mask-image:${shapeMask(name, true)}` }),
+    h("i", { class: "shp fill", style: `-webkit-mask-image:${shapeMask(name, false)};mask-image:${shapeMask(name, false)}${pie ? `;background:${pie}` : ""}` })];
 }
 // ---------- Link on the map ----------
 // Where Link is: live from the Longshot helper every second, or where the last save read put him. Shown on the
@@ -5612,13 +5679,13 @@ function mapPins(area, key, list) {
   for (const g of groups) {
     const n = g.cs.length, open = pinOpen === g.id;
     fit.append(h("div", {
-      class: `pin ${g.st} ${n > 1 ? "many" : ""} ${g.pie ? "pie" : ""} ${open ? "sel" : ""} ${g.cs.some((c) => apHintOf(c.n)) ? "aphint" : ""}`, style: `left:${g.u * 100}%;top:${g.v * 100}%${g.pie ? `;background:${g.pie}` : ""}`,
+      class: `pin ${g.st} ${n > 1 ? "many" : ""} ${g.pie ? "pie" : ""} ${open ? "sel" : ""} ${g.cs.some((c) => apHintOf(c.n)) ? "aphint" : ""} ${g.shape ? "shaped" : ""}`, style: `left:${g.u * 100}%;top:${g.v * 100}%${g.pie && !g.shape ? `;background:${g.pie}` : ""}`,
       title: g.cs.map((c) => shownName(c.n) + (c.vanilla ? ` (${c.vanilla})` : "") + (seenAt(c.n) ? ` · saw ${seenAt(c.n)}` : "") + (apHintOf(c.n) ? `\n  ${apHintText(c.n)}` : "")).join("\n") + (n === 1 ? "\nDouble-click to mark it done" : "") + "\nDrop an item tile here to mark what you saw",
       onclick: (e) => { e.stopPropagation(); clearTimeout(clickTimer); const id = g.id; clickTimer = setTimeout(() => { pinOpen = pinOpen === id ? null : id; openCheck = null; renderMap(); }, 230); },
       ondblclick: (e) => { e.stopPropagation(); clearTimeout(clickTimer); if (n === 1) toggleDone(g.cs[0].n); },
       // a pin for one check takes the item; a pin for several opens, to drop it on the right one
       ...dropOn(n === 1 ? g.cs[0].n : null, () => { if (pinOpen !== g.id) { pinOpen = g.id; openCheck = null; renderMap(); } }),
-    }, n > 1 && left(g.cs) ? String(left(g.cs)) : "",
+    }, g.shape ? shapeLayers(g.shape, g.pie) : null, n > 1 && left(g.cs) ? h("span", { class: "pn" }, String(left(g.cs))) : "",
       seenBadge(g.cs.filter((x) => seenAt(x.n)), n > 1)));
     if (open) {
       const left = g.u > 0.6, top = g.v > 0.6;
@@ -6414,11 +6481,11 @@ $("#aboutBtn").onclick = () => {
 // Popout Map Tracker (the user, 2026-11-30, in place of "Hide all but Map"): the map in a window of its own,
 // to put on a second screen while the main window keeps everything else
 let PW = null;
-// The popout's address carries this page's build (7cac5d3020, from tools/assemble.py), so a browser never shows it
+// The popout's address carries this page's build (7955a7d03c, from tools/assemble.py), so a browser never shows it
 // from a copy it kept of an older page (2026-12-02: the popout kept its side columns after an update), and the
 // button always (re)loads it: an open popout from an older page is brought up to date too.
 function openPopout() {
-  const u = new URL(location.href); u.search = "?popout&v=7cac5d3020"; u.hash = "";
+  const u = new URL(location.href); u.search = "?popout&v=7955a7d03c"; u.hash = "";
   PW = window.open(u.href, "ootrr-popout-map", "popup=yes,width=1000,height=800");
   if (PW) try { PW.focus(); } catch (e) {}
   if (!PW) { $("#dlgBody").replaceChildren(h("h3", {}, "Popout Map Tracker"), h("p", {}, "The browser blocked the new window. Allow pop-ups for this page (the icon at the right end of the address bar), then click Popout Map Tracker again."), h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); }
@@ -7027,7 +7094,7 @@ function b64(u8) { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += 
 function saveDiag() {
   const { seed, ...state } = S;
   const rep = {
-    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "0.9.1", build: "7cac5d3020",
+    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "0.9.1", build: "7955a7d03c",
     app: window.OOTRR_APP ? { version: window.OOTRR_APP.version || null, linux: !!window.OOTRR_APP.linux } : null,
     browser: navigator.userAgent, url: location.href.split("?")[0],
     seed: seed || null, state,
