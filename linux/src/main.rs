@@ -315,7 +315,7 @@ impl Live {
         }
         // the new Longshot launcher (Dec 2026): <data>/Longshot/data/profiles/<profile>/saves/save, and the save
         // folders its own lists name ("user": the folder holding save/)
-        for prof in longshot_profiles() { roots.push(prof.join("saves/save")); }
+        for prof in longshot_profiles_from(self.last_exe.as_deref()) { roots.push(prof.join("saves/save")); }
         for u in launcher_folders("user") { roots.push(u.join("save")); }
         roots.push(home.join("Games/Longshot/user/save"));
         for emu in EMULATORS {
@@ -412,7 +412,7 @@ impl Live {
             roots.push(config.join(name).join("mods"));
         }
         // the new Longshot launcher: its profiles' mods, and the game folders its lists name
-        for prof in longshot_profiles() { roots.push(prof.join("mods")); }
+        for prof in longshot_profiles_from(self.last_exe.as_deref()) { roots.push(prof.join("mods")); }
         for f in launcher_folders("folder") { roots.push(f.join("mods")); }
         roots.push(home.join("Games/Longshot/mods"));
         if let Ok(rd) = fs::read_dir(home.join("Games/Longshot")) {
@@ -486,19 +486,67 @@ fn mount_line(log: &Path) -> Option<PathBuf> {
     }
     last
 }
-// the new Longshot launcher's profiles: <data>/Longshot/data/profiles/<profile> (saves, mods). Where it keeps them on
-// Linux isn't known for sure yet, so the usual places: XDG data and config, Longshot or longshot, with or without data/
-fn longshot_profiles() -> Vec<PathBuf> {
+// The new Longshot launcher's profiles: <Longshot data>/profiles/<profile> (saves, mods). The "Longshot data" folder
+// can be moved in the launcher (a Linux tester, 2026-12-20: ~/Games/longshot/profiles/p-224b12f1/mods/...), so it's
+// found from what points into it: the running game's program (<data>/versions/<id>/builds/<b>/longshot-game), the
+// launcher's version-locations/*.json ("folder": <data>/versions/<id>), and any folder path in the launcher's own
+// settings that holds a profiles folder; and the defaults.
+fn longshot_profiles_from(exe: Option<&Path>) -> Vec<PathBuf> {
     let home = PathBuf::from(std::env::var("HOME").unwrap_or_default());
     let data = xdg("XDG_DATA_HOME", &home, ".local/share");
     let config = xdg("XDG_CONFIG_HOME", &home, ".config");
-    let mut out = Vec::new();
-    for base in [&data, &config] {
-        for name in ["Longshot", "longshot", "LongshotLauncher"] {
-            for sub in ["data/profiles", "profiles"] {
-                if let Ok(rd) = fs::read_dir(base.join(name).join(sub)) { for e in rd.flatten() { if e.path().is_dir() { out.push(e.path()); } } }
-            }
+    let mut cands: Vec<PathBuf> = Vec::new();
+    let add_with_versions = |p: &Path, cands: &mut Vec<PathBuf>| {
+        cands.push(p.to_path_buf());
+        // .../versions/<id>[/builds/<b>[/...]]: the data folder is the one holding versions/
+        for a in p.ancestors() { if lower_name(a) == "versions" { if let Some(d) = a.parent() { cands.push(d.to_path_buf()); } break; } }
+    };
+    if let Some(e) = exe { add_with_versions(e, &mut cands); }
+    for dir in [data.join("LongshotLauncher"), config.join("LongshotLauncher")] {
+        for f in json_files(&dir, 2) {
+            for s in json_paths(&fs::read_to_string(&f).unwrap_or_default()) { add_with_versions(Path::new(&s), &mut cands); }
         }
+    }
+    for base in [&data, &config] {
+        for name in ["Longshot", "longshot", "LongshotLauncher"] { cands.push(base.join(name).join("data")); cands.push(base.join(name)); }
+    }
+    for g in ["Games/longshot", "Games/Longshot", "longshot", "Longshot"] { cands.push(home.join(g)); cands.push(home.join(g).join("data")); }
+    let mut out = Vec::new();
+    let mut seen = HashSet::new();
+    for c in cands {
+        if !seen.insert(c.clone()) { continue; }
+        if let Ok(rd) = fs::read_dir(c.join("profiles")) { for e in rd.flatten() { let p = e.path(); if p.is_dir() && !out.contains(&p) { out.push(p); } } }
+    }
+    out
+}
+// the *.json files in a folder and (depth) its sub-folders
+fn json_files(dir: &Path, depth: u32) -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    if let Ok(rd) = fs::read_dir(dir) {
+        for e in rd.flatten() {
+            let p = e.path();
+            if p.is_dir() { if depth > 0 { out.extend(json_files(&p, depth - 1)); } }
+            else if e.file_name().to_string_lossy().ends_with(".json") { out.push(p); }
+        }
+    }
+    out
+}
+// every absolute path written in a JSON text (its quoted strings, and "folder:<path>" ones)
+fn json_paths(text: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let b = text.as_bytes();
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] != b'"' { i += 1; continue; }
+        let mut j = i + 1;
+        let mut s = String::new();
+        while j < b.len() && b[j] != b'"' {
+            if b[j] == b'\\' && j + 1 < b.len() { j += 1; match b[j] { b'n' | b't' | b'r' => {} c => s.push(c as char) } } else { s.push(b[j] as char); }
+            j += 1;
+        }
+        let s = s.strip_prefix("folder:").unwrap_or(&s).to_string();
+        if s.starts_with('/') && s.len() > 1 { out.push(String::from_utf8(s.chars().map(|c| c as u8).collect()).unwrap_or(s)); }
+        i = j + 1;
     }
     out
 }
@@ -1062,6 +1110,26 @@ mod tests {
         let t = r#"{"profiles":[{"name":"x","folder":"/home/a/Games/LS","user":"/home/a/.local/share/Longshot/data/profiles/default/saves"}],"k":"folder:/home/a/Other\/Game"}"#;
         assert_eq!(json_strings(t, "folder"), vec!["/home/a/Games/LS".to_string(), "/home/a/Other/Game".to_string()]);
         assert_eq!(json_strings(t, "user"), vec!["/home/a/.local/share/Longshot/data/profiles/default/saves".to_string()]);
+    }
+    #[test]
+    fn data_folder() {
+        let t = r#"{"folder":"\/home\/a\/Games\/longshot\/versions\/edbd78","format":1,"x":"folder:/home/a/LS","n":"rel/path"}"#;
+        assert_eq!(json_paths(t), vec!["/home/a/Games/longshot/versions/edbd78".to_string(), "/home/a/LS".to_string()]);
+        // the tester's moved data folder, found from a version location and from the running game's program
+        let home = std::env::temp_dir().join("ootrr_home_test");
+        let _ = fs::remove_dir_all(&home);
+        let prof = home.join("Games/longshot/profiles/p-224b12f1");
+        fs::create_dir_all(prof.join("mods/local-ootrr-x")).unwrap();
+        fs::create_dir_all(home.join("elsewhere/data/profiles/p-1")).unwrap();
+        std::env::set_var("HOME", &home);
+        std::env::remove_var("XDG_DATA_HOME"); std::env::remove_var("XDG_CONFIG_HOME");
+        assert!(longshot_profiles_from(None).contains(&prof));
+        let exe = home.join("elsewhere/data/versions/abc/builds/default/longshot-game");
+        assert!(longshot_profiles_from(Some(&exe)).contains(&home.join("elsewhere/data/profiles/p-1")));
+        fs::create_dir_all(home.join(".local/share/LongshotLauncher/version-locations")).unwrap();
+        fs::create_dir_all(home.join("moved/profiles/p-2")).unwrap();
+        fs::write(home.join(".local/share/LongshotLauncher/version-locations/v.json"), format!("{{\"folder\":\"{}\"}}", home.join("moved/versions/abc").display())).unwrap();
+        assert!(longshot_profiles_from(None).contains(&home.join("moved/profiles/p-2")));
     }
     #[test]
     fn log_mount() {
