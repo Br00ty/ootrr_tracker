@@ -17,6 +17,9 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
+/* scrollbars in the tracker's colours (a Linux tester, 2026-12-20: GNOME drew light ones; Windows' WebView2 picks
+   its own dark ones) */
+html{scrollbar-color:#4a4434 var(--panel);color-scheme:dark}
 body{background:var(--bg);color:var(--ink);font:13px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column}
 button,select,input{font:inherit;color:inherit}
 header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
@@ -5987,24 +5990,33 @@ function linuxLongshotBox() {
       msg.textContent = "Starting…"; const r = await appCall("launch", { path: box.value.trim() });
       msg.textContent = r.ok ? "Started: live tracking connects once your save is loaded." : (r.why || "Couldn't start it."); } }, "Start Longshot");
     const parts = [];
+    const allow = h("button", { class: "btn", title: "Your desktop asks for your password once. After that the tracker can read Longshot however you start it.",
+      onclick: async () => { msg.textContent = "Waiting for your password…"; const r = await appCall("allow");
+        if (!r.ok) { msg.textContent = r.why || "It wasn't allowed."; return; }
+        msg.textContent = "Allowed. The tracker restarts itself…"; await appWaitBack(); location.reload(); } }, "Allow with my password");
+    const cancel = h("button", { class: "btn", onclick: async () => { await appCall("reopen", { cancel: "1" }); refresh(); } }, "Cancel");
     if (ls.blocked) {
-      parts.push(h("p", { style: "margin:0 0 6px;color:var(--text)" }, "Longshot was started outside the tracker, so Linux won't let the tracker read it. Pick one:"));
-      parts.push(h("div", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap" },
-        ls.waiting ? h("span", {}, "Save and close Longshot: the tracker opens it again right away. ",
-            h("button", { class: "btn", onclick: async () => { await appCall("reopen", { cancel: "1" }); refresh(); } }, "Cancel"))
-          : h("button", { class: "btn", style: "border-color:var(--gold)", onclick: async () => { const r = await appCall("reopen"); if (!r.ok) msg.textContent = r.why || ""; else refresh(); } }, "Reopen Longshot through the tracker"),
-        ls.allowed ? null : h("button", { class: "btn", title: "Your desktop asks for your password once, then the tracker can read Longshot however it was started (also after updates, with the same prompt)",
-          onclick: async () => { msg.textContent = "Waiting for your password…"; const r = await appCall("allow");
-            if (!r.ok) { msg.textContent = r.why || "It wasn't allowed."; return; }
-            msg.textContent = "Allowed. The tracker restarts itself…"; await appWaitBack(); location.reload(); } }, "Allow with my password"), msg));
+      parts.push(h("p", { style: "margin:0 0 6px;color:var(--ink)" }, "Longshot was opened outside the tracker, so Linux won't let the tracker read it."),
+        h("div", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap" },
+          ls.waiting ? h("span", {}, "Close Longshot and the tracker opens it again. ", cancel)
+            : h("button", { class: "btn", style: "border-color:var(--gold)", title: "Close Longshot after you click: the tracker opens it again by itself",
+                onclick: async () => { const r = await appCall("reopen"); if (!r.ok) msg.textContent = r.why || ""; else refresh(); } }, "Reopen it through the tracker"),
+          ls.allowed ? null : allow, msg));
     } else if (ls.waiting) {
-      parts.push(h("p", { style: "margin:0 0 6px" }, "Waiting for Longshot to close: the tracker opens it again right away. ",
-        h("button", { class: "btn", onclick: async () => { await appCall("reopen", { cancel: "1" }); refresh(); } }, "Cancel")));
+      parts.push(h("p", { style: "margin:0 0 6px" }, "Close Longshot and the tracker opens it again. ", cancel));
     }
-    parts.push(h("p", { style: "margin:8px 0 6px" }, ls.path ? "Your Longshot:" : "The tracker hasn't found Longshot yet. Start it once (from anywhere) and the tracker remembers where it is, or put its path here:"), box,
+    // allowed with the password: say so, and let it be undone (a tester, 2026-12-20: without an undo, the
+    // "through the tracker" way can't be tried again)
+    if (ls.allowed) parts.push(h("p", { style: "margin:0 0 6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap" },
+      h("span", {}, "You allowed the tracker to read Longshot with your password."),
+      h("button", { class: "btn", title: "Takes the permission back (the same password prompt). Then Longshot has to be opened through the tracker again.",
+        onclick: async () => { msg.textContent = "Waiting for your password…"; const r = await appCall("disallow");
+          if (!r.ok) { msg.textContent = r.why || "It wasn't undone."; return; }
+          msg.textContent = "Undone. The tracker restarts itself…"; await appWaitBack(); location.reload(); } }, "Undo"), ls.blocked ? null : msg));
+    parts.push(h("p", { style: "margin:8px 0 6px" }, ls.path ? "Your Longshot:" : "The tracker hasn't found Longshot yet. Open it once and the tracker remembers it, or put its path here:"), box,
       h("div", { style: "display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap" },
         ls.running ? null : start,
-        h("label", { style: "display:flex;gap:6px;align-items:center" }, auto, "Start Longshot whenever the tracker opens"), ls.blocked ? null : msg));
+        h("label", { style: "display:flex;gap:6px;align-items:center" }, auto, "Start Longshot whenever the tracker opens"), ls.blocked || ls.allowed ? null : msg));
     wrap.lastChild.replaceChildren(...parts);
   });
   return wrap;
@@ -6020,8 +6032,9 @@ function openLongshotApp() {
   $("#dlgBody").replaceChildren(...K(
     h("h3", {}, "Longshot: live tracking"),
     h("div", { style: "max-width:600px;line-height:1.55" },
-      h("p", {}, h("b", {}, "Your seed loads by itself: "), "OOTRR puts the seed file (Seed.ootrr) inside the mod it builds, and when you connect, ", "the app", " looks in your Longshot mods folder for it (an installed or a portable Longshot). No seed loaded yet: it's loaded for you. A different one: you're asked first. If your seed file is somewhere else, ", h("b", {}, "Load seed"), " still works as before."),
-      h("p", {}, "The app reads the game's memory while you play, so checks tick the moment you get them and the map follows Link from area to area and floor to floor. Items come from your newest save, which the app finds by itself. Works with ", h("b", {}, "Longshot"), " (and Hookshot) and with emulators like ", h("b", {}, "Lichii"), ". It only reads: it never changes the game or your files."),
+      // kept short (a Linux tester, 2026-12-20: "a lot of text")
+      h("p", {}, "While you play, the app reads the game's memory: checks tick as you get them and the map follows Link. It only reads, never changes the game or your files."),
+      h("p", {}, h("b", {}, "Your seed loads by itself"), " from the OOTRR mod in Longshot. Somewhere else? ", h("b", {}, "Load seed"), " still works."),
       liveStatus(),
       APP.linux ? linuxLongshotBox() : null,
       h("div", { style: "margin-top:8px" },
@@ -6030,7 +6043,7 @@ function openLongshotApp() {
       h("details", { open: noSave || !!appSaves, style: "margin-top:10px" },
         h("summary", { style: "cursor:pointer" }, h("b", {}, "Portable Longshot, or saves somewhere else?")),
         h("div", { style: "color:var(--dim);margin-top:6px" },
-          h("p", { style: "margin:0 0 6px" }, "The app looks in ", h("code", { class: "q" }, APP.linux ? "~/.local/share/Longshot/save" : "%APPDATA%\\Longshot\\save"), " and, for a portable Longshot, beside the running game (its ", h("code", { class: "q" }, "user"), " folder or the launcher's ", h("code", { class: "q" }, "LongshotLauncher-data"), "). If it still says no save was found, find the folder that holds ", h("code", { class: "q" }, "slot_00"), ", ", h("code", { class: "q" }, "slot_01"), " … (search your Longshot folder for ", h("code", { class: "q" }, "progress.sav"), ") and paste it, or any folder above it, here:"),
+          h("p", { style: "margin:0 0 6px" }, "The app finds your saves by itself (installed, portable, or the new Longshot launcher's). If it still says no save was found, paste the folder that holds ", h("code", { class: "q" }, "slot_00"), ", ", h("code", { class: "q" }, "slot_01"), "… (or any folder above it) here:"),
           box,
           h("div", { style: "display:flex;gap:8px;margin-top:6px" },
             h("button", { class: "btn", onclick: () => { appSetSaves(box.value); openLongshotApp(); } }, "Use this folder"),
