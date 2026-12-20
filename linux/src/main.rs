@@ -56,6 +56,7 @@ struct Game {
     mem: File,
     name: String,
     image: PathBuf, // the game's program (or its AppImage), to find a portable install's saves beside it
+    exe: PathBuf,   // the program itself (the launcher's longshot-game: its log names the save folder in use)
     base: u64,
     slot: u64,
     bool64: Option<u64>,
@@ -212,6 +213,9 @@ struct Live {
     last_image: Option<PathBuf>,
     mod_seed: Option<PathBuf>,
     next_mod_scan: Instant,
+    last_exe: Option<PathBuf>,
+    mounted: Option<PathBuf>,   // the save folder the running game mounted (its log), see mounted_save
+    mounted_check: Instant,
 }
 
 fn ptrace_scope() -> i32 { fs::read_to_string("/proc/sys/kernel/yama/ptrace_scope").ok().and_then(|s| s.trim().parse().ok()).unwrap_or(0) }
@@ -243,7 +247,8 @@ impl Live {
                 Ok(f) => f,
                 Err(e) => { if matches!(e.raw_os_error(), Some(1) | Some(13)) { blocked = true; } continue; }
             };
-            let mut g = Game { pid, mem, name, image, base: HOST_BASE, slot: GAMEDATA_SLOT, bool64: None, typed: HashMap::new(), typed_for: 0 };
+            let exe = fs::read_link(format!("/proc/{}/exe", pid)).unwrap_or_else(|_| image.clone());
+            let mut g = Game { pid, mem, name, image, exe, base: HOST_BASE, slot: GAMEDATA_SLOT, bool64: None, typed: HashMap::new(), typed_for: 0 };
             // a read that fails with "permission denied" also means ptrace is blocked
             let mut probe = [0u8; 1];
             if let Err(e) = g.mem.read_exact_at(&mut probe, HOST_BASE + GAMEDATA_SLOT) { if matches!(e.raw_os_error(), Some(1) | Some(13)) { blocked = true; continue; } }
@@ -251,6 +256,8 @@ impl Live {
             if ok {
                 println!("Reading {} (process {})", g.name, pid);
                 self.last_image = Some(g.image.clone());
+                self.last_exe = Some(g.exe.clone());
+                self.mounted_check = Instant::now() - Duration::from_secs(1);
                 self.next_save_scan = Instant::now() - Duration::from_secs(1);
                 self.game = Some(g);
                 self.why.clear();
@@ -299,13 +306,17 @@ impl Live {
     // ---------- the newest progress.sav ----------
     fn save_roots(&self) -> Vec<PathBuf> {
         let home = PathBuf::from(std::env::var("HOME").unwrap_or_default());
-        let data = std::env::var("XDG_DATA_HOME").map(PathBuf::from).unwrap_or_else(|_| home.join(".local/share"));
-        let config = std::env::var("XDG_CONFIG_HOME").map(PathBuf::from).unwrap_or_else(|_| home.join(".config"));
+        let data = xdg("XDG_DATA_HOME", &home, ".local/share");
+        let config = xdg("XDG_CONFIG_HOME", &home, ".config");
         let mut roots = Vec::new();
         for name in ["Longshot", "longshot", "Hookshot", "hookshot"] {
             roots.push(data.join(name).join("save"));
             roots.push(config.join(name).join("save"));
         }
+        // the new Longshot launcher (Dec 2026): <data>/Longshot/data/profiles/<profile>/saves/save, and the save
+        // folders its own lists name ("user": the folder holding save/)
+        for prof in longshot_profiles() { roots.push(prof.join("saves/save")); }
+        for u in launcher_folders("user") { roots.push(u.join("save")); }
         roots.push(home.join("Games/Longshot/user/save"));
         for emu in EMULATORS {
             roots.push(data.join(emu).join("nand/user/save"));
@@ -332,13 +343,49 @@ impl Live {
         if Instant::now() >= self.next_save_scan {
             self.next_save_scan = Instant::now() + Duration::from_secs(1);
             let mut best: Option<(SystemTime, PathBuf)> = None;
+            // the folder the running game mounted first (as the Windows helper): then no other install's newer save
+            // can take over, and the launcher's working copy (save-work) is read while the game runs
+            if let Some(m) = self.mounted_save() { find_newest(&m, 0, &mut best); }
             let mut seen = HashSet::new();
-            for root in self.save_roots() { if seen.insert(root.clone()) && root.is_dir() { find_newest(&root, 0, &mut best); } }
+            if best.is_none() { for root in self.save_roots() { if seen.insert(root.clone()) && root.is_dir() { find_newest(&root, 0, &mut best); } } }
             let now = best.map(|b| b.1);
             if now != self.newest { match &now { Some(p) => println!("Save: {}", p.display()), None => println!("No progress.sav found yet.") } }
             self.newest = now;
         }
         self.newest.clone().filter(|p| p.is_file())
+    }
+    // ---------- the save folder the running game mounted (as the Windows helper's MountedSave) ----------
+    // Longshot logs it: "<game folder>/diagnostics/logs/longshot_log.txt" has "fs: mounted save: -> <folder>" (the
+    // launcher build: the profile's saves/save-work/<id>, a working copy the launcher copies back when the game
+    // closes, so only it is current while the game runs). Only the newest log counts: older ones are older runs.
+    fn mounted_save(&mut self) -> Option<PathBuf> {
+        if self.game.is_none() { self.mounted = None; return None; }
+        if Instant::now() < self.mounted_check { return self.mounted.clone(); }
+        self.mounted_check = Instant::now() + Duration::from_secs(5);
+        let mut logs: Vec<(SystemTime, PathBuf)> = Vec::new();
+        let mut seen = HashSet::new();
+        for start in [self.last_exe.clone(), self.last_image.clone()].into_iter().flatten() {
+            let mut dir = start.parent().map(Path::to_path_buf);
+            for _ in 0..3 {
+                let d = match dir { Some(d) => d, None => break };
+                for sub in ["diagnostics/logs", "logs", "user/logs", ""] {
+                    let ld = if sub.is_empty() { d.clone() } else { d.join(sub) };
+                    if !seen.insert(ld.clone()) { continue; }
+                    if let Ok(rd) = fs::read_dir(&ld) {
+                        for e in rd.flatten() {
+                            let n = e.file_name().to_string_lossy().to_lowercase();
+                            if n.starts_with("longshot_log") && n.ends_with(".txt") { if let Ok(t) = e.metadata().and_then(|m| m.modified()) { logs.push((t, e.path())); } }
+                        }
+                    }
+                }
+                dir = d.parent().map(Path::to_path_buf);
+            }
+        }
+        logs.sort_by(|a, b| b.0.cmp(&a.0));
+        let found = logs.first().and_then(|(_, log)| mount_line(log)).filter(|p| p.is_dir());
+        if found != self.mounted { if let Some(p) = &found { println!("The game's save folder (its log): {}", p.display()); } }
+        self.mounted = found;
+        self.mounted.clone()
     }
     fn saves(&mut self) -> String {
         let seed = self.mod_seed_json();
@@ -351,8 +398,8 @@ impl Live {
     // and $OOTRR_MODS (several with ':'). Only one OOTRR mod is meant to be on at a time: the newest seed file wins
     fn mod_roots(&self) -> Vec<PathBuf> {
         let home = PathBuf::from(std::env::var("HOME").unwrap_or_default());
-        let data = std::env::var("XDG_DATA_HOME").map(PathBuf::from).unwrap_or_else(|_| home.join(".local/share"));
-        let config = std::env::var("XDG_CONFIG_HOME").map(PathBuf::from).unwrap_or_else(|_| home.join(".config"));
+        let data = xdg("XDG_DATA_HOME", &home, ".local/share");
+        let config = xdg("XDG_CONFIG_HOME", &home, ".config");
         let mut roots = Vec::new();
         let up = |start: Option<PathBuf>, n: usize, roots: &mut Vec<PathBuf>| {
             let mut dir = start;
@@ -364,6 +411,9 @@ impl Live {
             roots.push(data.join(name).join("mods"));
             roots.push(config.join(name).join("mods"));
         }
+        // the new Longshot launcher: its profiles' mods, and the game folders its lists name
+        for prof in longshot_profiles() { roots.push(prof.join("mods")); }
+        for f in launcher_folders("folder") { roots.push(f.join("mods")); }
         roots.push(home.join("Games/Longshot/mods"));
         if let Ok(rd) = fs::read_dir(home.join("Games/Longshot")) {
             for a in rd.flatten().map(|e| e.path()).filter(|p| p.is_dir()) {
@@ -421,6 +471,75 @@ impl Live {
     }
 }
 
+// the last "fs: mounted save: -> <folder>" line of a Longshot log (it comes early; stop after 8 MB)
+fn mount_line(log: &Path) -> Option<PathBuf> {
+    use std::io::{BufRead, BufReader};
+    const KEY: &str = "fs: mounted save: -> ";
+    let f = File::open(log).ok()?;
+    let mut last = None;
+    let mut read = 0usize;
+    for line in BufReader::new(f).split(b'\n').flatten() {
+        read += line.len() + 1;
+        let s = String::from_utf8_lossy(&line);
+        if let Some(i) = s.find(KEY) { let v = s[i + KEY.len()..].trim().trim_matches('"').to_string(); if !v.is_empty() { last = Some(PathBuf::from(v)); } }
+        if read > 8 << 20 { break; }
+    }
+    last
+}
+// the new Longshot launcher's profiles: <data>/Longshot/data/profiles/<profile> (saves, mods). Where it keeps them on
+// Linux isn't known for sure yet, so the usual places: XDG data and config, Longshot or longshot, with or without data/
+fn longshot_profiles() -> Vec<PathBuf> {
+    let home = PathBuf::from(std::env::var("HOME").unwrap_or_default());
+    let data = xdg("XDG_DATA_HOME", &home, ".local/share");
+    let config = xdg("XDG_CONFIG_HOME", &home, ".config");
+    let mut out = Vec::new();
+    for base in [&data, &config] {
+        for name in ["Longshot", "longshot", "LongshotLauncher"] {
+            for sub in ["data/profiles", "profiles"] {
+                if let Ok(rd) = fs::read_dir(base.join(name).join(sub)) { for e in rd.flatten() { if e.path().is_dir() { out.push(e.path()); } } }
+            }
+        }
+    }
+    out
+}
+// folders the Longshot launcher's own lists name (its *.json: "folder:<game folder>" / "folder": "...", "user": "...")
+fn launcher_folders(key: &str) -> Vec<PathBuf> {
+    let home = PathBuf::from(std::env::var("HOME").unwrap_or_default());
+    let data = xdg("XDG_DATA_HOME", &home, ".local/share");
+    let config = xdg("XDG_CONFIG_HOME", &home, ".config");
+    let mut out: Vec<PathBuf> = Vec::new();
+    for dir in [data.join("LongshotLauncher"), config.join("LongshotLauncher")] {
+        let rd = match fs::read_dir(&dir) { Ok(r) => r, Err(_) => continue };
+        for e in rd.flatten() {
+            if !e.file_name().to_string_lossy().ends_with(".json") { continue; }
+            let text = fs::read_to_string(e.path()).unwrap_or_default();
+            for v in json_strings(&text, key) { let p = PathBuf::from(v); if p.is_absolute() && !out.contains(&p) { out.push(p); } }
+        }
+    }
+    out
+}
+// the string values of "key": "..." in a JSON text, and for "folder" also the "folder:<path>" strings
+fn json_strings(text: &str, key: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let unq = |s: &str| s.replace("\\/", "/").replace("\\\\", "\\");
+    let pat = format!("\"{}\"", key);
+    let mut i = 0;
+    while let Some(k) = text[i..].find(&pat) {
+        let mut j = i + k + pat.len();
+        let rest = text[j..].trim_start();
+        j = text.len() - rest.len();
+        if rest.starts_with(':') {
+            let r2 = rest[1..].trim_start();
+            if r2.starts_with('"') { if let Some(end) = r2[1..].find('"') { out.push(unq(&r2[1..1 + end])); } }
+        }
+        i = j.max(i + k + 1);
+    }
+    if key == "folder" {
+        let mut i = 0;
+        while let Some(k) = text[i..].find("\"folder:") { let s = i + k + 8; if let Some(end) = text[s..].find('"') { out.push(unq(&text[s..s + end])); } i = s; }
+    }
+    out
+}
 fn lower_keep(p: &Path) -> String { p.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_default() }
 
 // the newest .ootrr / .apootrr under a mods folder (not inside a mod's romfs or exefs)
@@ -527,9 +646,13 @@ fn js(s: &str) -> String {
 }
 
 // ---------- the app's own files (~/.local/share/ootrr-tracker, like %LOCALAPPDATA%\OOTRR Tracker) ----------
+// an XDG folder: the variable when it's set to an absolute path (some desktops leave it empty), else under home
+fn xdg(var: &str, home: &Path, rel: &str) -> PathBuf {
+    std::env::var(var).ok().map(PathBuf::from).filter(|p| p.is_absolute()).unwrap_or_else(|| home.join(rel))
+}
 fn data_dir() -> PathBuf {
     let home = PathBuf::from(std::env::var("HOME").unwrap_or_else(|_| "/tmp".into()));
-    let d = std::env::var("XDG_DATA_HOME").map(PathBuf::from).unwrap_or_else(|_| home.join(".local/share")).join("ootrr-tracker");
+    let d = xdg("XDG_DATA_HOME", &home, ".local/share").join("ootrr-tracker");
     let _ = fs::create_dir_all(&d);
     d
 }
@@ -544,7 +667,8 @@ fn self_path() -> PathBuf {
 // ---------- starting Longshot from the tracker (so Linux lets the tracker read it) ----------
 fn is_longshot_file(p: &Path) -> bool {
     let n = lower_name(p);
-    p.is_file() && (n.starts_with("longshot") || n.starts_with("hookshot")) && !n.ends_with(".zip") && !n.ends_with(".tar.gz") && !n.ends_with(".txt") && !n.ends_with(".log")
+    // longshot-game is the game the launcher builds and starts itself: started on its own it has no profile or mods
+    p.is_file() && (n.starts_with("longshot") || n.starts_with("hookshot")) && !n.starts_with("longshot-game") && !n.ends_with(".zip") && !n.ends_with(".tar.gz") && !n.ends_with(".txt") && !n.ends_with(".log")
         && (n.ends_with(".appimage") || fs::metadata(p).map(|m| m.permissions().mode() & 0o111 != 0).unwrap_or(false))
 }
 // a Longshot seen running is remembered, so the tracker can start it the next time
@@ -574,6 +698,13 @@ fn allow_with_password(file: &Path) -> Result<(), String> {
     let pkexec = which("pkexec").ok_or("this system has no password prompt for apps (pkexec)")?;
     let ok = Command::new(pkexec).arg(&setcap).arg("cap_sys_ptrace=eip").arg(file).stdin(Stdio::null()).status().map(|s| s.success()).unwrap_or(false);
     if ok { write_setting("allowed.txt", "1"); Ok(()) } else { Err("it wasn't allowed (the password prompt was closed, or this folder doesn't keep file permissions)".into()) }
+}
+// undo it: take the right back off the file (the same password prompt)
+fn disallow_with_password(file: &Path) -> Result<(), String> {
+    let setcap = ["/usr/sbin/setcap", "/sbin/setcap", "/usr/bin/setcap", "/bin/setcap"].iter().map(PathBuf::from).find(|p| p.is_file()).ok_or("this system has no setcap")?;
+    let pkexec = which("pkexec").ok_or("this system has no password prompt for apps (pkexec)")?;
+    let ok = Command::new(pkexec).arg(&setcap).arg("-r").arg(file).stdin(Stdio::null()).status().map(|s| s.success()).unwrap_or(false);
+    if ok { write_setting("allowed.txt", "0"); Ok(()) } else { Err("it wasn't undone (the password prompt was closed)".into()) }
 }
 fn game_running() -> bool {
     fs::read_dir("/proc").map(|d| d.flatten().any(|e| e.file_name().to_str().and_then(|s| s.parse::<u32>().ok()).map(|pid| pid != std::process::id() && classify(pid).is_some()).unwrap_or(false))).unwrap_or(false)
@@ -769,6 +900,10 @@ fn app_call(app: &Arc<App>, path: &str, q: &HashMap<String, String>) -> (&'stati
             Ok(()) => { *app.restart.lock().unwrap() = true; ("200 OK", "{\"ok\":true}".into()) }
             Err(e) => ("200 OK", format!("{{\"ok\":false,\"why\":{}}}", js(&e))),
         },
+        "/app/disallow" => match disallow_with_password(&self_path()) {
+            Ok(()) => { *app.restart.lock().unwrap() = true; ("200 OK", "{\"ok\":true}".into()) }
+            Err(e) => ("200 OK", format!("{{\"ok\":false,\"why\":{}}}", js(&e))),
+        },
         "/app/launch" => {
             let p = q.get("path").map(PathBuf::from).or_else(longshot_path);
             match p {
@@ -821,7 +956,7 @@ fn open_window(url: &str) -> Option<Child> {
 // a menu entry with the tracker's icon, so it can be found and pinned like any app
 fn install_desktop_entry() {
     let home = PathBuf::from(std::env::var("HOME").unwrap_or_default());
-    let data = std::env::var("XDG_DATA_HOME").map(PathBuf::from).unwrap_or_else(|_| home.join(".local/share"));
+    let data = xdg("XDG_DATA_HOME", &home, ".local/share");
     let icon = data_dir().join("icon.png");
     let _ = fs::write(&icon, ICON);
     let apps = data.join("applications");
@@ -830,6 +965,32 @@ fn install_desktop_entry() {
     let _ = fs::write(apps.join("ootrr-tracker.desktop"), entry);
 }
 
+// ---------- keeping Longshot "started by the tracker" ----------
+// Linux (Yama ptrace_scope 1) lets the tracker read only its own descendants. The Longshot launcher may start the game
+// in the background (its own child goes away, the game is left without a parent), and then the game isn't the
+// tracker's any more. As a "child subreaper" the tracker takes such orphans back (prctl PR_SET_CHILD_SUBREAPER), so
+// the game stays its descendant. Orphans that end are reaped here, so they don't linger as zombies.
+extern "C" { fn prctl(option: i32, arg2: u64, arg3: u64, arg4: u64, arg5: u64) -> i32; fn waitpid(pid: i32, status: *mut i32, options: i32) -> i32; }
+static WINDOW_PID: AtomicU64 = AtomicU64::new(0);
+fn become_subreaper() {
+    const PR_SET_CHILD_SUBREAPER: i32 = 36;
+    unsafe { prctl(PR_SET_CHILD_SUBREAPER, 1, 0, 0, 0); }
+    std::thread::spawn(|| loop {
+        std::thread::sleep(Duration::from_secs(5));
+        let me = std::process::id().to_string();
+        let rd = match fs::read_dir("/proc") { Ok(r) => r, Err(_) => continue };
+        for e in rd.flatten() {
+            let pid: i32 = match e.file_name().to_str().and_then(|s| s.parse().ok()) { Some(p) => p, None => continue };
+            if pid as u64 == WINDOW_PID.load(Ordering::Relaxed) { continue; }   // the window is waited for by main
+            let st = fs::read_to_string(format!("/proc/{}/stat", pid)).unwrap_or_default();
+            // "pid (comm) S ppid ...": state and parent after the last ')'
+            let after = match st.rfind(')') { Some(i) => &st[i + 1..], None => continue };
+            let mut it = after.split_whitespace();
+            let (state, ppid) = (it.next().unwrap_or(""), it.next().unwrap_or(""));
+            if state == "Z" && ppid == me { let mut s = 0; unsafe { waitpid(pid, &mut s, 1); } }   // WNOHANG
+        }
+    });
+}
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     if args.iter().any(|a| a == "--version") { println!("OOTRR Tracker {}", VERSION); return; }
@@ -846,13 +1007,14 @@ fn main() {
         }
     };
     println!("OOTRR Tracker {} for Linux: {}", VERSION, url);
+    become_subreaper();
     install_desktop_entry();
     if read_setting("longshot-auto.txt") != "0" && !game_running() {
         if let Some(p) = longshot_path() { let _ = launch_longshot(&p); }
     }
 
     let app = Arc::new(App {
-        live: Mutex::new(Live { game: None, next_scan: Instant::now(), why: NOT_RUNNING.into(), last_json: None, last_read: Instant::now(), newest: None, next_save_scan: Instant::now(), last_image: None, mod_seed: None, next_mod_scan: Instant::now() }),
+        live: Mutex::new(Live { game: None, next_scan: Instant::now(), why: NOT_RUNNING.into(), last_json: None, last_read: Instant::now(), newest: None, next_save_scan: Instant::now(), last_image: None, mod_seed: None, next_mod_scan: Instant::now(), last_exe: None, mounted: None, mounted_check: Instant::now() }),
         last_seen: AtomicU64::new(now_secs()),
         restart: Mutex::new(false),
         reopen: Mutex::new(None),
@@ -863,6 +1025,7 @@ fn main() {
     }
 
     let mut window = if headless { None } else { open_window(&url) };
+    if let Some(c) = &window { WINDOW_PID.store(c.id() as u64, Ordering::Relaxed); }
     if window.is_none() && !headless { let _ = Command::new("xdg-open").arg(&url).stdout(Stdio::null()).stderr(Stdio::null()).spawn(); }
     loop {
         std::thread::sleep(Duration::from_millis(500));
@@ -888,5 +1051,22 @@ fn main() {
         // in an ordinary browser tab (or after an update's restart) nothing tells us the window closed: the page
         // pings every 30 seconds, so stop after two minutes without a request
         if window.is_none() && now_secs().saturating_sub(app.last_seen.load(Ordering::Relaxed)) > 120 { return; }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn launcher_json() {
+        let t = r#"{"profiles":[{"name":"x","folder":"/home/a/Games/LS","user":"/home/a/.local/share/Longshot/data/profiles/default/saves"}],"k":"folder:/home/a/Other\/Game"}"#;
+        assert_eq!(json_strings(t, "folder"), vec!["/home/a/Games/LS".to_string(), "/home/a/Other/Game".to_string()]);
+        assert_eq!(json_strings(t, "user"), vec!["/home/a/.local/share/Longshot/data/profiles/default/saves".to_string()]);
+    }
+    #[test]
+    fn log_mount() {
+        let p = std::env::temp_dir().join("ootrr_log_test.txt");
+        fs::write(&p, "a\n[info] fs: mounted save: -> /home/a/.local/share/Longshot/data/profiles/default/saves/save-work/acc\nb\n").unwrap();
+        assert_eq!(mount_line(&p), Some(PathBuf::from("/home/a/.local/share/Longshot/data/profiles/default/saves/save-work/acc")));
     }
 }
