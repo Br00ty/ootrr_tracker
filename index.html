@@ -4994,7 +4994,7 @@ const PIN_FIXES = {
   "Spirit Temple (entrance)": { place: "DesertColossus", u: 0.255, v: 0.49 },
   "Bottom of the Well (entrance)": { place: "KakarikoVillage", u: 0.6, v: 0.51 },
   "Ice Cavern (entrance)": { place: "ZoraFountain", u: 0.5853, v: 0.1657 },
-  "Gerudo Proving Ground (entrance)": { place: "GerudoFortress", u: 0.349, v: 0.5054 },  // placed in game (2026-11-26)
+  "Gerudo Proving Ground (entrance)": { place: "GerudoFortress", u: 0.2604, v: 0.6042 },  // placed by the user (2026-12-20)
   "Ganon's Castle (entrance)": { place: "GanonCastle", u: 0.45, v: 0.16 },
   // dungeons (placed in game): bosses and their hearts, and spots OOTRR has no pin for
   "Deku Tree Queen Gohma Heart": { place: "InsideTheDekuTree_B2", u: 0.5551, v: 0.7826 },
@@ -6493,11 +6493,11 @@ $("#aboutBtn").onclick = () => {
 // Popout Map Tracker (the user, 2026-11-30, in place of "Hide all but Map"): the map in a window of its own,
 // to put on a second screen while the main window keeps everything else
 let PW = null;
-// The popout's address carries this page's build (580cef55cd, from tools/assemble.py), so a browser never shows it
+// The popout's address carries this page's build (8025ffa0be, from tools/assemble.py), so a browser never shows it
 // from a copy it kept of an older page (2026-12-02: the popout kept its side columns after an update), and the
 // button always (re)loads it: an open popout from an older page is brought up to date too.
 function openPopout() {
-  const u = new URL(location.href); u.search = "?popout&v=580cef55cd"; u.hash = "";
+  const u = new URL(location.href); u.search = "?popout&v=8025ffa0be"; u.hash = "";
   PW = window.open(u.href, "ootrr-popout-map", "popup=yes,width=1000,height=800");
   if (PW) try { PW.focus(); } catch (e) {}
   if (!PW) { $("#dlgBody").replaceChildren(h("h3", {}, "Popout Map Tracker"), h("p", {}, "The browser blocked the new window. Allow pop-ups for this page (the icon at the right end of the address bar), then click Popout Map Tracker again."), h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); }
@@ -7108,7 +7108,7 @@ function b64(u8) { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += 
 function saveDiag() {
   const { seed, ...state } = S;
   const rep = {
-    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "0.9.1", build: "580cef55cd",
+    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "0.9.1", build: "8025ffa0be",
     app: window.OOTRR_APP ? { version: window.OOTRR_APP.version || null, linux: !!window.OOTRR_APP.linux } : null,
     browser: navigator.userAgent, url: location.href.split("?")[0],
     seed: seed || null, state,
