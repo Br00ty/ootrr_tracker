@@ -2495,7 +2495,11 @@ function floorOfCheck(n, dungeon) {
 // a dungeon floor's map key ("DodongoCavern_1F") → [dungeon, floor]
 const FLOOR_KEY = /^([A-Za-z]+)_(B\d|\dF)$/;
 // a map picture's frame in the world: [camera x, camera z, width] (OOTRR's index; these two built in)
-const capOf = (place) => CAPS[place] || CAPS[`${place}_Child`] || CAPS[`${place}_Adult`] || { LonLonRanch: [-86, 239, 276], HyruleField: [-23, 197, 736] }[place];
+// The game's own frame for Outside Ganon's Castle (MapCaptureInfo entry 30: camera x 61, z 297, height 268). OOTRR's
+// map index gives that map Hyrule Castle's frame (the game's Hyrule Castle menu entry also lists the GanonCastle
+// banc), which puts Link far below the map there, so he vanished (the user, 2026-12-20, Windows and Linux).
+const CAP_FIX = { GanonCastle: [61, 297, 268] };
+const capOf = (place) => CAP_FIX[place] || CAPS[place] || CAPS[`${place}_Child`] || CAPS[`${place}_Adult`] || { LonLonRanch: [-86, 239, 276], HyruleField: [-23, 197, 736] }[place];
 // a spot on one map's picture → the same ground on another map's picture (project.rs uv), or null
 function respot(from, to, u, v) {
   const a = capOf(from), b = capOf(to), K = 2000 / 1440;
