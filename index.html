@@ -6811,7 +6811,11 @@ function floorOfCheck(n, dungeon) {
 // a dungeon floor's map key ("DodongoCavern_1F") → [dungeon, floor]
 const FLOOR_KEY = /^([A-Za-z]+)_(B\d|\dF)$/;
 // a map picture's frame in the world: [camera x, camera z, width] (OOTRR's index; these two built in)
-const capOf = (place) => CAPS[place] || CAPS[`${place}_Child`] || CAPS[`${place}_Adult`] || { LonLonRanch: [-86, 239, 276], HyruleField: [-23, 197, 736] }[place];
+// The game's own frame for Outside Ganon's Castle (MapCaptureInfo entry 30: camera x 61, z 297, height 268). OOTRR's
+// map index gives that map Hyrule Castle's frame (the game's Hyrule Castle menu entry also lists the GanonCastle
+// banc), which puts Link far below the map there, so he vanished (the user, 2026-12-20, Windows and Linux).
+const CAP_FIX = { GanonCastle: [61, 297, 268] };
+const capOf = (place) => CAP_FIX[place] || CAPS[place] || CAPS[`${place}_Child`] || CAPS[`${place}_Adult`] || { LonLonRanch: [-86, 239, 276], HyruleField: [-23, 197, 736] }[place];
 // a spot on one map's picture → the same ground on another map's picture (project.rs uv), or null
 function respot(from, to, u, v) {
   const a = capOf(from), b = capOf(to), K = 2000 / 1440;
@@ -8211,11 +8215,11 @@ $("#aboutBtn").onclick = () => {
 // Popout Map Tracker (the user, 2026-11-30, in place of "Hide all but Map"): the map in a window of its own,
 // to put on a second screen while the main window keeps everything else
 let PW = null;
-// The popout's address carries this page's build (3e5ba5b076, from tools/assemble.py), so a browser never shows it
+// The popout's address carries this page's build (257d40f3f3, from tools/assemble.py), so a browser never shows it
 // from a copy it kept of an older page (2026-12-02: the popout kept its side columns after an update), and the
 // button always (re)loads it: an open popout from an older page is brought up to date too.
 function openPopout() {
-  const u = new URL(location.href); u.search = "?popout&v=3e5ba5b076"; u.hash = "";
+  const u = new URL(location.href); u.search = "?popout&v=257d40f3f3"; u.hash = "";
   PW = window.open(u.href, "ootrr-popout-map", "popup=yes,width=1000,height=800");
   if (PW) try { PW.focus(); } catch (e) {}
   if (!PW) { $("#dlgBody").replaceChildren(h("h3", {}, "Popout Map Tracker"), h("p", {}, "The browser blocked the new window. Allow pop-ups for this page (the icon at the right end of the address bar), then click Popout Map Tracker again."), h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); }
@@ -8980,7 +8984,7 @@ function b64(u8) { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += 
 function saveDiag() {
   const { seed, ...state } = S;
   const rep = {
-    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261219.79", build: "3e5ba5b076",
+    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261219.79", build: "257d40f3f3",
     app: window.OOTRR_APP ? { version: window.OOTRR_APP.version || null, linux: !!window.OOTRR_APP.linux } : null,
     browser: navigator.userAgent, url: location.href.split("?")[0],
     seed: seed || null, state,
