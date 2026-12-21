@@ -2498,10 +2498,9 @@ const FLOOR_KEY = /^([A-Za-z]+)_(B\d|\dF)$/;
 // Outside Ganon's Castle's map frame, measured: OOTRR's map index gives the GanonCastle map Hyrule Castle's frame (the
 // game's Hyrule Castle menu entry lists the GanonCastle banc and its texture), which put Link far below the map, and
 // the game's own GanonCastle capture entry ([61, 297, 268]) doesn't fit the picture either. Fitted 2026-12-21 to Link
-// standing live on two pins, the OGC Gold Skulltula (x 77.8, z 328.4 → 0.6094, 0.3068) and Ganon's Castle's entrance
-// (x 57.7, z 312.7 → 0.45, 0.16), and the Great Fairy pin (0.7104, 0.2027) against OOTRR's x 94.8, z 319.2: all
-// within 2% of the map.
-const CAP_FIX = { GanonCastle: [63.7, 347.3, 139.1] };
+// standing live on three pins: the OGC Gold Skulltula (x 77.8, z 328.4 → 0.6094, 0.3068), Ganon's Castle's entrance
+// (x 57.7, z 312.7 → 0.45, 0.16) and the OGC Great Fairy (x 89.8, z 320.0 → 0.7104, 0.2027): all within 2% of the map.
+const CAP_FIX = { GanonCastle: [63.4, 346.3, 130.3] };
 const capOf = (place) => CAP_FIX[place] || CAPS[place] || CAPS[`${place}_Child`] || CAPS[`${place}_Adult`] || { LonLonRanch: [-86, 239, 276], HyruleField: [-23, 197, 736] }[place];
 // a spot on one map's picture → the same ground on another map's picture (project.rs uv), or null
 function respot(from, to, u, v) {
