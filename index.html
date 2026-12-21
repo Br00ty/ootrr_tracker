@@ -6776,10 +6776,12 @@ function floorOfCheck(n, dungeon) {
 // a dungeon floor's map key ("DodongoCavern_1F") → [dungeon, floor]
 const FLOOR_KEY = /^([A-Za-z]+)_(B\d|\dF)$/;
 // a map picture's frame in the world: [camera x, camera z, width] (OOTRR's index; these two built in)
-// The game's own frame for Outside Ganon's Castle (MapCaptureInfo entry 30: camera x 61, z 297, height 268). OOTRR's
-// map index gives that map Hyrule Castle's frame (the game's Hyrule Castle menu entry also lists the GanonCastle
-// banc), which puts Link far below the map there, so he vanished (the user, 2026-12-20, Windows and Linux).
-const CAP_FIX = { GanonCastle: [61, 297, 268] };
+// Outside Ganon's Castle's map frame, measured: OOTRR's map index gives the GanonCastle map Hyrule Castle's frame (the
+// game's Hyrule Castle menu entry lists the GanonCastle banc and its texture), which put Link far below the map, and
+// the game's own GanonCastle capture entry ([61, 297, 268]) doesn't fit the picture either. Measured 2026-12-21: Link
+// standing at the OGC Gold Skulltula (live: x 77.8, z 328.4) on its pin (0.6094, 0.3068), and the Great Fairy pin
+// (0.7104, 0.2027) against OOTRR's x 94.8, z 319.2 for the scale.
+const CAP_FIX = { GanonCastle: [59.4, 351.8, 168] };
 const capOf = (place) => CAP_FIX[place] || CAPS[place] || CAPS[`${place}_Child`] || CAPS[`${place}_Adult`] || { LonLonRanch: [-86, 239, 276], HyruleField: [-23, 197, 736] }[place];
 // a spot on one map's picture → the same ground on another map's picture (project.rs uv), or null
 function respot(from, to, u, v) {
@@ -8180,11 +8182,11 @@ $("#aboutBtn").onclick = () => {
 // Popout Map Tracker (the user, 2026-11-30, in place of "Hide all but Map"): the map in a window of its own,
 // to put on a second screen while the main window keeps everything else
 let PW = null;
-// The popout's address carries this page's build (eb3d3a113c, from tools/assemble.py), so a browser never shows it
+// The popout's address carries this page's build (9d5641556c, from tools/assemble.py), so a browser never shows it
 // from a copy it kept of an older page (2026-12-02: the popout kept its side columns after an update), and the
 // button always (re)loads it: an open popout from an older page is brought up to date too.
 function openPopout() {
-  const u = new URL(location.href); u.search = "?popout&v=eb3d3a113c"; u.hash = "";
+  const u = new URL(location.href); u.search = "?popout&v=9d5641556c"; u.hash = "";
   PW = window.open(u.href, "ootrr-popout-map", "popup=yes,width=1000,height=800");
   if (PW) try { PW.focus(); } catch (e) {}
   if (!PW) { $("#dlgBody").replaceChildren(h("h3", {}, "Popout Map Tracker"), h("p", {}, "The browser blocked the new window. Allow pop-ups for this page (the icon at the right end of the address bar), then click Popout Map Tracker again."), h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); }
@@ -8831,7 +8833,7 @@ function b64(u8) { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += 
 function saveDiag() {
   const { seed, ...state } = S;
   const rep = {
-    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261219.79", build: "eb3d3a113c",
+    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "1.0.0-nightly.20261219.79", build: "9d5641556c",
     app: window.OOTRR_APP ? { version: window.OOTRR_APP.version || null, linux: !!window.OOTRR_APP.linux } : null,
     browser: navigator.userAgent, url: location.href.split("?")[0],
     seed: seed || null, state,
