@@ -1,7 +1,7 @@
 //! The rooms whose checks a gossip hint names by the way in (1.0.0-nightly.76, hints/area.rs area_in): a check in a boss
 //! room is told in the dungeon whose boss door leads there, one in a grotto in the area of the hole that leads there.
 //! As area.rs rooms(): every location of the logic with all spots, Grotto Shuffle and the scrubs (and the enemy item
-//! spots), the boss rooms' only when the plain logic has them.
+//! spots), the boss rooms' only when the plain logic has them; the others apart as "rooms82" (.82: told by the door too).
 //! Prints JSON: {"rooms": {location: room}, "boss": [[room, area]] (BOSSES order), "grotto": [[name, area]] (GROTTOS order)}
 fn q(s: &str) -> String { format!("\"{}\"", s.replace('\\', "\\\\").replace('"', "\\\"")) }
 fn main() {
@@ -16,8 +16,11 @@ fn main() {
     let foes: Vec<(String, String)> = e.placements.iter().filter_map(|p| Some((p.drop.clone()?, p.region.clone()?))).collect();
     let all: Vec<(String, String)> = w.locs.iter().map(|l| (l.name.clone(), w.regions[l.region].name.clone())).chain(foes).collect();
     let mut rooms = std::collections::BTreeMap::new();
+    // the boss rooms' checks only the settings add (grass, pots): before 1.0.0-nightly.82 area.rs rooms() left them
+    // out (told by their own area); since .82 they're told by the door's dungeon too. Listed apart, for .82+ seeds
+    let mut rooms82 = std::collections::BTreeMap::new();
     for (n, r) in all {
-        if !(few.loc(&n).is_some() || BOSSES.iter().all(|b| b.room != r)) { continue; }
+        if !(few.loc(&n).is_some() || BOSSES.iter().all(|b| b.room != r)) { rooms82.entry(n).or_insert(r); continue; }
         if BOSSES.iter().any(|b| b.room == r) || ootrr_core::grotto_shuffle::index(&r).is_some() { rooms.entry(n).or_insert(r); }
     }
     // hints/mix.rs sort_areas: a location area_in can't place is put by the seed's own world (area::atlas, the
@@ -34,5 +37,6 @@ fn main() {
     let bs: Vec<String> = BOSSES.iter().map(|b| format!("[{},{}]", q(b.room), area(b.dungeon))).collect();
     let gs: Vec<String> = GROTTOS.iter().map(|g| format!("[{},{}]", q(g.name), area(g.name))).collect();
     let at: Vec<String> = atlas.iter().map(|(n, a)| format!("{}:{}", q(n), q(a))).collect();
-    println!("{{\"rooms\":{{{}}},\"boss\":[{}],\"grotto\":[{}],\"atlas\":{{{}}}}}", rs_.join(","), bs.join(","), gs.join(","), at.join(","));
+    let r82: Vec<String> = rooms82.iter().map(|(n, r)| format!("{}:{}", q(n), q(r))).collect();
+    println!("{{\"rooms\":{{{}}},\"rooms82\":{{{}}},\"boss\":[{}],\"grotto\":[{}],\"atlas\":{{{}}}}}", rs_.join(","), r82.join(","), bs.join(","), gs.join(","), at.join(","));
 }
