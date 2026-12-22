@@ -1,5 +1,5 @@
 {
- "generator":"ootrr-core 1.0.0-nightly.20261219.79",
+ "generator":"ootrr-core 1.0.0-nightly.20261221.82",
  "regions":[
   {
    "n":"Root",
@@ -17089,6 +17089,18 @@
    "tag":"common"
   },
   {
+   "num":603,
+   "id":"invisible_enemies",
+   "kind":"choice",
+   "default":"default",
+   "wire":"default",
+   "deps":[],
+   "label":"Invisible Enemies",
+   "group":"difficulty",
+   "tag":"common",
+   "choices":["default","none"]
+  },
+  {
    "num":605,
    "id":"shuffle_boss_souls",
    "kind":"choice",
@@ -18359,6 +18371,7 @@
   "fairy_wallet_adult":{"_":"Great Fairies Adult Wallet Weight"},
   "fairy_wallet_giant":{"_":"Great Fairies Giant Wallet Weight"},
   "fairy_wallet_affordable":{"_":"Great Fairies Affordable Prices"},
+  "invisible_enemies":{"default":"Default","none":"None","_":"Invisible Enemies"},
   "shuffle_boss_souls":{"off":"Off","dungeons":"Dungeon bosses","_":"Shuffle Boss Souls"},
   "shuffle_ganon_soul":{"_":"Shuffle Ganondorf's Soul"},
   "shuffle_enemy_souls":{"_":"Shuffle Enemy Souls"},
@@ -19006,6 +19019,11 @@
   "fairy_wallet_adult":{"_":"How often a Great Fairy price needs the Adult's wallet. Untested in game."},
   "fairy_wallet_giant":{"_":"How often a Great Fairy price needs the Giant's wallet. Untested in game."},
   "fairy_wallet_affordable":{"_":"Each price is the lowest one its wallet allows: 0, 5, 205 or 505 rupees. Untested in game."},
+  "invisible_enemies":{
+   "default":"Some enemies can only be seen through the Lens of Truth.",
+   "none":"Every enemy can be seen without the Lens.",
+   "_":"Default: some enemies can only be seen through the Lens of Truth, as in the game. None: every enemy can be seen without the Lens. Untested in game."
+  },
   "shuffle_boss_souls":{
    "off":"Every dungeon boss is there as usual.",
    "dungeons":"The eight dungeon bosses each need their soul.",
@@ -19085,7 +19103,7 @@
    "armos":"Armos",
    "beamos":"Beamos, Long-Range Beamos",
    "biri":"Bari, Biri",
-   "bubble":"Blue Bubble, Green Bubble, Big Green Bubble, Red Bubble, White Bubble",
+   "bubble":"Blue Bubble, Green Bubble, Big Green Bubble, White Bubble",
    "dark_link":"Dark Link",
    "dead_hand":"Dead Hand",
    "deku_baba":"Deku Baba, Withered Deku Baba",
@@ -19299,10 +19317,9 @@
   {
    "id":"max_rando",
    "name":"Max Rando",
-   "tip":"The highest Randomness. Items are placed with no logic check, so the seed may need glitches or be impossible.",
+   "tip":"The highest Randomness.",
    "order":60,
    "settings":{
-    "logic_rules":"no_logic",
     "starting_age":"random",
     "open_forest":"open",
     "open_kakariko":"open",
@@ -19465,10 +19482,9 @@
   {
    "id":"max_rando_and_difficulty",
    "name":"Max Rando and Max Difficulty",
-   "tip":"The highest Randomness and Difficulty together. Any hit kills Link, and the seed may need glitches or be impossible.",
+   "tip":"The highest Randomness and Difficulty together. Link starts with one heart and any hit kills him.",
    "order":80,
    "settings":{
-    "logic_rules":"no_logic",
     "starting_age":"random",
     "open_forest":"open",
     "open_kakariko":"open",
@@ -28119,7 +28135,7 @@
     },
     {
      "label":"Enemy behavior",
-     "ids":["enemy_backup","more_enemies","enemy_randomizer","minibosses_anywhere","random_enemy_sizes","enemy_gates","volvagia_roams"],
+     "ids":["enemy_backup","more_enemies","enemy_randomizer","minibosses_anywhere","random_enemy_sizes","enemy_gates","volvagia_roams","invisible_enemies"],
      "items":[
       {"id":"enemy_backup"},
       {"id":"more_enemies"},
@@ -28127,7 +28143,8 @@
       {"id":"minibosses_anywhere"},
       {"id":"random_enemy_sizes"},
       {"id":"enemy_gates"},
-      {"id":"volvagia_roams"}
+      {"id":"volvagia_roams"},
+      {"id":"invisible_enemies"}
      ]
     },
     {"label":"Allowed Enemies","ids":["enemy_groups"],"items":[{"id":"enemy_groups"}]},
@@ -31872,6 +31889,20 @@
     "ZR Storms Grotto Pot 2":"ZR Storms Grotto",
     "ZR Storms Grotto Pot 3":"ZR Storms Grotto",
     "ZR Storms Grotto Pot 4":"ZR Storms Grotto"
+   },
+   "rooms82":{
+    "Deku Tree Gohma's Boss Room Grass 1":"Queen Gohma Boss Room",
+    "Deku Tree Gohma's Boss Room Grass 2":"Queen Gohma Boss Room",
+    "Deku Tree Gohma's Boss Room Grass 3":"Queen Gohma Boss Room",
+    "Deku Tree Gohma's Boss Room Grass 4":"Queen Gohma Boss Room",
+    "Deku Tree Gohma's Boss Room Grass 5":"Queen Gohma Boss Room",
+    "Deku Tree Gohma's Boss Room Grass 6":"Queen Gohma Boss Room",
+    "Deku Tree Gohma's Boss Room Grass 7":"Queen Gohma Boss Room",
+    "Deku Tree Gohma's Boss Room Grass 8":"Queen Gohma Boss Room",
+    "Spirit Temple Before Twinrova's Platform Hall Pot 1":"Twinrova Boss Room",
+    "Spirit Temple Before Twinrova's Platform Hall Pot 2":"Twinrova Boss Room",
+    "Spirit Temple Before Twinrova's Platform Hall Pot 3":"Twinrova Boss Room",
+    "Spirit Temple Before Twinrova's Platform Hall Pot 4":"Twinrova Boss Room"
    },
    "boss":[
     ["Queen Gohma Boss Room","the Deku Tree"],
