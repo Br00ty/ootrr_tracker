@@ -2018,7 +2018,7 @@
    "n":"Deku Tree Compass Room",
    "l":{
     "Deku Tree Compass Chest":"True",
-    "Deku Tree Compass Room Crawl Spot High Chest":"True",
+    "Deku Tree Compass Room Crawl Spot High Chest":"is_child",
     "Deku Tree GS Compass Room":"                 (can_use(Slingshot) or can_use(Boomerang)) and (adult_attack or can_child_attack)"
    },
    "x":{"Deku Tree Lobby":"True"},
@@ -11306,7 +11306,7 @@
   "Deku Tree Slingshot Chest":["Deku Tree","chest","Deku Tree Slingshot Room","True"],
   "Deku Tree Slingshot Room Side Chest":["Deku Tree","chest","Deku Tree Slingshot Room","True"],
   "Deku Tree Compass Chest":["Deku Tree","chest","Deku Tree Compass Room","True"],
-  "Deku Tree Compass Room Crawl Spot High Chest":["Deku Tree","chest","Deku Tree Compass Room","True"],
+  "Deku Tree Compass Room Crawl Spot High Chest":["Deku Tree","chest","Deku Tree Compass Room","is_child"],
   "Deku Tree GS Compass Room":["Deku Tree","gs","Deku Tree Compass Room","(can_use(Slingshot) or can_use(Boomerang)) and (adult_attack or can_child_attack)"],
   "Deku Tree Basement Chest":["Deku Tree","chest","Deku Tree Basement","True"],
   "Deku Tree GS Basement Gate":["Deku Tree","gs","Deku Tree Basement","adult_attack or can_child_attack or (can_use(Slingshot) and can_use(Boomerang))"],
@@ -32635,7 +32635,8 @@
     "LW GC Shortcut Grotto Adult Grass 7":["adult_cut","is_adult and can_cut_shrubs"],
     "HF Cow Grotto Adult Grass 1":["adult_cut","is_adult and can_cut_shrubs"],
     "HF Cow Grotto Adult Grass 2":["adult_cut","is_adult and can_cut_shrubs"],
-    "DMT Cow Grotto Grass (Adult)":["adult_cut","is_adult and can_cut_shrubs"]
+    "DMT Cow Grotto Grass (Adult)":["adult_cut","is_adult and can_cut_shrubs"],
+    "Deku Tree Compass Room Crawl Spot High Chest":["True","is_child"]
    },
    "gone":{
     "Fire Temple Boulder Maze Upper Enemy 2":{
@@ -32726,7 +32727,8 @@
     "enemy_kill_rules=on":{
      "can_kill_big_octo":["has_soul(Octorok) and ((has_sword and can_use(Boomerang)))","has_soul(Octorok) and has_soul(Shabom) and ((has_sword and can_use(Boomerang)))"]
     }
-   }
+   },
+   "late":{"build":"1.0.0-nightly.20261223.85","commit":"5fa921a","rules":{"Deku Tree Compass Room Crawl Spot High Chest":["True","is_child"]}}
   },
   "names":[
    ["Kokiri Forest",[]],
