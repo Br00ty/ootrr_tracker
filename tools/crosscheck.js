@@ -34,7 +34,9 @@ kits.souls={...kits.late,'Time Travel':1}; for (const n of [...data.enemy_souls.
 kits.halfsouls={...kits.late,'Time Travel':1}; [...data.enemy_souls.enemies,...data.enemy_souls.regional].forEach((n,i)=>{ if(i%2===0) kits.halfsouls[n]=1; });
 let bad=0;
 const LIST=['default','keysanity','wild','dungeons','dungeons_plain','rewards','rewards_own','door08a','door08b','door08c','prel08','night1','night2','night3','night4','night5','night6','night7','night8','night9','night10','night11','night12','night13','night14','night15','night16','night17','bridge6','bridge3','block1','block2','night18','night19','night20','night21','night22','night23','bosses','bosses_age','tcg','grottos','grottos_er','souls','souls_regional','souls_kills','enemy_items','enemy_items_souls','limited_ammo','enemies','enemies_grottos','enemies_sword','enemy_items_plain','enemy_items_regional','gold_souls','gold_regional','gold_souls_er','dampe_day','ageless_all','ageless_some','ageless_child'];
-for (const f of (process.env.ONLY ? process.env.ONLY.split(',') : LIST)) {
+// every seed in the folder: the list's order first, then any the list doesn't name (the hint seeds were left out)
+const ALL=[...LIST, ...fs.readdirSync(SEEDS).filter((x)=>x.endsWith('.ootrr')).map((x)=>x.slice(0,-6)).filter((x)=>!LIST.includes(x)).sort()].filter((x)=>fs.existsSync(`${SEEDS}/${x}.ootrr`));
+for (const f of (process.env.ONLY ? process.env.ONLY.split(',') : ALL)) {
   const text=fs.readFileSync(`${SEEDS}/${f}.ootrr`,'utf8'); const sd=Seed.parseFile(text,data);
   const settings=Seed.applySwitches(data.settings,sd.switches);
   if (PLAN) {
@@ -45,7 +47,9 @@ for (const f of (process.env.ONLY ? process.env.ONLY.split(',') : LIST)) {
   // the shops' rules as the page adds them (Seed.shopFixes): since 1.0.0-nightly.47 OOTRR's world has them on every
   // shelf (slice/logic.rs world_with; shops/logic.rs world with the seed's shelves)
   const loc_fixes=Seed.shopFixes(data,sd.placements,sd.shops,sd.vals&&sd.vals.shuffle_child_wallet===true);
-  const w=E.buildWorld({...data,loc_fixes},settings,Seed.patchesOf(sd.switches));
+  // PAGE=1: the world the page builds, with the tracker's own corrections to OOTRR's logic (Seed.withFixes), to list
+  // where the page parts from OOTRR on purpose
+  const w=process.env.PAGE?E.buildWorld(Seed.withFixes(data,sd.vals,sd.placements,sd.shops,sd.generator),settings,Seed.patchesOf(sd.switches)):E.buildWorld({...data,loc_fixes},settings,Seed.patchesOf(sd.switches));
   // the dungeon doors, then (after nightly .56) the boss doors, which share the seed's entrances map
   { const lay=Seed.applyEntrances(w,data.entrances,Seed.dungeonDoors(sd.entrances),data.entr_roll); Seed.applyBosses(E,w,Seed.bossPairing(sd.entrances),data.entr_roll,lay,sd.generator); Seed.applyGrottos(w,Seed.grottoPairing(sd.entrances)); }
   Seed.applySpawns(w,data.spawn_spots,sd.spawns);

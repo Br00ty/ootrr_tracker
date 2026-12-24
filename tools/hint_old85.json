@@ -455,6 +455,10 @@
   "DMT Cow Grotto Grass (Adult)": [
    "adult_cut",
    "is_adult and can_cut_shrubs"
+  ],
+  "Deku Tree Compass Room Crawl Spot High Chest": [
+   "True",
+   "is_child"
   ]
  },
  "gone": {
@@ -808,6 +812,16 @@
    "can_kill_big_octo": [
     "has_soul(Octorok) and ((has_sword and can_use(Boomerang)))",
     "has_soul(Octorok) and has_soul(Shabom) and ((has_sword and can_use(Boomerang)))"
+   ]
+  }
+ },
+ "late": {
+  "build": "1.0.0-nightly.20261223.85",
+  "commit": "5fa921a",
+  "rules": {
+   "Deku Tree Compass Room Crawl Spot High Chest": [
+    "True",
+    "is_child"
    ]
   }
  }

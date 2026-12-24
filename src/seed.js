@@ -1027,7 +1027,9 @@ const AGELESS = ["ageless_kokiri_sword", "ageless_master_sword", "ageless_giants
   // and the HF GS South Gossip Stone Grotto Crate pin are beside it). The game warps by spot, so a seed's "Grotto X": "Y"
   // means the hole at X's spot leads to Y's spot; the user, 2026-12-10: DMT Cow Grotto → "HF South Gossip Stone Grotto"
   // landed in the grotto South of LLR Tower. Reported to REALAZK
-  const GROTTO_SITE_SWAP = [["HF South Gossip Stone Grotto", "HF Grotto South of LLR Tower"]];
+  // (the tracker swapped those two back by spot until 2026-12-24; it now follows OOTRR's names 1-to-1, the user's call,
+  // and the swap is in the report to REALAZK)
+  const GROTTO_SITE_SWAP = [];
   function siteGrotto(i) {
     const n = GROTTOS[i][0];
     for (const [a, b] of GROTTO_SITE_SWAP) { if (n === a) return grottoIndex(b); if (n === b) return grottoIndex(a); }
@@ -1438,16 +1440,35 @@ const AGELESS = ["ageless_kokiri_sword", "ageless_master_sword", "ageless_giants
   // removed spot with its check, hash and rule, and the name it came after in each list (the picker's order);
   // newTerms = the kill gates .85 added (by index); spots = [old, new] of the enemy spots whose rule changed;
   // switchHelpers = [old, new] of the switch helpers it changed
-  const OLD85 = new WeakMap();
-  function withOld85(data) {
-    if (OLD85.has(data)) return OLD85.get(data);
-    const O = data.hints.old85.rules || {}, G = data.hints.old85.gone || {}, NT = data.hints.old85.newTerms || {}, SP = data.hints.old85.spots || {};
+  const OLD85 = new WeakMap(), LATE = new WeakMap();
+  // rules = { location: [old, new] }: the old rule where a location still has the new one, in the base regions and
+  // the switches' patches (a switch's own change to a rule stays)
+  function oldRules(data, O) {
     const fixL = (l) => { let o = null; for (const [n, r] of Object.entries(l || {})) { const e = O[n.split(" @ ")[0]]; if (e && r === e[1]) (o = o || { ...l })[n] = e[0]; } return o || l; };
     const regions = (data.regions || []).map((r) => (r.l ? { ...r, l: fixL(r.l) } : r));
     const patches = {};
     for (const [k, v] of Object.entries(data.patches || {})) {
       const nv = {}; for (const [rn, rv] of Object.entries(v || {})) nv[rn] = rv && rv.l ? { ...rv, l: fixL(rv.l) } : rv; patches[k] = nv;
     }
+    return { regions, patches };
+  }
+  // late = { build, commit, rules }: a fix OOTRR made on its nightly branch after that build was tagged (its website
+  // runs the branch and writes "<build>.g<commit>"). Seeds from the tagged build itself, with no commit after the
+  // version, were made before the fix
+  function lateSeed(generator, late) {
+    const g = String(generator || ""), v = (/(\d+\.\d+\.\d+\S*)/.exec(g) || [])[1] || "";
+    return v === late.build || v === late.build + ".";
+  }
+  function withRules(data, rules) {
+    if (LATE.has(data)) return LATE.get(data);
+    const out = { ...data, ...oldRules(data, rules) };
+    LATE.set(data, out);
+    return out;
+  }
+  function withOld85(data) {
+    if (OLD85.has(data)) return OLD85.get(data);
+    const O = data.hints.old85.rules || {}, G = data.hints.old85.gone || {}, NT = data.hints.old85.newTerms || {}, SP = data.hints.old85.spots || {};
+    const { regions, patches } = oldRules(data, O);
     // helpers a switch turns on whose rule .85 changed (Big Octo also asks for the Shabom Soul with enemy kill rules)
     const SH = data.hints.old85.switchHelpers || {}, switch_helpers = { ...data.switch_helpers };
     for (const [sw, hs] of Object.entries(SH)) if (switch_helpers[sw]) {
@@ -1480,6 +1501,7 @@ const AGELESS = ["ageless_kokiri_sword", "ageless_master_sword", "ageless_giants
   }
   function hintAreas(E, data, sd, areaOf, valuable, leads, n53) {
     if (olderThan(sd.generator, NIGHTLY85) && data.hints && data.hints.old85) data = withOld85(data);
+    else if (data.hints && data.hints.old85 && data.hints.old85.late && lateSeed(sd.generator, data.hints.old85.late)) data = withRules(data, data.hints.old85.late.rules);
     const none = { hero: [], fool: [] };
     hintAreas.required = []; hintAreas.requiredLocs = new Set();
     let w;
@@ -1594,193 +1616,22 @@ const AGELESS = ["ageless_kokiri_sword", "ageless_master_sword", "ageless_giants
     return { hero: keys.filter((a) => by.get(a).hero), fool: keys.filter((a) => !by.get(a).valuable && by.get(a).shuffled >= data.hints.mix.n.FOOL_SPOTS) };
   }
 
-  // Corrections the tracker makes to OOTRR's logic (still needed in 0.8.2), where it lets you do something the game doesn't.
-  // vals: the seed's (or manual) setting values. Returns a copy of data for Engine.buildWorld.
-  //  1. Shops left vanilla: OOTRR adds a shop item's own requirements (a bottle for potions, fish, bugs,
-  //     Poes, fairies and Blue Fire; a wallet for the price; its bomb rule for Bombchus) only when shops are
-  //     shuffled (shops/logic.rs extra()). Without them the logic buys Bugs with no bottle and plants them
-  //     at the bean patch Gold Skulltulas. The same rules, from OOTRR's own table, apply to the vanilla shelves.
-  //  2. "Bombchus in logic (experimental)": Bombchus count without a Bomb Bag, which OOTRR's own note says
-  //     didn't work in its test; the game needs a Bomb Bag. found_bombchus asks for one. Only for seeds before
-  //     1.0.0-nightly.40: from .40 the Bombchu Bag is its own pouch and Bombchus work without a Bomb Bag, so
-  //     OOTRR's rule (Bombs = Bomb_Bag or Bombchus with the bag) stands (the user, 2026-12-05: the Fire Temple
-  //     Big Lava Room Blocked Door Chest stayed out of logic with the Bombchu Bag)
-  const FIXES = [
-    "Shop items that need a bottle, a bigger wallet or OOTRR's Bombchu rule require them on every shelf that keeps its normal item (OOTRR only adds these to shuffled shelves), so Bugs from a Potion Shop need a bottle.",
-    "Bombchus need a Bomb Bag, even with Bombchus in logic (experimental) on (seeds before 1.0.0-nightly.40, which have no Bombchu Bag).",
-    "GC Rolling Goron as Adult is adult only: OOTRR's rule only asks that he was stopped, so it let child collect the prize too.",
-    "Kak Anju Trade Pocket Cucco is adult only: OOTRR's rule is the 'Cojiro Access' event, which either age can use once it has happened.",
-    "LW Trade Cojiro and LW Trade Odd Potion are adult only: OOTRR's rules are trade events ('Odd Mushroom Access', 'Poachers Saw Access') either age can use once they have happened.",
-    "Adult trade quest checks need the trade item you hand in there (Pocket Egg, Cojiro, Odd Mushroom, Odd Potion, Poacher's Saw, Broken Sword, Prescription, Eyeball Frog, Eyedrops), found or marked: OOTRR's logic assumes the chain from the vanilla trades.",
-    "Market Bombchu Bowling Bombchus needs nothing: the alley lends you its own Bombchus. OOTRR asks for Bombchus of your own (found_bombchus).",
-    "HF Ocarina of Time Item and Song from Ocarina of Time need no Ocarina when Zelda's Escape is Not Required. OOTRR asks for an Ocarina.",
-    "HF GS Lone Tree East of LLR can be taken by child or adult Link, adult with a weapon of his own (a sword, the Hammer, Bombs, the Bow or Din's Fire). OOTRR has it child only.",
-    "Spirit Temple Early Adult Right Chest needs Song of Time as well as the room's silver rupees.",
-    "Spirit Temple GS Boulder Room doesn't need Song of Time. OOTRR has it needing it.",
-    "Ganons Castle Shadow Trial Front Chest can also be reached with the Bow (OOTRR's coming fix).",
-    "GF GS Top Floor needs no Gerudo Membership Card (OOTRR's strict Skulltula rules guess it does).",
-    "Kak Impas House Cow is played to from the back room only (Kak Impas House Back, like the Freestanding PoH). OOTRR also allows the front room.",
-    "Water Temple Map Chest needs no Zelda's Lullaby.",
-    "Child can go into the HF South Gossip Stone Grotto once adult has opened it (with the Hammer or Bombs).",
-    "Death Mountain Summit can't be reached on the Death Mountain bean plant (OOTRR: adult with a planted or pre-planted bean).",
-    "Spirit Temple Child Climb North Chest is child only (OOTRR also lets adult take it).",
-    "LH Adult Lakebed Water Temple Gate Blue Rupee and its four Green Rupees need the Iron Boots or the Silver Scale (OOTRR: the Iron Boots for the Green Rupees, nothing for the Blue Rupee).",
-    "LLR Tower Vines GS can be taken by both ages: the Boomerang as child, the Hookshot as adult (OOTRR: Boomerang only).",
-    "Bottom of the Well Basement Silver Rupee Behind Rocks (OOTRR: ... Ladders Top) is behind rocks you blow up, so it needs explosives. OOTRR has it with no requirement.",
-  ];
-  // rules the tracker uses instead of OOTRR's (confirmed in game)
-  const OWN_RULES = {
-    // (KF West Ledge Chest: 20261123.5 has its own bean route, is_adult and here(can_plant_bean), in the Lost
-    // Woods; the tracker follows OOTRR's updated rule)
-    // (DMC Below Fire Temple Entrance Green Rupee 1 and Red Rupee, were DMC Fire Temple Entrance ...: the Longshot, the
-    // user 2026-11-19/22 and 12-10; 1.0.0-nightly.69 has is_adult and can_use(Longshot) for both, so ours are dropped)
-    // (HF Grotto Near Zora River Green Rupee 1-3, our HF East Rupee Grotto: 0.9.0-nightly.20261125.9 put them in a
-    // grotto region of their own that needs can_open_bomb_grotto, so OOTRR's logic covers the explosive)
-    // confirmed in game 2026-11-21: won with the game's rental Bombchus and no Bomb Bag or Bombchus of your own
-    // (OOTRR: found_bombchus; in 0.8 the alley is open from the start, the First and Second Prize are already True)
-    "Market Bombchu Bowling Bombchus": "True",
-    // the user, 2026-12-10: the Boomerang gets the Watchtower skulltula too (OOTRR: Slingshot or has_bombchus or the
-    // trick with Sticks or the Kokiri Sword)
-    "Kak GS Watchtower": "is_child and can_get_night_gs and (Slingshot or Boomerang or has_bombchus or (logic_kakariko_tower_gs and (Sticks or Kokiri_Sword)))",
-    // the user, 2026-12-10: child gets the Colossus tree skulltula with the Boomerang (OOTRR: can_use(Longshot), adult only)
-    "Colossus GS Tree": "can_get_night_gs and (can_use(Longshot) or can_use(Boomerang))",
-    // the user, 2026-12-06 (watched live): playing Song of Storms to the frogs on its own gives this check's item
-    // (OOTRR: all six frog songs, the original's ocarina game)
-    "ZR Frogs Ocarina Game": "is_child and can_play(Song_of_Storms)",
-    // the user, 2026-12-06: a Bombchu stops the rolling Goron too (OOTRR: is_child and Bomb_Bag)
-    "GC Rolling Goron as Child": "is_child and (Bomb_Bag or has_bombchus)",
-    // (DMT GS Bean Patch: a Strength upgrade, not Bombs, the user 2026-12-06; 1.0.0-nightly.69's rule is
-    // (Progressive_Strength_Upgrade, 1), so the tracker follows OOTRR's)
-    // (Graveyard Heart Piece Grave Chest: no Sun's Song, the user 2026-11-25; OOTRR made it True in
-    // 0.9.0-nightly.20261128.27, so ours is dropped)
-    // the user, 2026-11-26: with Zelda's Escape Not Required (the Ocarina of Time waiting in the moat from the start),
-    // neither needs an Ocarina in hand. OOTRR asks for one either way (open_world.rs: "the Ocarina of Time cutscene
-    // needs an ocarina in hand"); its rule stays for the other Zelda's Escape settings
-    "HF Ocarina of Time Item": "is_child and (door_of_time_escape == 'moat' or (story_stones and Ocarina))",
-    "Song from Ocarina of Time": "is_child and (door_of_time_escape == 'moat' or (story_stones and Ocarina))",
-    // the user 2026-11-22: shown as HF GS Tree By KF, a Hyrule Field tree either age can bonk (OOTRR: is_child and can_bonk)
-    // (0.9.0-nightly.20261125.9 renamed it from LLR GS Rain Shed and moved it to Hyrule Field, still child only).
-    // The user, 2026-12-13: adult needs a weapon of his own for the Skulltula that drops (adult_attack: no Sticks)
-    "HF GS Lone Tree East of LLR": "can_bonk and (is_child or adult_attack)",
-    // (the six DMT rupees by the Song of Storms grotto: 0.9.0-nightly.20261125.9 names them DMT Storms Grotto ... and
-    // puts them in the DMT Storms Grotto region, which needs can_open_storm_grotto, as the user found 2026-11-23)
-    // (Spirit Temple's child area past the metal bridges: OOTRR's 0.9.0-nightly.20261127.23 region rule now needs the
-    // Boomerang or the Early Torches silver rupees, so our Boomerang rules for its checks are dropped)
-    // 2026-11-26, players' reports via the user: the chest needs Song of Time as well (OOTRR: the room's five silver
-    // rupees only; it was Spirit Temple Early Adult Right Chest before 1.0.0-nightly.71)
-    "Spirit Temple Early Adult Side Silver Rupees Chest": "(Silver_Rupee_Spirit_Temple_Adult_Boulders, 5) and can_play(Song_of_Time)",
-    // the user, 2026-11-26: the Bow reaches it too; OOTRR will be fixing it (OOTRR: no Bow). Drop once it lands
-    "Ganons Castle Shadow Trial Front Chest": "is_child or can_use(Fire_Arrows) or Hookshot or Hover_Boots or can_play(Song_of_Time) or Bow",
-    // the user 2026-11-27 and again 2026-12-13: no Song of Time once in the room (OOTRR made it True in .27, then put
-    // can_play(Song_of_Time) back; OOTRR now: (can_play(Song_of_Time)) and armed_any)
-    "Spirit Temple GS Boulder Room": "armed_any",
-    // (Bottom of the Well Front Center Crawl Underwater Chest, was ... Bombable Chest: Zelda's Lullaby, no explosives, the
-    // user 2026-11-28; 1.0.0-nightly.69 has is_child and can_play(Zeldas_Lullaby), so the tracker follows OOTRR's)
-    // the user, 2026-11-28: taken without Zelda's Lullaby (OOTRR: Raise_Water_Level, which needs it); the way into
-    // its region (Iron Boots, Zora Tunic) still applies
-    "Water Temple Map Chest": "True",
-    // the user, 2026-11-28: no adult way to this chest (was Spirit Temple Child Climb North Chest before 1.0.0-nightly.71); OOTRR's rule (and its region's) also has adult with a
-    // projectile and 3 keys (2 with Bombchus in logic; main: or the Spirit Temple shortcuts) and has_projectile(both)
-    "Spirit Temple Child Side Lizalfos Chest": "is_child and has_projectile(child) and spirit_keys(5)",
-    // the user, 2026-11-28: the lakebed rupees by the Water Temple gate need the Iron Boots or the Silver Scale
-    // (OOTRR: is_adult; 1.0.0-nightly.69: is_adult and can_use(Iron_Boots) for the four Green Rupees, still is_adult for
-    // the Blue Rupee. The Silver Scale reaches them too, so ours stay)
-    "LH Adult Lakebed Water Temple Gate Blue Rupee": "is_adult and (can_use(Iron_Boots) or Progressive_Scale)",
-    "LH Adult Lakebed Water Temple Gate Green Rupee 1": "is_adult and (can_use(Iron_Boots) or Progressive_Scale)",
-    "LH Adult Lakebed Water Temple Gate Green Rupee 2": "is_adult and (can_use(Iron_Boots) or Progressive_Scale)",
-    "LH Adult Lakebed Water Temple Gate Green Rupee 3": "is_adult and (can_use(Iron_Boots) or Progressive_Scale)",
-    "LH Adult Lakebed Water Temple Gate Green Rupee 4": "is_adult and (can_use(Iron_Boots) or Progressive_Scale)",
-    // the user, 2026-11-27: taken without the Gerudo Membership Card. OOTRR's strict Skulltula rules (on with Skulltulas
-    // shuffled, slice/skull_rules.rs) add the card as a guess ("the spot may sit behind the fortress gate"); its base rule
-    // (1.0.0-nightly.53 added armed_any):
-    "GF GS Top Floor": "(is_adult and can_get_night_gs) and armed_any",
-    // the user, 2026-11-27: both ages can take it (adult with the Hookshot); OOTRR: the Boomerang only, so child only
-    "LLR Tower Vines GS": "(can_use(Boomerang) or can_use(Hookshot)) and can_get_night_gs",
-    // 2026-11-21, the user: this silver rupee is behind rocks that need an explosive (shown as ... Behind Rocks)
-    "Bottom of the Well Basement Silver Rupee Ladders Top": "Bombs",
-    // (HF Tektite Grotto Freestanding PoH: the 0.8.3 nightly has its own rule now, is_adult in Hyrule Field; the
-    // tracker followed OOTRR's updated logic, the user's call 2026-11-22)
-    // (HF Rocks Near Cow Grotto Chest: ours was both ages once adult had been to Hyrule Field, the user 2026-11-28 and
-    // 12-02; 1.0.0-nightly.53 made OOTRR's rule is_child, so the tracker follows OOTRR's again, the nightly policy)
-  };
-  // ways between regions the tracker adds to OOTRR's (an existing way gets "or" the new rule)
-  const EXTRA_EXITS = {
-    // (Fire Temple Near Boss → boss door with the Hover Boots, the user 2026-11-22: OOTRR added its own way in .27,
-    // Fire Temple Near Boss → Volvagia Boss Room with the Boss Key, adult and the Hover Boots, so ours is dropped)
-    // 2026-11-29, the user: a grotto opened as adult (the Hammer) stays open, so child walks in later. OOTRR's
-    // HF GS South Gossip Stone Grotto Crate needs adult to break the crate and child to attack in that grotto; with
-    // OOTRR's way in (can_open_bomb_grotto for the age going in) child needed Bombs of its own
-    "Hyrule Field": { "HF South Gossip Stone Grotto": "at('Hyrule Field', is_adult and can_open_bomb_grotto)" },
-  };
-  // ways between regions that need something more (added to OOTRR's rule with "and")
-  // 2026-12-06, the user: in the remake the Shadow Temple's torch door is inside the dungeon, not on the ledge outside
-  // it. OOTRR asks for Din's Fire (or the Fire Arrows trick) on the way from the warp pad into whatever dungeon is
-  // there; the tracker drops that, and the Shadow Temple's own first hall rule (Din's Fire, or Fire Arrows as adult)
-  // stands for the door, wherever the temple is. (2026-12-06: ANDing the outside rule into the first hall as well
-  // took adult Fire Arrows away without the trick; cloud200510's seed showed the whole temple out of logic)
-  const EXIT_SET = {
-    "Graveyard Warp Pad Region": { "Shadow Temple Entryway": "True" },
-    // 2026-12-08, the user: in the remake the cow in Impa's House is played to from the back room only (the house's
-    // front room doesn't reach it), so the cow needs Kak Impas House Back like the Freestanding PoH
-    "Kak Impas House": { "Kak Impas House Near Cow": "False" },
-  };
-  const EXIT_AND = {
-    // 2026-11-27, the user: child Link can't get past the enemy blocking the door into the area beyond the metal
-    // bridges without blowing it up. Bombs (or bombchus where they count), not the Hammer: this is the child side
-    "Spirit Temple Lobby": { "Child Spirit Temple Beyond Metal Bridges": "Bombs" },
-    // (Death Mountain -> Summit without the bean, the user 2026-11-29: OOTRR's own rule from 1.0.0-nightly.73 on,
-    // here(can_blast_or_smash), which also drops the Hover Boots trick)
-  };
-  // checks the tracker puts in another region than OOTRR (the rule is kept, read there)
-  const MOVE_REGION = {
-    // (ZR GS Tree: 20261123.5 moved it to Zora River itself, past the boulders, as the user found 2026-11-21)
-    // (HF Tektite Grotto Freestanding PoH: the 0.8.3 nightly has it in Hyrule Field itself)
-    // the user, 2026-12-16: it hangs in the big statue room (Central Chamber), taken as adult; OOTRR keeps it in Child
-    // Spirit Temple Climb, which adult never reaches (its rule even has an adult part). Child still gets in with Bombs,
-    // as the user found 2026-11-21. Reported to REALAZK
-    "Spirit Temple GS Lower Right Side Big Statue": "Spirit Temple Central Chamber",
-  };
-  // checks that need something more for one age (added to OOTRR's rule)
-  const AGE_EXTRA = {
-    // 2026-11-21, the user: an adult trade check is only in logic once you have (or had) the trade item you hand in
-    // there. OOTRR's rules are 'X Access' events the logic gets from the vanilla chain, so a later trade showed as
-    // reachable before its item was found. The Pocket Cucco hatches from the Pocket Egg (one tracker item).
-    "Kak Anju Trade Pocket Cucco": "Pocket_Egg",
-    "LW Trade Cojiro": "Cojiro",
-    "Kak Granny Trade Odd Mushroom": "Odd_Mushroom",
-    "LW Trade Odd Potion": "Odd_Potion",
-    "GV Trade Poachers Saw": "Poachers_Saw",
-    "DMT Trade Broken Sword": "Broken_Sword",
-    "ZD Trade Prescription": "Prescription",
-    "LH Trade Eyeball Frog": "Eyeball_Frog",
-    "DMT Trade Eyedrops": "Eyedrops",
-    // (Spirit Temple GS Sun on Floor Room: in the 0.8.3 nightly child Spirit itself needs explosives, so OOTRR's
-    // updated logic covers it)
-  };
-  // checks only one age can collect, though OOTRR's rule is an event either age could use once it happened
-  const AGE_ONLY = {
-    "GC Rolling Goron as Adult": "is_adult",
-    // the user, 2026-11-29: King Zora's thank-you gift is adult only (OOTRR: the 'King Zora Thawed' event alone, which
-    // adult sets with Blue Fire, so a child could collect it afterwards)
-    "ZD King Zora Thawed": "is_adult",
-    // the user, 2026-11-29: the windmill's Piece of Heart can't be had as child (OOTRR: the 'Dampes Windmill Access'
-    // event, set by adult through Dampe's grave, lets either age take it; main also lets child use the Boomerang)
-    "Kak Windmill Freestanding PoH": "is_adult",
-    // confirmed by the user 2026-11-21: Anju hands over the Pocket Cucco to adult Link only (OOTRR: 'Cojiro Access')
-    "Kak Anju Trade Pocket Cucco": "is_adult",
-    // confirmed by the user 2026-11-21: both Lost Woods trades are adult only (OOTRR: 'Odd Mushroom Access' and
-    // 'Poachers Saw Access', events either age can use once they happened)
-    "LW Trade Cojiro": "is_adult",
-    "LW Trade Odd Potion": "is_adult",
-    // 2026-11-27, the user: every adult trade check is adult only (the rest of OOTRR's 'X Access' events too)
-    "Kak Anju as Adult": "is_adult",
-    "Kak Granny Trade Odd Mushroom": "is_adult",
-    "GV Trade Poachers Saw": "is_adult",
-    "DMT Trade Broken Sword": "is_adult",
-    "ZD Trade Prescription": "is_adult",
-    "LH Trade Eyeball Frog": "is_adult",
-    "DMT Trade Eyedrops": "is_adult",
-  };
+  // The data the page builds its world from (Seed.withFixes). vals: the seed's (or manual) setting values.
+  // The shelves' rules are OOTRR's own (shops/logic.rs extra(), on every shelf since 1.0.0-nightly.47's world_with):
+  // see shopFixes.
+  // 2026-12-24: the tracker follows OOTRR's logic 1-to-1 (the user's call). Its own corrections, found in game, were
+  // reported to REALAZK instead (project doc claude/ootrr-logic-report.md); git history has them. The tables stay
+  // (empty) so a correction can come back without new code: FIXES the Settings list, OWN_RULES a rule instead of
+  // OOTRR's, EXTRA_EXITS a way OR-ed onto a region's exit, EXIT_SET an exit's rule replaced, EXIT_AND an exit's rule
+  // AND-ed, MOVE_REGION a check read in another region, AGE_EXTRA / AGE_ONLY something more for one age
+  const FIXES = [];
+  const OWN_RULES = {};
+  const EXTRA_EXITS = {};
+  const EXIT_SET = {};
+  const EXIT_AND = {};
+  const MOVE_REGION = {};
+  const AGE_EXTRA = {};
+  const AGE_ONLY = {};
   // placed: the seed's shuffled locations. A shelf the seed shuffles holds another item, so its vanilla
   // requirement is left off; every other shelf keeps its vanilla item and gets that item's requirement,
   // whether or not shops are shuffled (with shop deals on, most shelves stay vanilla).
@@ -1826,10 +1677,7 @@ const AGELESS = ["ageless_kokiri_sword", "ageless_master_sword", "ageless_giants
     return out;
   }
   function withFixes(data, vals, placed, shops, gen) {
-    const helpers = { ...data.helpers };
-    const bagLogic = /\bBombchu_Bag\b/.test(helpers.found_bombchus || "") && !(gen && olderThan(gen, NIGHTLY40));
-    if (!bagLogic && helpers.found_bombchus) helpers.found_bombchus = `Bomb_Bag and (${helpers.found_bombchus})`;
-    if (!bagLogic && helpers.has_bombchus) helpers.has_bombchus = `Bomb_Bag and (${helpers.has_bombchus})`;
+    const helpers = data.helpers;
     const loc_fixes = shopFixes(data, placed, shops, !!vals && vals.shuffle_child_wallet === true, vals);
     for (const [loc, age] of Object.entries(AGE_ONLY)) loc_fixes[loc] = loc_fixes[loc] ? `${loc_fixes[loc]} and ${age}` : age;
     for (const [loc, r] of Object.entries(AGE_EXTRA)) loc_fixes[loc] = loc_fixes[loc] ? `${loc_fixes[loc]} and ${r}` : r;
@@ -1865,17 +1713,7 @@ const AGELESS = ["ageless_kokiri_sword", "ageless_master_sword", "ageless_giants
       for (const [loc] of into) { const from = data.regions.find((x) => x.l && loc in x.l); if (from) l[loc] = from.l[loc]; }
       return { ...r, l };
     });
-    // A price fixed at 0 rupees needs no wallet (price.rs need(): the Child's Wallet only above 0). OOTRR's child_wallet
-    // gate_all still asks for it at every paid spot unless the price comes from Set By Wallet (the user, 2026-12-16:
-    // fixed Great Fairy price 0, DMT Great Fairy Reward done without a wallet, out of logic)
-    const free0 = (mode, fixed) => vals && vals[mode] === "fixed" && +vals[fixed] === 0;
-    const unpaid = new Set([
-      ...(free0("fairy_prices", "fairy_price_fixed") ? (data.child_paid || []).filter((n) => / Great Fairy Reward$/.test(n)) : []),
-      ...(free0("scrub_prices", "scrub_price_fixed") ? (data.child_paid || []).filter((n) => / Deku Scrub/.test(n)) : []),
-      ...(free0("merchant_prices", "merchant_price_fixed") ? ["GC Medigoron", "ZR Magic Bean Salesman"] : []),
-    ]);
-    const child_paid = unpaid.size ? (data.child_paid || []).filter((n) => !unpaid.has(n)) : data.child_paid;
-    return { ...data, regions, helpers, loc_fixes, loc_rules: { ...OWN_RULES }, child_paid };
+    return { ...data, regions, helpers, loc_fixes, loc_rules: { ...OWN_RULES } };
   }
 
   // a seed stored by an older tracker: recompute what newer versions derive from it

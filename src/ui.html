@@ -1044,7 +1044,7 @@ function ensureWorlds() {
   const k = JSON.stringify([sw, ent, found, S.seed ? seedId(S.seed) : ""]);
   if (worlds && k === worldKey) return;
   const p = Seed.patchesOf(sw);
-  // the tracker's corrections to OOTRR's logic (Seed.withFixes): bottles for shop goods, a Bomb Bag for Bombchus
+  // the data the worlds are built from (Seed.withFixes): OOTRR's shelf rules on every shelf (shops/logic.rs world_with)
   const D = Seed.withFixes(DATA, S.seed ? S.seed.vals : manualVals(), S.seed ? S.seed.placements : null, S.seed ? S.seed.shops : null, S.seed ? S.seed.generator : null);
   worlds = [Engine.buildWorld(D, settingsFor(false), p), Engine.buildWorld(D, settingsFor(true), p)];
   LAYOUT = {}; ENTR_ERR = ""; unknownCut = false;
@@ -4203,8 +4203,8 @@ function seedSummary() {
 }
 function openSettings() {
   const body = $("#dlgBody");
-  // where the tracker's logic knowingly differs from OOTRR 0.8.3-nightly's (Seed.withFixes)
-  const fixes = h("details", { style: "margin-top:12px;color:var(--dim);font-size:12px" },
+  // where the tracker's logic knowingly differs from OOTRR's (Seed.withFixes; none since 2026-12-24, 1-to-1)
+  const fixes = !Seed.FIXES.length ? null : h("details", { style: "margin-top:12px;color:var(--dim);font-size:12px" },
     h("summary", { style: "cursor:pointer" }, "Logic corrections"),
     h("p", { style: "margin:6px 0 4px" }, "The tracker follows OOTRR's logic, except where that logic lets you do something the game doesn't:"),
     h("ul", { style: "margin:0 0 0 18px" }, Seed.FIXES.map((f) => h("li", {}, f))));
@@ -4568,6 +4568,12 @@ function paintSeed() {
       h("a", { href: "#", style: "color:var(--gold)", onclick: (e) => { e.preventDefault(); const all = DUNGEON_AREAS.filter((d) => POOL.has(d)); const open = all.every((d) => S.reveal[d]); all.forEach((d) => (S.reveal[d] = !open)); render(); } }, "show or hide them all"), "."));
     if (v.shuffle_shops && v.shuffle_shops !== "off") notes.push("Shop shelves are shuffled in this seed. Once you've looked in a shop, click \"?\" on one of its shelves to show what's on them and the prices.");
     if (S.seed.warn.length) notes.push("Settings notes: " + S.seed.warn.join("; "));
+    // the nightly tracker takes any seed, but one from a nightly newer than the one this page follows (an app or a
+    // saved page not updated yet) gets that nightly's logic changes wrong: say so, and where the current one is
+    if (NIGHTLY_PAGE && Seed.olderThan("ootrr-core {{OOTRR}}", S.seed.generator)) {
+      const v = (/(\d+\.\d+\.\d+\S*)/.exec(S.seed.generator) || [])[1] || S.seed.generator;
+      notes.push(`This seed was made with OOTRR ${v}, newer than the OOTRR {{OOTRR}} this tracker follows, so checks that build changed can show in or out of logic wrongly${window.OOTRR_APP ? ". Update the app (About > Check for updates), or" : ". Reload the page, or"} use the Nightly tracker at br00ty.github.io/ootrr_tracker/nightly/ once it follows that build.`);
+    }
     if (Seed.isLegacy(S.seed.generator)) notes.push(`This seed was made with ${S.seed.generator}. The tracker reads its settings as that version did, but works out logic with OOTRR {{OOTRR}}'s rules, so a few checks 0.8 changed can show differently (child boss fights need the Kokiri Sword, Bombchu Bowling and the Bombchu Shop are open from the start).`);
   }
   // the X closes the notes for this seed; another seed (or other notes) brings them back

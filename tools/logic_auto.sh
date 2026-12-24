@@ -72,6 +72,11 @@ if ! ( cd "$T" && REBUILD="$E/rebuild_check" node tools/crosscheck.js "$S" "$E/t
   ( cd "$T" && git checkout -q -- data/data.json )
   manual "" "The crosscheck doesn't match OOTRR $new:" '```' "$(grep -v ' 0 only\|switches match\|^all match' "$W/crosscheck.log" | tail -40)" '```'
 fi
+# the settings decoder: every setting of every test seed read as OOTRR reads it
+if ! ( cd "$T" && node tools/settings_check.js "$E/settings_dump" "$S"/*.ootrr ) > "$W/settings.log" 2>&1; then
+  ( cd "$T" && git checkout -q -- data/data.json )
+  manual "" "The tracker reads some settings differently from OOTRR $new:" '```' "$(tail -40 "$W/settings.log")" '```'
+fi
 
 # apply: the new data, the seeds made with it (the previous ones kept in tools/seeds/old), the version
 tag="auto-$(echo "$cur" | tr -c 'A-Za-z0-9.\n' '-')"; mkdir -p "$T/tools/seeds/old/$tag"
