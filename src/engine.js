@@ -513,6 +513,22 @@ const Engine = (() => {
     });
   }
 
+  // Flying pots (1.0.0-nightly.85, soul_rules.rs apply_flying): with the enemy souls on, each flying pot's rule ends in
+  // "and Flying_Pot_Soul" (by enemy) or its map's region soul (by region; data.enemy_souls.flying gives it), after the
+  // spots and the boss souls are in. A location keeps its name wherever a switch moved it ("name @ region" too)
+  function flyingRegions(regionList, flying, mode) {
+    return regionList.map((r) => {
+      if (!r.l) return r;
+      let l = null;
+      for (const [n, rule] of Object.entries(r.l)) {
+        const tok = flying[n.split(" @ ")[0]];
+        if (tok === undefined || typeof rule !== "string") continue;
+        (l = l || { ...r.l })[n] = `(${rule.trim()}) and ${mode === "regional" ? tok : "Flying_Pot_Soul"}`;
+      }
+      return l ? { ...r, l } : r;
+    });
+  }
+
   // ---------- enemy souls (1.0.0-nightly.69, enemy_souls.rs, slice/soul_rules.rs) ----------
   // The logic switch ootrr_enemy_souls is "true" (a soul per enemy kind) or "regional" (a soul per dungeon and area).
   // By kind: every Gold Skulltula location needs the Skulltula soul, the Deku Baba stick and nut drops the Deku Baba
@@ -697,6 +713,8 @@ const Engine = (() => {
       // Temporary Logic Fix, then the world
       let list = buildWorld.patched(data, switches, eSouls);
       if (souls.length) list = soulRegions(list, souls);
+      const oldFlying = settings.ootrr_old_flying === true || settings.ootrr_old_flying === "true";
+      if (eSouls && eSouls.mode && !oldFlying && data.enemy_souls && data.enemy_souls.flying) list = flyingRegions(list, data.enemy_souls.flying, eSouls.mode);
       let d = data;
       if (child) {
         // the tracker's own location rules (data.loc_rules) stand for OOTRR's, so they get the same treatment

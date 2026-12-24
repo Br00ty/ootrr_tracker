@@ -38,7 +38,7 @@ for (const f of (process.env.ONLY ? process.env.ONLY.split(',') : LIST)) {
   const text=fs.readFileSync(`${SEEDS}/${f}.ootrr`,'utf8'); const sd=Seed.parseFile(text,data);
   const settings=Seed.applySwitches(data.settings,sd.switches);
   if (PLAN) {
-    const mine=sd.switches.filter(([k])=>k!=='ootrr_enemy_items'&&k!=='ootrr_souls_gs').map(([k,v])=>`${k}=${v}`).sort(), theirs=cp.execFileSync(PLAN,[`${SEEDS}/${f}.ootrr`],{encoding:'utf8'}).trim().split('\n').filter(Boolean).sort();
+    const mine=sd.switches.filter(([k])=>k!=='ootrr_enemy_items'&&k!=='ootrr_souls_gs'&&k!=='ootrr_old_flying').map(([k,v])=>`${k}=${v}`).sort(), theirs=cp.execFileSync(PLAN,[`${SEEDS}/${f}.ootrr`],{encoding:'utf8'}).trim().split('\n').filter(Boolean).sort();
     const a=mine.filter(x=>!theirs.includes(x)), b=theirs.filter(x=>!mine.includes(x));
     if (a.length||b.length) { bad++; console.log(f.padEnd(10),'switches: only tracker',a,'only ootrr',b); } else console.log(f.padEnd(10),'switches match',theirs.length);
   }
