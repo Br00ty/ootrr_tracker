@@ -1,0 +1,814 @@
+{
+ "rules": {
+  "KF GS Bean Patch": [
+   "can_plant_bugs and can_child_attack",
+   "is_child and (can_plant_bugs and can_child_attack)"
+  ],
+  "KF Saria's House Front Yard Grass 1": [
+   "True",
+   "is_child"
+  ],
+  "KF Saria's House Front Yard Grass 2": [
+   "True",
+   "is_child"
+  ],
+  "KF Saria's House Front Yard Grass 3": [
+   "True",
+   "is_child"
+  ],
+  "KF Mido's House Back Yard Ledge Grass 1": [
+   "True",
+   "is_child"
+  ],
+  "KF Mido's House Back Yard Ledge Grass 2": [
+   "True",
+   "is_child"
+  ],
+  "KF Mido's House Back Yard Ledge Grass 3": [
+   "True",
+   "is_child"
+  ],
+  "KF Shop Back Yard Grass 1": [
+   "True",
+   "is_child"
+  ],
+  "KF Shop Back Yard Grass 2": [
+   "True",
+   "is_child"
+  ],
+  "LW GS Bean Patch Near Bridge": [
+   "can_plant_bugs and can_child_attack",
+   "is_child and (can_plant_bugs and can_child_attack)"
+  ],
+  "LW GS Bean Patch Near Theater": [
+   "can_plant_bugs and can_child_attack",
+   "is_child and (can_plant_bugs and can_child_attack)"
+  ],
+  "SFM GS": [
+   "can_use(Hookshot)",
+   "is_adult and can_use(Hookshot)"
+  ],
+  "LH GS Bean Patch": [
+   "can_plant_bugs and can_child_attack",
+   "is_child and (can_plant_bugs and can_child_attack)"
+  ],
+  "LH GS Tree": [
+   "can_use(Longshot) and can_get_night_gs",
+   "is_adult and can_use(Longshot) and can_get_night_gs"
+  ],
+  "LH GS Lab Crate": [
+   "Iron_Boots and can_use(Zora_Tunic) and can_use(Hookshot) and (deadly_bonks != 'ohko' or Fairy or (can_use(Nayrus_Love) and not shuffle_interior_entrances))",
+   "is_adult and (Iron_Boots and can_use(Zora_Tunic) and can_use(Hookshot) and (deadly_bonks != 'ohko' or Fairy or (can_use(Nayrus_Love) and not shuffle_interior_entrances)))"
+  ],
+  "GV GS Small Bridge": [
+   "can_use(Boomerang) and can_get_night_gs",
+   "is_child and can_use(Boomerang) and can_get_night_gs"
+  ],
+  "GV GS Bean Patch": [
+   "can_plant_bugs and can_child_attack",
+   "is_child and (can_plant_bugs and can_child_attack)"
+  ],
+  "GV Chest": [
+   "can_use(Megaton_Hammer)",
+   "is_adult and (can_use(Megaton_Hammer))"
+  ],
+  "GV GS Behind Tent": [
+   "can_use(Hookshot) and can_get_night_gs",
+   "is_adult and (can_use(Hookshot) and can_get_night_gs)"
+  ],
+  "GV GS Pillar": [
+   "can_use(Hookshot) and can_get_night_gs",
+   "is_adult and (can_use(Hookshot) and can_get_night_gs)"
+  ],
+  "GF GS Archery Range": [
+   "can_use(Hookshot) and Gerudo_Membership_Card and can_get_night_gs",
+   "is_adult and (can_use(Hookshot) and Gerudo_Membership_Card and can_get_night_gs)"
+  ],
+  "GF Top Chest": [
+   "True",
+   "is_adult"
+  ],
+  "GF GS Top Floor": [
+   "(is_adult and can_get_night_gs) and armed_any",
+   "is_adult and ((is_adult and can_get_night_gs) and armed_any)"
+  ],
+  "Hideout 1 Torch Jail Gerudo Key": [
+   "'Hideout 1 Torch Jail Gerudo'",
+   "is_adult and ('Hideout 1 Torch Jail Gerudo')"
+  ],
+  "Hideout 2 Torches Jail Gerudo Key": [
+   "'Hideout 2 Torches Jail Gerudo'",
+   "is_adult and ('Hideout 2 Torches Jail Gerudo')"
+  ],
+  "Hideout 3 Torches Jail Gerudo Key": [
+   "'Hideout 3 Torches Jail Gerudo'",
+   "is_adult and ('Hideout 3 Torches Jail Gerudo')"
+  ],
+  "Hideout 4 Torches Jail Gerudo Key": [
+   "'Hideout 4 Torches Jail Gerudo'",
+   "is_adult and ('Hideout 4 Torches Jail Gerudo')"
+  ],
+  "Colossus GS Bean Patch": [
+   "can_plant_bugs and can_child_attack",
+   "is_child and (can_plant_bugs and can_child_attack)"
+  ],
+  "Market Treasure Chest Game Room 1 Bottom": [
+   "(Small_Key_Treasure_Chest_Game, 1) and (shuffle_tcgkeys != 'vanilla' or can_use(Lens_of_Truth))",
+   "is_child and ((Small_Key_Treasure_Chest_Game, 1) and (shuffle_tcgkeys != 'vanilla' or can_use(Lens_of_Truth)))"
+  ],
+  "Market Treasure Chest Game Room 1 Top": [
+   "(Small_Key_Treasure_Chest_Game, 1) and (shuffle_tcgkeys != 'vanilla' or can_use(Lens_of_Truth))",
+   "is_child and ((Small_Key_Treasure_Chest_Game, 1) and (shuffle_tcgkeys != 'vanilla' or can_use(Lens_of_Truth)))"
+  ],
+  "Market Treasure Chest Game Room 2 Bottom": [
+   "(Small_Key_Treasure_Chest_Game, 2) and (shuffle_tcgkeys != 'vanilla' or can_use(Lens_of_Truth))",
+   "is_child and ((Small_Key_Treasure_Chest_Game, 2) and (shuffle_tcgkeys != 'vanilla' or can_use(Lens_of_Truth)))"
+  ],
+  "Market Treasure Chest Game Room 2 Top": [
+   "(Small_Key_Treasure_Chest_Game, 2) and (shuffle_tcgkeys != 'vanilla' or can_use(Lens_of_Truth))",
+   "is_child and ((Small_Key_Treasure_Chest_Game, 2) and (shuffle_tcgkeys != 'vanilla' or can_use(Lens_of_Truth)))"
+  ],
+  "Market Treasure Chest Game Room 3 Bottom": [
+   "(Small_Key_Treasure_Chest_Game, 3) and (shuffle_tcgkeys != 'vanilla' or can_use(Lens_of_Truth))",
+   "is_child and ((Small_Key_Treasure_Chest_Game, 3) and (shuffle_tcgkeys != 'vanilla' or can_use(Lens_of_Truth)))"
+  ],
+  "Market Treasure Chest Game Room 3 Top": [
+   "(Small_Key_Treasure_Chest_Game, 3) and (shuffle_tcgkeys != 'vanilla' or can_use(Lens_of_Truth))",
+   "is_child and ((Small_Key_Treasure_Chest_Game, 3) and (shuffle_tcgkeys != 'vanilla' or can_use(Lens_of_Truth)))"
+  ],
+  "Market Treasure Chest Game Room 4 Bottom": [
+   "(Small_Key_Treasure_Chest_Game, 4) and (shuffle_tcgkeys != 'vanilla' or can_use(Lens_of_Truth))",
+   "is_child and ((Small_Key_Treasure_Chest_Game, 4) and (shuffle_tcgkeys != 'vanilla' or can_use(Lens_of_Truth)))"
+  ],
+  "Market Treasure Chest Game Room 4 Top": [
+   "(Small_Key_Treasure_Chest_Game, 4) and (shuffle_tcgkeys != 'vanilla' or can_use(Lens_of_Truth))",
+   "is_child and ((Small_Key_Treasure_Chest_Game, 4) and (shuffle_tcgkeys != 'vanilla' or can_use(Lens_of_Truth)))"
+  ],
+  "Market Treasure Chest Game Room 5 Bottom": [
+   "(Small_Key_Treasure_Chest_Game, 5) and (shuffle_tcgkeys != 'vanilla' or can_use(Lens_of_Truth))",
+   "is_child and ((Small_Key_Treasure_Chest_Game, 5) and (shuffle_tcgkeys != 'vanilla' or can_use(Lens_of_Truth)))"
+  ],
+  "Market Treasure Chest Game Room 5 Top": [
+   "(Small_Key_Treasure_Chest_Game, 5) and (shuffle_tcgkeys != 'vanilla' or can_use(Lens_of_Truth))",
+   "is_child and ((Small_Key_Treasure_Chest_Game, 5) and (shuffle_tcgkeys != 'vanilla' or can_use(Lens_of_Truth)))"
+  ],
+  "Market Treasure Chest Game Reward": [
+   "(Small_Key_Treasure_Chest_Game, 6)",
+   "is_child and ((Small_Key_Treasure_Chest_Game, 6))"
+  ],
+  "Kak Windmill Roof Chest": [
+   "can_use(Longshot)",
+   "is_adult and can_use(Longshot)"
+  ],
+  "Kak GS Above Impas House": [
+   "(is_adult and can_get_night_gs) and can_use(Hookshot)",
+   "is_adult and ((is_adult and can_get_night_gs) and can_use(Hookshot))"
+  ],
+  "Graveyard GS Bean Patch": [
+   "can_plant_bugs and can_child_attack",
+   "is_child and (can_plant_bugs and can_child_attack)"
+  ],
+  "Graveyard Dampe Race Hookshot Chest": [
+   "True",
+   "is_adult"
+  ],
+  "Graveyard Dampe Race Freestanding PoH": [
+   "True",
+   "is_adult"
+  ],
+  "Graveyard Dampe Seventh Race Rupee": [
+   "True",
+   "is_adult"
+  ],
+  "Graveyard Dampe Eighth Race Rupee": [
+   "True",
+   "is_adult"
+  ],
+  "Graveyard Dampe Second Race Rupee": [
+   "True",
+   "is_adult"
+  ],
+  "Graveyard Dampe Sixth Race Rupee": [
+   "True",
+   "is_adult"
+  ],
+  "Graveyard Dampe First Race Rupee": [
+   "True",
+   "is_adult"
+  ],
+  "Graveyard Dampe Third Race Rupee": [
+   "True",
+   "is_adult"
+  ],
+  "Graveyard Dampe Fourth Race Rupee": [
+   "True",
+   "is_adult"
+  ],
+  "Graveyard Dampe Fifth Race Rupee": [
+   "True",
+   "is_adult"
+  ],
+  "DMT GS Bean Patch": [
+   "can_plant_bugs and can_child_attack and Progressive_Strength_Upgrade",
+   "is_child and (can_plant_bugs and can_child_attack and Progressive_Strength_Upgrade)"
+  ],
+  "DMT GS Above Dodongos Cavern": [
+   "(is_adult and (Megaton_Hammer or logic_trail_gs_lower) and can_get_night_gs) and armed_any",
+   "is_adult and ((is_adult and (Megaton_Hammer or logic_trail_gs_lower) and can_get_night_gs) and armed_any)"
+  ],
+  "DMT GS Falling Rocks Path": [
+   "(is_adult and (Megaton_Hammer or logic_trail_gs_upper) and can_get_night_gs) and armed_any",
+   "is_adult and ((is_adult and (Megaton_Hammer or logic_trail_gs_upper) and can_get_night_gs) and armed_any)"
+  ],
+  "GC Boulder Maze Crate": [
+   "can_blast_or_smash and can_break_crate",
+   "is_child and can_blast_or_smash and can_break_crate"
+  ],
+  "GC GS Center Platform": [
+   "can_use(Hookshot) and can_get_night_gs",
+   "is_adult and can_use(Hookshot) and can_get_night_gs"
+  ],
+  "DMC GS Bean Patch": [
+   "can_plant_bugs and can_child_attack",
+   "is_child and (can_plant_bugs and can_child_attack)"
+  ],
+  "ZR GS Near Raised Grottos": [
+   "can_use(Hookshot) and can_get_night_gs",
+   "is_adult and can_use(Hookshot) and can_get_night_gs"
+  ],
+  "ZR GS Above Bridge Near Domain": [
+   "can_use(Hookshot) and can_get_night_gs",
+   "is_adult and can_use(Hookshot) and can_get_night_gs"
+  ],
+  "ZD Chest": [
+   "can_use(Sticks)",
+   "is_child and can_use(Sticks)"
+  ],
+  "ZF GS Upper Wall Right of Jabu Jabu": [
+   "can_use(Boomerang) and can_get_night_gs",
+   "is_child and can_use(Boomerang) and can_get_night_gs"
+  ],
+  "ZF Bottom Freestanding PoH": [
+   "True",
+   "is_adult"
+  ],
+  "LLR GS House Window": [
+   "can_use(Boomerang) and can_get_night_gs",
+   "is_child and can_use(Boomerang) and can_get_night_gs"
+  ],
+  "HF Paradox GS": [
+   "(is_adult and can_break_crate and at('HF South Gossip Stone Grotto', is_child and can_child_attack)) and armed_any",
+   "is_adult and ((is_adult and can_break_crate and at('HF South Gossip Stone Grotto', is_child and can_child_attack)) and armed_any)"
+  ],
+  "HF Outside Grotto Near Zora River Crate": [
+   "True",
+   "is_adult and can_break_crate"
+  ],
+  "KF Mido's House Back Yard Ledge Grass (Adult) 1": [
+   "adult_cut",
+   "is_adult and can_cut_shrubs"
+  ],
+  "KF Mido's House Back Yard Ledge Grass (Adult) 2": [
+   "adult_cut",
+   "is_adult and can_cut_shrubs"
+  ],
+  "KF Mido's House Back Yard Ledge Grass (Adult) 3": [
+   "adult_cut",
+   "is_adult and can_cut_shrubs"
+  ],
+  "KF Behind Shop Grass (Adult) 1": [
+   "adult_cut",
+   "is_adult and can_cut_shrubs"
+  ],
+  "KF Saria's Front Grass (Adult) 1": [
+   "adult_cut",
+   "is_adult and can_cut_shrubs"
+  ],
+  "KF Behind Shop Grass (Adult) 2": [
+   "adult_cut",
+   "is_adult and can_cut_shrubs"
+  ],
+  "KF Saria's Front Grass (Adult) 2": [
+   "adult_cut",
+   "is_adult and can_cut_shrubs"
+  ],
+  "KF Saria's Front Grass (Adult) 3": [
+   "adult_cut",
+   "is_adult and can_cut_shrubs"
+  ],
+  "SFM Maze Grass (Adult) 1": [
+   "adult_cut",
+   "is_adult and can_cut_shrubs"
+  ],
+  "SFM Maze Grass (Adult) 2": [
+   "adult_cut",
+   "is_adult and can_cut_shrubs"
+  ],
+  "SFM Outside Maze Grass (Adult) 1": [
+   "adult_cut",
+   "is_adult and can_cut_shrubs"
+  ],
+  "SFM Outside Maze Grass (Adult) 2": [
+   "adult_cut",
+   "is_adult and can_cut_shrubs"
+  ],
+  "SFM Outside Maze Grass (Adult) 3": [
+   "adult_cut",
+   "is_adult and can_cut_shrubs"
+  ],
+  "SFM Maze Grass (Adult) 3": [
+   "adult_cut",
+   "is_adult and can_cut_shrubs"
+  ],
+  "SFM Maze Grass (Adult) 4": [
+   "adult_cut",
+   "is_adult and can_cut_shrubs"
+  ],
+  "HF South West Crater Adult Grass": [
+   "adult_cut",
+   "is_adult and can_cut_shrubs"
+  ],
+  "HF South Scrub Area Crater Adult Grass": [
+   "adult_cut",
+   "is_adult and can_cut_shrubs"
+  ],
+  "HF West of Market Crater Adult Grass": [
+   "adult_cut",
+   "is_adult and can_cut_shrubs"
+  ],
+  "HF Wetlands Crater Adult Grass": [
+   "adult_cut",
+   "is_adult and can_cut_shrubs"
+  ],
+  "HF Wetlands Outside Grotto Adult Grass 1": [
+   "adult_cut",
+   "is_adult and can_cut_shrubs"
+  ],
+  "HF Wetlands Outside Grotto Adult Grass 2": [
+   "adult_cut",
+   "is_adult and can_cut_shrubs"
+  ],
+  "HF Wetlands Outside Grotto Crater Adult Grass": [
+   "adult_cut",
+   "is_adult and can_cut_shrubs"
+  ],
+  "HF Wetlands Outside Grotto Adult Grass 3": [
+   "adult_cut",
+   "is_adult and can_cut_shrubs"
+  ],
+  "HF Wetlands Outside Grotto Adult Grass 4": [
+   "adult_cut",
+   "is_adult and can_cut_shrubs"
+  ],
+  "HF Wetlands Outside Grotto Adult Grass 5": [
+   "adult_cut",
+   "is_adult and can_cut_shrubs"
+  ],
+  "LH South Small Island Adult Grass 1": [
+   "adult_cut",
+   "is_adult and can_cut_shrubs"
+  ],
+  "LH South Small Island Adult Grass 2": [
+   "adult_cut",
+   "is_adult and can_cut_shrubs"
+  ],
+  "LH South Small Island Adult Grass 3": [
+   "adult_cut",
+   "is_adult and can_cut_shrubs"
+  ],
+  "LH Scarecrow Island Adult Grass 1": [
+   "adult_cut",
+   "is_adult and can_cut_shrubs"
+  ],
+  "LH Scarecrow Island Adult Grass 2": [
+   "adult_cut",
+   "is_adult and can_cut_shrubs"
+  ],
+  "LH Scarecrow Island Adult Grass 3": [
+   "adult_cut",
+   "is_adult and can_cut_shrubs"
+  ],
+  "LH Scarecrow Island Adult Grass 4": [
+   "adult_cut",
+   "is_adult and can_cut_shrubs"
+  ],
+  "LH Tree Adult Grass": [
+   "adult_cut",
+   "is_adult and can_cut_shrubs"
+  ],
+  "LH Behind Tree Adult Grass": [
+   "adult_cut",
+   "is_adult and can_cut_shrubs"
+  ],
+  "Kak Outside Impa's House Adult Grass 1": [
+   "adult_cut",
+   "is_adult and can_cut_shrubs"
+  ],
+  "ZR Near Freestanding Ledge Adult Grass": [
+   "adult_cut",
+   "is_adult and can_cut_shrubs"
+  ],
+  "LW GC Shortcut Grotto Adult Grass 9": [
+   "adult_cut",
+   "is_adult and can_cut_shrubs"
+  ],
+  "LW GC Shortcut Grotto Adult Grass 1": [
+   "adult_cut",
+   "is_adult and can_cut_shrubs"
+  ],
+  "LW GC Shortcut Grotto Adult Grass 2": [
+   "adult_cut",
+   "is_adult and can_cut_shrubs"
+  ],
+  "LW GC Shortcut Grotto Adult Grass 3": [
+   "adult_cut",
+   "is_adult and can_cut_shrubs"
+  ],
+  "LW GC Shortcut Grotto Adult Grass 4": [
+   "adult_cut",
+   "is_adult and can_cut_shrubs"
+  ],
+  "LW GC Shortcut Grotto Adult Grass 8": [
+   "adult_cut",
+   "is_adult and can_cut_shrubs"
+  ],
+  "LW GC Shortcut Grotto Adult Grass 5": [
+   "adult_cut",
+   "is_adult and can_cut_shrubs"
+  ],
+  "LW GC Shortcut Grotto Adult Grass 6": [
+   "adult_cut",
+   "is_adult and can_cut_shrubs"
+  ],
+  "LW GC Shortcut Grotto Adult Grass 7": [
+   "adult_cut",
+   "is_adult and can_cut_shrubs"
+  ],
+  "HF Cow Grotto Adult Grass 1": [
+   "adult_cut",
+   "is_adult and can_cut_shrubs"
+  ],
+  "HF Cow Grotto Adult Grass 2": [
+   "adult_cut",
+   "is_adult and can_cut_shrubs"
+  ],
+  "DMT Cow Grotto Grass (Adult)": [
+   "adult_cut",
+   "is_adult and can_cut_shrubs"
+  ]
+ },
+ "gone": {
+  "Fire Temple Boulder Maze Upper Enemy 2": {
+   "check": [
+    "Fire Temple",
+    "enemy",
+    "Fire Temple Boulder Maze Upper",
+    "can_kill_bubble_red"
+   ],
+   "hash": "7653638478285923135",
+   "spots": {
+    "off": [
+     "Deku Tree Compass Room Enemy 3",
+     [
+      "Fire Temple Boulder Maze Upper",
+      "can_kill_bubble_red"
+     ]
+    ],
+    "enemies": [
+     "Deku Tree Compass Room Enemy 3",
+     [
+      "Fire Temple Boulder Maze Upper",
+      "can_kill_bubble_red"
+     ]
+    ],
+    "regional": [
+     "Deku Tree Compass Room Enemy 3",
+     [
+      "Fire Temple Boulder Maze Upper",
+      "(can_kill_bubble_red) and Fire_Temple_Soul"
+     ]
+    ]
+   },
+   "modes": {
+    "dungeons": "Deku Tree Compass Room Enemy 3",
+    "all": "Deku Tree Compass Room Enemy 3"
+   }
+  },
+  "DMC Central Nearby Enemy 1": {
+   "check": [
+    "Death Mountain Crater",
+    "enemy",
+    "DMC Central Nearby",
+    "is_adult and can_kill_bubble_red"
+   ],
+   "hash": "8391925717091966546",
+   "spots": {
+    "off": [
+     "Graveyard Dampes Grave Enemy 1",
+     [
+      "DMC Central Nearby",
+      "is_adult and can_kill_bubble_red"
+     ]
+    ],
+    "enemies": [
+     "Graveyard Dampes Grave Enemy 1",
+     [
+      "DMC Central Nearby",
+      "is_adult and can_kill_bubble_red"
+     ]
+    ],
+    "regional": [
+     "Graveyard Dampes Grave Enemy 1",
+     [
+      "DMC Central Nearby",
+      "is_adult and (can_kill_bubble_red) and Death_Mountain_Crater_Soul"
+     ]
+    ]
+   },
+   "modes": {
+    "overworld": "Graveyard Dampes Grave Enemy 1",
+    "all": "Graveyard Dampes Grave Enemy 1"
+   }
+  },
+  "Fire Temple Boulder Maze Upper Enemy 3": {
+   "check": [
+    "Fire Temple",
+    "enemy",
+    "Fire Temple Boulder Maze Upper",
+    "can_kill_bubble_red"
+   ],
+   "hash": "10174223385659159513",
+   "spots": {
+    "off": [
+     "Bottom of the Well Behind Locked Doors Enemy 5",
+     [
+      "Fire Temple Boulder Maze Upper",
+      "can_kill_bubble_red"
+     ]
+    ],
+    "enemies": [
+     "Bottom of the Well Behind Locked Doors Enemy 5",
+     [
+      "Fire Temple Boulder Maze Upper",
+      "can_kill_bubble_red"
+     ]
+    ],
+    "regional": [
+     "Bottom of the Well Behind Locked Doors Enemy 5",
+     [
+      "Fire Temple Boulder Maze Upper",
+      "(can_kill_bubble_red) and Fire_Temple_Soul"
+     ]
+    ]
+   },
+   "modes": {
+    "dungeons": "Bottom of the Well Behind Locked Doors Enemy 5",
+    "all": "Bottom of the Well Behind Locked Doors Enemy 5"
+   }
+  },
+  "DMC Central Nearby Enemy 4": {
+   "check": [
+    "Death Mountain Crater",
+    "enemy",
+    "DMC Central Nearby",
+    "is_adult and can_kill_bubble_red"
+   ],
+   "hash": "10605232443364138712",
+   "spots": {
+    "off": [
+     "Forest Temple Block Push Room Enemy 1",
+     [
+      "DMC Central Nearby",
+      "is_adult and can_kill_bubble_red"
+     ]
+    ],
+    "enemies": [
+     "Forest Temple Block Push Room Enemy 1",
+     [
+      "DMC Central Nearby",
+      "is_adult and can_kill_bubble_red"
+     ]
+    ],
+    "regional": [
+     "Forest Temple Block Push Room Enemy 1",
+     [
+      "DMC Central Nearby",
+      "is_adult and (can_kill_bubble_red) and Death_Mountain_Crater_Soul"
+     ]
+    ]
+   },
+   "modes": {
+    "overworld": "Market Enemy 10",
+    "all": "Forest Temple Block Push Room Enemy 1"
+   }
+  },
+  "Fire Temple Boulder Maze Upper Enemy 4": {
+   "check": [
+    "Fire Temple",
+    "enemy",
+    "Fire Temple Boulder Maze Upper",
+    "can_kill_bubble_red"
+   ],
+   "hash": "11531782323157814583",
+   "spots": {
+    "off": [
+     "Kokiri Forest Enemy 21",
+     [
+      "Fire Temple Boulder Maze Upper",
+      "can_kill_bubble_red"
+     ]
+    ],
+    "enemies": [
+     "Kokiri Forest Enemy 21",
+     [
+      "Fire Temple Boulder Maze Upper",
+      "can_kill_bubble_red"
+     ]
+    ],
+    "regional": [
+     "Kokiri Forest Enemy 21",
+     [
+      "Fire Temple Boulder Maze Upper",
+      "(can_kill_bubble_red) and Fire_Temple_Soul"
+     ]
+    ]
+   },
+   "modes": {
+    "dungeons": "Water Temple Lowered Water Levels Enemy 1",
+    "all": "Kokiri Forest Enemy 21"
+   }
+  },
+  "DMC Central Nearby Enemy 2": {
+   "check": [
+    "Death Mountain Crater",
+    "enemy",
+    "DMC Central Nearby",
+    "is_adult and can_kill_bubble_red"
+   ],
+   "hash": "13743867276567530378",
+   "spots": {
+    "off": [
+     "Death Mountain Enemy 6",
+     [
+      "DMC Central Nearby",
+      "is_adult and can_kill_bubble_red"
+     ]
+    ],
+    "enemies": [
+     "Death Mountain Enemy 6",
+     [
+      "DMC Central Nearby",
+      "is_adult and can_kill_bubble_red"
+     ]
+    ],
+    "regional": [
+     "Death Mountain Enemy 6",
+     [
+      "DMC Central Nearby",
+      "is_adult and (can_kill_bubble_red) and Death_Mountain_Crater_Soul"
+     ]
+    ]
+   },
+   "modes": {
+    "overworld": "Death Mountain Enemy 6",
+    "all": "Death Mountain Enemy 6"
+   }
+  },
+  "DMC Central Nearby Enemy 3": {
+   "check": [
+    "Death Mountain Crater",
+    "enemy",
+    "DMC Central Nearby",
+    "is_adult and can_kill_bubble_red"
+   ],
+   "hash": "15655223391867338331",
+   "spots": {
+    "off": [
+     "Forest Temple Bow Region Enemy 5",
+     [
+      "DMC Central Nearby",
+      "is_adult and can_kill_bubble_red"
+     ]
+    ],
+    "enemies": [
+     "Forest Temple Bow Region Enemy 5",
+     [
+      "DMC Central Nearby",
+      "is_adult and can_kill_bubble_red"
+     ]
+    ],
+    "regional": [
+     "Forest Temple Bow Region Enemy 5",
+     [
+      "DMC Central Nearby",
+      "is_adult and (can_kill_bubble_red) and Death_Mountain_Crater_Soul"
+     ]
+    ]
+   },
+   "modes": {
+    "overworld": "Kokiri Forest Enemy 15",
+    "all": "Forest Temple Bow Region Enemy 5"
+   }
+  }
+ },
+ "newTerms": {
+  "enemies": [
+   59
+  ],
+  "regional": [
+   59
+  ]
+ },
+ "spots": {
+  "regional": {
+   "Child Spirit Temple Climb Enemy 3": [
+    [
+     "Child Spirit Temple Climb",
+     "can_kill_skullwalltula"
+    ],
+    [
+     "Child Spirit Temple Climb",
+     "(can_kill_skullwalltula) and Spirit_Temple_Soul"
+    ]
+   ],
+   "Desert Colossus Enemy 3": [
+    [
+     "Desert Colossus",
+     "is_adult and can_kill_guay"
+    ],
+    [
+     "Desert Colossus",
+     "is_adult and (can_kill_guay) and Desert_Colossus_Soul"
+    ]
+   ],
+   "Dodongos Cavern Far Bridge Enemy 1": [
+    [
+     "Dodongos Cavern Far Bridge",
+     "can_kill_beamos"
+    ],
+    [
+     "Dodongos Cavern Far Bridge",
+     "(can_kill_beamos) and Dodongo_Cavern_Soul"
+    ]
+   ],
+   "Desert Colossus Enemy 4": [
+    [
+     "Desert Colossus",
+     "is_child and can_kill_guay"
+    ],
+    [
+     "Desert Colossus",
+     "is_child and (can_kill_guay) and Desert_Colossus_Soul"
+    ]
+   ],
+   "Child Spirit Temple Climb Enemy 2": [
+    [
+     "Child Spirit Temple Climb",
+     "can_kill_skullwalltula"
+    ],
+    [
+     "Child Spirit Temple Climb",
+     "(can_kill_skullwalltula) and Spirit_Temple_Soul"
+    ]
+   ],
+   "Deku Tree Basement Water Room Enemy 4": [
+    [
+     "Deku Tree Basement Water Room",
+     "can_kill_skulltula"
+    ],
+    [
+     "Deku Tree Basement Water Room",
+     "(can_kill_skulltula) and Deku_Tree_Soul"
+    ]
+   ],
+   "Desert Colossus Enemy 5": [
+    [
+     "Desert Colossus",
+     "is_adult and can_kill_guay"
+    ],
+    [
+     "Desert Colossus",
+     "is_adult and (can_kill_guay) and Desert_Colossus_Soul"
+    ]
+   ],
+   "Desert Colossus Enemy 6": [
+    [
+     "Desert Colossus",
+     "is_child and can_kill_guay"
+    ],
+    [
+     "Desert Colossus",
+     "is_child and (can_kill_guay) and Desert_Colossus_Soul"
+    ]
+   ]
+  }
+ },
+ "switchHelpers": {
+  "enemy_kill_rules=on": {
+   "can_kill_big_octo": [
+    "has_soul(Octorok) and ((has_sword and can_use(Boomerang)))",
+    "has_soul(Octorok) and has_soul(Shabom) and ((has_sword and can_use(Boomerang)))"
+   ]
+  }
+ }
+}

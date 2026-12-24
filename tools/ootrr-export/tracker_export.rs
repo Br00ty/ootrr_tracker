@@ -123,6 +123,16 @@ fn main() {
         let t = ootrr_core::hints::area::area_of(&d, n).or_else(|| soul_area(rn).map(str::to_string)).as_deref().and_then(region_soul);
         if let Some(t) = t { if !first { out.push(','); } first = false; esc(n, &mut out); out.push(':'); esc(&t, &mut out); }
     }
+    // Flying pots (1.0.0-nightly.85, soul_rules.rs apply_flying, after the spots are added): with souls on, each flying
+    // pot's rule ends in "and Flying_Pot_Soul" (by enemy) or its map's region soul (by region). Name → region soul token
+    out.push_str("},\"flying\":{");
+    { let mut ls = ootrr_core::catalog::Catalog::parse(ootrr_core::pot_slice::data::CATALOG_JSON).expect("pots catalog").locs;
+      ls.extend(ootrr_core::pot_slice::remake::locs().expect("remake pots"));
+      let mut first = true;
+      for l in ls.iter().filter(|l| ootrr_core::pot_slice::data::Kind::of(&l.kind) == Some(ootrr_core::pot_slice::data::Kind::Flying) && !l.refs.is_empty()) {
+        let tok = ootrr_core::enemy_souls::souls::region_for_map(&l.folder).map(ootrr_core::enemy_souls::souls::region_token).unwrap_or_default();
+        if !first { out.push(','); } first = false; esc(&l.name, &mut out); out.push(':'); esc(&tok, &mut out);
+      } }
     // Gold Skulltula Souls (1.0.0-nightly.76, gold_souls.rs / slice/gold_rules.rs): the soul and the 100 Gold Skulltula
     // locations whose rules then end in "and Gold_Skulltula_Soul"
     out.push_str("},\"gold\":{\"item\":");

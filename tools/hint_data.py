@@ -110,6 +110,11 @@ d['hints'] = {'items': hint_items, 'areas': areas, 'prefixes': prefixes, 'shown'
 # (tools/out/hint_rooms.json, from hint_rooms.rs)
 hr = os.path.join(os.path.dirname(__file__), 'out', 'hint_rooms.json')
 if os.path.exists(hr): d['hints']['rooms'] = json.load(open(hr))
+# 1.0.0-nightly.85 gated 114 checks by age (slice/age_rules.rs and the logic files). Older seeds' playthroughs ran
+# without that: tools/hint_old85.json keeps each one's rule before and after ([old, new]); the hint world of a seed
+# made before .85 puts the old rule back where the location still has the new one (seed.js hintAreas)
+ho = os.path.join(os.path.dirname(__file__), 'hint_old85.json')
+if os.path.exists(ho): d['hints']['old85'] = json.load(open(ho))
 if NEW_AREAS:
     # 1.0.0-nightly.53 hints/area.rs: every spelling of a place (canon), for the dungeon an item belongs to (mix.rs home)
     d['hints']['names'] = [[n, o] for n, o in area_names]
