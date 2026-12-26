@@ -1,0 +1,1 @@
+{ "id": "altar_dungeons", "name": "Altar hint, rewards at the bosses", "tip": "test", "order": 99, "settings": { "misc_hints": ["altar", "dampe_diary"], "shuffle_rewards": "supported", "shuffle_dungeon_rewards": "dungeons", "boss_shuffle": "full", "shuffle_entrances": "dungeons" } }

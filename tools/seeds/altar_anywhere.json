@@ -1,0 +1,1 @@
+{ "id": "altar_anywhere", "name": "Altar hint, rewards anywhere", "tip": "test", "order": 99, "settings": { "misc_hints": ["altar"], "shuffle_rewards": "supported", "shuffle_dungeon_rewards": "anywhere", "grotto_shuffle": true, "shuffle_entrances": "dungeons", "boss_shuffle": "full" } }
