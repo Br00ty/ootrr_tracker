@@ -46,7 +46,7 @@ git -C "$O" diff --quiet refs/auto/old refs/auto/new -- randomizer/core/src/slic
 
 # OOTRR's export programs (the tracker's, from tools/ootrr-export) and its CLI
 mkdir -p "$O/randomizer/core/examples"
-cp "$T"/tools/ootrr-export/{tracker_export,settings_schema,vanilla_dump,tracker_check,plan_switches,entr_export,hint_areas,settings_dump,enemy_static,rebuild_check,twin_keys,hint_rooms}.rs "$O/randomizer/core/examples/"
+cp "$T"/tools/ootrr-export/{tracker_export,settings_schema,vanilla_dump,tracker_check,plan_switches,entr_export,hint_areas,settings_dump,enemy_static,rebuild_check,twin_keys,hint_rooms,altar_dump}.rs "$O/randomizer/core/examples/"
 ( cd "$O" && cargo build -q -p ootrr-core --examples && cargo build -q -p ootrr ) > "$W/build.log" 2>&1 || fail "OOTRR $new didn't build:" '```' "$(tail -30 "$W/build.log")" '```'
 # (CARGO_TARGET_DIR: the workflow keeps the build there between runs)
 TD="${CARGO_TARGET_DIR:-$O/target}"; E="$TD/debug/examples"; CLI="$TD/debug/ootrr"
@@ -76,6 +76,11 @@ fi
 if ! ( cd "$T" && node tools/settings_check.js "$E/settings_dump" "$S"/*.ootrr ) > "$W/settings.log" 2>&1; then
   ( cd "$T" && git checkout -q -- data/data.json )
   manual "" "The tracker reads some settings differently from OOTRR $new:" '```' "$(tail -40 "$W/settings.log")" '```'
+fi
+# the Temple of Time altar's Medallion lines (Seed.altarLines) against OOTRR's own text
+if ! ( cd "$T" && node tools/altar_check.js "$E/altar_dump" "$S"/*.ootrr ) > "$W/altar.log" 2>&1; then
+  ( cd "$T" && git checkout -q -- data/data.json )
+  manual "" "The tracker's Temple of Time altar differs from OOTRR $new:" '```' "$(tail -40 "$W/altar.log")" '```'
 fi
 
 # apply: the new data, the seeds made with it (the previous ones kept in tools/seeds/old), the version

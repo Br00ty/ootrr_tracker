@@ -1,0 +1,1 @@
+{ "id": "altar_vanilla", "name": "Altar hint test", "tip": "test", "order": 99, "settings": { "misc_hints": ["altar"] } }

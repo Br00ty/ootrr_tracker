@@ -1243,6 +1243,61 @@ const AGELESS = ["ageless_kokiri_sword", "ageless_master_sword", "ageless_giants
   // copies of a hint never stand in one area. Way of the Hero and foolish come from OOTRR's playthrough
   // (spoiler.rs): a seed it can't beat (an Archipelago slot, or a seed OOTRR's rebuild can't finish) has neither.
   // E: the engine. Returns [{ stone, item, place, text, kind }] (item and place for item hints).
+  // hints/area.rs area_in: the area a check is told in, by its seed (gossip hints, the Temple of Time altar).
+  // 1.0.0-nightly.76: a check in a boss room is told in the dungeon whose boss door leads there, one in a grotto in the
+  // area of the hole that leads there (the seed's own "Boss Door X" / "Grotto X"); seeds before .53 keep their old areas
+  function areaNamer(data, sd) {
+    const H = data.hints, n53 = !olderThan(sd.generator, NIGHTLY53), O = !n53 && H.old53;
+    const RM = !olderThan(sd.generator, NIGHTLY76) && H.rooms, ent = sd.entrances || {}, n82 = !olderThan(sd.generator, NIGHTLY82);
+    const roomArea = (loc) => {
+      const room = RM && (RM.rooms[loc] || (n82 && RM.rooms82 && RM.rooms82[loc]));
+      if (!room) return undefined;
+      const b = RM.boss.findIndex(([r]) => r === room);
+      if (b >= 0) {
+        const door = Object.keys(ent).find((k) => k.startsWith(BOSS_DOOR) && ent[k] === BOSSES[b][0]);
+        const i = door ? BOSSES.findIndex((x) => x[0] === door.slice(BOSS_DOOR.length)) : b;
+        return i >= 0 && RM.boss[i][1] ? RM.boss[i][1] : undefined;
+      }
+      const hole = Object.keys(ent).find((k) => k.startsWith("Grotto ") && String(ent[k]).toLowerCase() === room.toLowerCase());
+      if (!hole) return undefined;
+      const g = RM.grotto.find(([n]) => n.toLowerCase() === hole.slice(7).toLowerCase());
+      return g && g[1] ? g[1] : undefined;
+    };
+    const areaOf = (loc) => {
+      const ra = roomArea(loc);
+      if (ra !== undefined) return ra;
+      if (O && O.areas[loc] !== undefined) return O.areas[loc];
+      if (H.areas[loc] !== undefined) return H.areas[loc];
+      const p = (O ? O.prefixes : H.prefixes).find(([pre]) => loc.startsWith(pre)); return p ? p[1] : null;
+    };
+    return areaOf;
+  }
+  // The Temple of Time altar (npc_hints.rs, Character hints "altar"): "The <Medallion> rests in <place>." for each of
+  // the six, in MEDALLIONS order. Where: the spot the seed puts it, else its vanilla spot (the boss, or Rauru); the
+  // place: EVENT_PLACES, else area_in. Returns [{ item, place }], or null when the seed's altar doesn't tell (not ticked)
+  const ALTAR_MEDALLIONS = [["Forest Medallion", "Phantom Ganon"], ["Fire Medallion", "Volvagia"], ["Water Medallion", "Morpha"],
+    ["Shadow Medallion", "Bongo Bongo"], ["Spirit Medallion", "Twinrova"], ["Light Medallion", "ToT Reward from Rauru"]];
+  const ALTAR_EVENT_PLACES = { "ToT Reward from Rauru": "the Temple of Time", "Links Pocket": "the Temple of Time" };
+  function altarLines(data, sd) {
+    const on = sd && sd.vals && Array.isArray(sd.vals.misc_hints) && sd.vals.misc_hints.includes("altar");
+    if (!on || !data.hints) return null;
+    const areaOf = areaNamer(data, sd), placed = sd.placements || {}, out = [];
+    for (const [med, boss] of ALTAR_MEDALLIONS) {
+      let loc = Object.keys(placed).find((l) => placed[l] === med);
+      if (!loc) loc = Object.keys(data.vanilla || {}).filter((l) => data.vanilla[l] === med && !(l in placed)).sort()[0] || boss;
+      const place = ALTAR_EVENT_PLACES[loc] || areaOf(loc);
+      if (place) out.push({ item: med, place });
+    }
+    return out;
+  }
+  // the altar as the game says it (the mod's EventFlowMsg/SignboardWood.msbt, TempleOfTime_000): the same lines
+  function altarFromGame(text) {
+    if (!text) return null;
+    const t = String(text).replace(/\{[^}]*\}/g, "").replace(/\s+/g, " ");
+    const out = [];
+    for (const m of t.matchAll(/The ((?:Forest|Fire|Water|Shadow|Spirit|Light) Medallion) rests in (.+?)\.(?= The |$)/g)) out.push({ item: m[1], place: m[2].trim() });
+    return out.length ? out : null;
+  }
   function hintMix(E, data, sd) {
     const H = data.hints, M = H && H.mix;
     if (!M || !sd || (sd.vals && sd.vals.gossip_hints === false)) return [];
@@ -1267,27 +1322,7 @@ const AGELESS = ["ageless_kokiri_sword", "ageless_master_sword", "ageless_giants
     // 1.0.0-nightly.76 (hints/area.rs area_in): a check in a boss room is told in the dungeon whose boss door leads
     // there, one in a grotto in the area of the hole that leads there (the seed's own "Boss Door X" / "Grotto X")
     const RM = !olderThan(sd.generator, NIGHTLY76) && H.rooms, ent = sd.entrances || {}, n82 = !olderThan(sd.generator, NIGHTLY82);
-    const roomArea = (loc) => {
-      const room = RM && (RM.rooms[loc] || (n82 && RM.rooms82 && RM.rooms82[loc]));
-      if (!room) return undefined;
-      const b = RM.boss.findIndex(([r]) => r === room);
-      if (b >= 0) {
-        const door = Object.keys(ent).find((k) => k.startsWith(BOSS_DOOR) && ent[k] === BOSSES[b][0]);
-        const i = door ? BOSSES.findIndex((x) => x[0] === door.slice(BOSS_DOOR.length)) : b;
-        return i >= 0 && RM.boss[i][1] ? RM.boss[i][1] : undefined;
-      }
-      const hole = Object.keys(ent).find((k) => k.startsWith("Grotto ") && String(ent[k]).toLowerCase() === room.toLowerCase());
-      if (!hole) return undefined;
-      const g = RM.grotto.find(([n]) => n.toLowerCase() === hole.slice(7).toLowerCase());
-      return g && g[1] ? g[1] : undefined;
-    };
-    const areaOf = (loc) => {
-      const ra = roomArea(loc);
-      if (ra !== undefined) return ra;
-      if (O && O.areas[loc] !== undefined) return O.areas[loc];
-      if (H.areas[loc] !== undefined) return H.areas[loc];
-      const p = (O ? O.prefixes : H.prefixes).find(([pre]) => loc.startsWith(pre)); return p ? p[1] : null;
-    };
+    const areaOf = areaNamer(data, sd);
     const itemText = (name) => {
       if (shownAs[name] !== undefined) return shownAs[name];
       let n = name === "Ice Trap" ? "Rupee (1)" : name;
@@ -1876,6 +1911,6 @@ const AGELESS = ["ageless_kokiri_sword", "ageless_master_sword", "ageless_giants
     }
     return out.length ? out : null;
   }
-  return { goalOf, GROTTOS, grottoPairing, applyGrottos, rollBosses, hashIcons, BOSSES, bossPairing, dungeonDoors, applyBosses, hintMix, startReward, rollDoors, soulItems, doorWires, wireDoors, hintsFromModOnly, RENAMES40, NIGHTLY40, followsStable, stableVersion, tooNew, tooNewText, enabled, poolOf, hintsFromGame, tradeShuffle, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, parseRace, applyEntrances, applySpawns, withFixes, shopFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9, RENAMES33, RENAMES57, RENAMES65, NIGHTLY65, RENAMES69, NIGHTLY69, upgrade69, NIGHTLY71, RENAMES71, upgrade71, NIGHTLY76 };
+  return { altarLines, altarFromGame, ALTAR_MEDALLIONS, goalOf, GROTTOS, grottoPairing, applyGrottos, rollBosses, hashIcons, BOSSES, bossPairing, dungeonDoors, applyBosses, hintMix, startReward, rollDoors, soulItems, doorWires, wireDoors, hintsFromModOnly, RENAMES40, NIGHTLY40, followsStable, stableVersion, tooNew, tooNewText, enabled, poolOf, hintsFromGame, tradeShuffle, kakarikoSkip, isLegacy, before, refresh, decodeSettings, logicSwitches, applySwitches, patchesOf, startItems, parseFile, parseRace, applyEntrances, applySpawns, withFixes, shopFixes, FIXES, hintsOf, olderThan, NIGHTLY5, NIGHTLY9, SHOP_RENAMES, RENAMES9, RENAMES33, RENAMES57, RENAMES65, NIGHTLY65, RENAMES69, NIGHTLY69, upgrade69, NIGHTLY71, RENAMES71, upgrade71, NIGHTLY76 };
 })();
 if (typeof module !== "undefined") module.exports = Seed;
