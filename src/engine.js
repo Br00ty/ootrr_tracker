@@ -676,17 +676,33 @@ const Engine = (() => {
   function enemyRegions(list, terms, spots) {
     const by = new Map(list.map((r) => [r.n, { ...r, l: { ...(r.l || {}) }, e: { ...(r.e || {}) }, x: { ...(r.x || {}) } }]));
     const and = (rule, term) => `(${String(rule).trim()}) and (${term})`;
+    const onLoc = (n, term) => {
+      let hit = 0;
+      for (const r of by.values()) for (const f of ["l", "e"]) if (n in r[f]) { r[f][n] = and(r[f][n], term); hit++; }
+      if (hit !== 1) throw new Error(`enemy rules: ${n} matched ${hit} logic spots instead of one`);
+    };
+    const onExit = (a, b, term) => {
+      const r = by.get(a);
+      if (!r || !(b in r.x)) throw new Error(`enemy rules: no exit ${a} -> ${b}`);
+      r.x[b] = and(r.x[b], term);
+    };
+    // enemy_rules.rs apply: a term for both ages goes on as it is; a gate only one age meets (its guards or its place are
+    // that age's, 1.0.0-nightly.94 gate_age) is gathered per spot and goes on after, the other age free (halves)
+    const aged = new Map(), key = (a, b) => `${a === null ? "" : a}\u0000${b}`;
     for (const t of terms || []) {
-      for (const n of t.locations) {
-        let hit = 0;
-        for (const r of by.values()) for (const f of ["l", "e"]) if (n in r[f]) { r[f][n] = and(r[f][n], t.term); hit++; }
-        if (hit !== 1) throw new Error(`enemy rules: ${n} matched ${hit} logic spots instead of one`);
+      const spots = [...t.locations.map((n) => [null, n]), ...t.exits.map(([a, b]) => [a, b])];
+      for (const [a, b] of spots) {
+        if (!t.age || t.age === "Both") { if (a === null) onLoc(b, t.term); else onExit(a, b, t.term); continue; }
+        const k = key(a, b);
+        if (!aged.has(k)) aged.set(k, { a, b, child: [], adult: [] });
+        aged.get(k)[t.age === "Child" ? "child" : "adult"].push(t.term);
       }
-      for (const [a, b] of t.exits) {
-        const r = by.get(a);
-        if (!r || !(b in r.x)) throw new Error(`enemy rules: no exit ${a} -> ${b}`);
-        r.x[b] = and(r.x[b], t.term);
-      }
+    }
+    const join = (v) => v.map((t) => `(${t})`).join(" and ");
+    for (const k of [...aged.keys()].sort()) {
+      const { a, b, child, adult } = aged.get(k);
+      const rule = child.length && adult.length ? `(is_child and (${join(child)})) or (is_adult and (${join(adult)}))` : child.length ? `is_adult or (${join(child)})` : `is_child or (${join(adult)})`;
+      if (a === null) onLoc(b, rule); else onExit(a, b, rule);
     }
     for (const s of spots || []) {
       const r = by.get(s.region);
@@ -697,8 +713,20 @@ const Engine = (() => {
   }
   function buildWorld(data, settings, switches = []) {
     const es = data.enemy_static, eMode = soulMode(settings), iMode = itemsMode(settings);
-    const eTerms = es && eMode ? es.terms[eMode] : null;
-    const eSpots = es && iMode ? es.modes[iMode].map((n) => { const [region, rule] = es.spots[eMode || "off"][n]; return { name: n, region, rule }; }) : null;
+    // 1.0.0-nightly.94 Enemy Gates (ootrr_enemy_gates, from Seed.logicSwitches): the terms with the gates on, the guards'
+    // kill rules even without souls (generate.rs gated_spec), in place of the souls-only ones
+    // its value is the seed's mix of the gates' settings: the gates on are es.gate_sets["<souls>|<mix>"] (an extra gate
+    // not in it drops out); with none on and no souls OOTRR builds the plain world (generate.rs world_for)
+    const gateMix = typeof settings.ootrr_enemy_gates === "string" && settings.ootrr_enemy_gates.includes("|") ? settings.ootrr_enemy_gates : null;
+    const gatesOn = !!(gateMix && es && es.gated && es.gate_sets);
+    const gatesSet = gatesOn ? new Set(es.gate_sets[`${eMode || "off"}|${gateMix}`] || []) : null;
+    const gated = gatesOn ? es.gated[eMode || "off"].filter((t) => !t.gate.startsWith("extra/") || gatesSet.has(t.gate)) : null;
+    const eTerms = gatesOn ? (gatesSet.size || eMode ? gated : null) : es && eMode ? es.terms[eMode] : null;
+    // ootrr_old_spots = the build a seed was made before (the tracker's own switch, Seed.logicSwitches): the spots OOTRR
+    // added in that build or later (es.since { build: [names] }) aren't in that seed's game
+    const nk = (v) => { const m = /nightly\.(\d{8})\.(\d+)/.exec(String(v)); return m ? Number(m[1]) * 1000 + Number(m[2]) : 0; };
+    const oldSpots = settings.ootrr_old_spots && es && es.since ? new Set(Object.entries(es.since).filter(([b]) => nk(settings.ootrr_old_spots) < nk(b)).flatMap(([, ns]) => ns)) : null;
+    const eSpots = es && iMode ? es.modes[iMode].filter((n) => !(oldSpots && oldSpots.has(n))).map((n) => { const [region, rule] = es.spots[eMode || "off"][n]; return { name: n, region, rule }; }) : null;
     if ((eTerms || eSpots) && !switches.includes(KILLS)) switches = [...switches, KILLS];
     const souls = soulsOf(settings), skN = skullTokens(settings), child = childOn(settings);
     const skM = skullWallets(settings) === null ? null : skullWallets(settings) + (child ? 1 : 0);
@@ -755,7 +783,7 @@ const Engine = (() => {
         }
         d = { ...d, loc_rules: lr };
       }
-      return buildWorld({ ...d, regions: list }, { ...settings, sanity_logic_fix: false, boss_souls: "off", ootrr_skull_repeat_tokens: null, ootrr_skull_repeat_shops: null, ootrr_child_wallet: null, ootrr_enemy_souls: null, ootrr_enemy_items: null, ootrr_gold_souls: null, ootrr_souls_gs: null }, []);
+      return buildWorld({ ...d, regions: list }, { ...settings, sanity_logic_fix: false, boss_souls: "off", ootrr_skull_repeat_tokens: null, ootrr_skull_repeat_shops: null, ootrr_child_wallet: null, ootrr_enemy_gates: null, ootrr_enemy_souls: null, ootrr_enemy_items: null, ootrr_gold_souls: null, ootrr_souls_gs: null }, []);
     }
     const items = new Items();
     for (const [n, adv] of data.items) items.add(n, !!adv);

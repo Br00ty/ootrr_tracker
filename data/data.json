@@ -1,5 +1,5 @@
 {
- "generator":"ootrr-core 1.0.0-nightly.20261223.85",
+ "generator":"ootrr-core 1.0.0-nightly.20261231.94",
  "regions":[
   {
    "n":"Root",
@@ -5278,104 +5278,145 @@
     {
      "gate":"BottomOfTheWell/BottomOfTheWell_Level_Room_06_Prefab_9f8c",
      "term":"Dead_Hand_Soul and can_kill_dead_hand",
+     "age":"Both",
      "locations":["Bottom of the Well Lens of Truth Chest"],
      "exits":[]
     },
-    {"gate":"DeathMountainCrater_Adult/HidingHole_Level_Hole_25_Prefab_784f","term":"can_kill_dinolfos","locations":["DMC Hammer Grotto Chest"],"exits":[]},
-    {"gate":"DeathMountainCrater_Child/HidingHole_Level_Hole_25_Prefab_784f","term":"can_kill_dinolfos","locations":["DMC Hammer Grotto Chest"],"exits":[]},
+    {
+     "gate":"DeathMountainCrater_Adult/HidingHole_Level_Hole_25_Prefab_784f",
+     "term":"can_kill_dinolfos",
+     "age":"Both",
+     "locations":["DMC Hammer Grotto Chest"],
+     "exits":[]
+    },
+    {
+     "gate":"DeathMountainCrater_Child/HidingHole_Level_Hole_25_Prefab_784f",
+     "term":"can_kill_dinolfos",
+     "age":"Both",
+     "locations":["DMC Hammer Grotto Chest"],
+     "exits":[]
+    },
     {
      "gate":"DesertColossus_Adult/HidingHole_Level_Hole_34_Prefab_05de",
      "term":"can_kill_beamos and can_kill_skullwalltula",
+     "age":"Both",
      "locations":["Colossus Grotto Beamos Chest"],
      "exits":[]
     },
     {
      "gate":"DesertColossus_Child/HidingHole_Level_Hole_34_Prefab_05de",
      "term":"can_kill_beamos and can_kill_skullwalltula",
+     "age":"Both",
      "locations":["Colossus Grotto Beamos Chest"],
      "exits":[]
     },
     {
      "gate":"DodongoCavern/DodongoCavern_Level_Room_16_Prefab_e9f3",
      "term":"can_kill_lizalfos",
+     "age":"Both",
      "locations":["Dodongos Cavern Upper Lizalfos Chest"],
      "exits":[["Dodongos Cavern Before Upper Lizalfos","Dodongos Cavern Upper Lizalfos"],["Dodongos Cavern Far Bridge","Dodongos Cavern Upper Lizalfos"]]
     },
     {
      "gate":"DodongoCavern/Gimmick_DodongoCavern_MiddleBoss01_2807",
      "term":"can_kill_lizalfos",
+     "age":"Both",
      "locations":["Dodongos Cavern Lower Lizalfos Chest"],
      "exits":[["Dodongos Cavern Lobby","Dodongos Cavern Lower Right Side"],["Dodongos Cavern Torch Room","Dodongos Cavern Lower Right Side"]]
     },
     {
      "gate":"FireTemple/FireTemple_Level_Room_03_Prefab_df07",
      "term":"(can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light)) and can_kill_flare_dancer",
+     "age":"Both",
      "locations":["Fire Temple Flare Dancer Chest"],
      "exits":[["Fire Temple Lower","Fire Temple Lower Locked Door"]]
     },
     {
      "gate":"FireTemple/FireTemple_Level_Room_15_Prefab_e334",
      "term":"(can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light)) and can_kill_torch_slug",
+     "age":"Both",
      "locations":["Fire Temple Boss Key Chest","Fire Temple Flare Dancer Chest","Fire Temple GS Behind Hammer Boulder Before Flare Dancer BK Chest"],
      "exits":[["Fire Temple Lower","Fire Temple Lower Locked Door"]]
     },
     {
      "gate":"FireTemple/FireTemple_Level_Room_24_Prefab_44c0",
      "term":"(can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light)) and can_kill_flare_dancer",
+     "age":"Both",
      "locations":[],
      "exits":[["Fire Temple Flame Maze Far Side","Fire Temple Upper"]]
     },
-    {"gate":"ForestTemple/ForestTemple_Level_Room_02_Prefab_7182","term":"can_kill_meg","locations":["Forest Temple Amy and Meg"],"exits":[]},
-    {"gate":"ForestTemple/ForestTemple_Level_Room_06_Prefab_61dc","term":"can_kill_stalfos","locations":["Forest Temple First Stalfos Chest"],"exits":[]},
-    {"gate":"ForestTemple/ForestTemple_Level_Room_06_Prefab_6b8c","term":"can_kill_stalfos","locations":["Forest Temple Bow Chest"],"exits":[]},
-    {"gate":"ForestTemple/ForestTemple_Level_Room_12_Prefab_5266","term":"Poe_Soul","locations":["Forest Temple Red Poe Chest"],"exits":[]},
-    {"gate":"ForestTemple/ForestTemple_Level_Room_13_Prefab_48cb","term":"Poe_Soul","locations":["Forest Temple Blue Poe Chest"],"exits":[]},
-    {"gate":"ForestTemple/ForestTemple_Level_Room_16_Prefab_90d8","term":"Poe_Soul","locations":["Forest Temple Amy and Meg"],"exits":[]},
+    {"gate":"ForestTemple/ForestTemple_Level_Room_02_Prefab_7182","term":"can_kill_meg","age":"Both","locations":["Forest Temple Amy and Meg"],"exits":[]},
+    {
+     "gate":"ForestTemple/ForestTemple_Level_Room_06_Prefab_61dc",
+     "term":"can_kill_stalfos",
+     "age":"Both",
+     "locations":["Forest Temple First Stalfos Chest"],
+     "exits":[]
+    },
+    {"gate":"ForestTemple/ForestTemple_Level_Room_06_Prefab_6b8c","term":"can_kill_stalfos","age":"Both","locations":["Forest Temple Bow Chest"],"exits":[]},
+    {"gate":"ForestTemple/ForestTemple_Level_Room_12_Prefab_5266","term":"Poe_Soul","age":"Both","locations":["Forest Temple Red Poe Chest"],"exits":[]},
+    {"gate":"ForestTemple/ForestTemple_Level_Room_13_Prefab_48cb","term":"Poe_Soul","age":"Both","locations":["Forest Temple Blue Poe Chest"],"exits":[]},
+    {"gate":"ForestTemple/ForestTemple_Level_Room_16_Prefab_90d8","term":"Poe_Soul","age":"Both","locations":["Forest Temple Amy and Meg"],"exits":[]},
     {
      "gate":"ForestTemple/ForestTemple_Level_Room_18_Prefab_d8e6",
      "term":"(can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light)) and can_kill_floormaster",
+     "age":"Both",
      "locations":["Forest Temple Floormaster Chest"],
      "exits":[["Forest Temple Straightened Hall","Forest Temple Outside Upper Ledge"]]
     },
     {
      "gate":"GerudoFortress_Adult/GerudoFortress_Common_Level_CarpenterSet_01_7087",
      "term":"can_kill_gerudo_fighter",
+     "age":"Both",
      "locations":["Hideout 1 Torch Jail Gerudo Key"],
      "exits":[]
     },
     {
      "gate":"GerudoFortress_Adult/GerudoFortress_Common_Level_CarpenterSet_02_328b",
      "term":"Gerudo_Soul",
+     "age":"Both",
      "locations":["Hideout 2 Torches Jail Gerudo Key"],
      "exits":[]
     },
     {
      "gate":"GerudoFortress_Adult/GerudoFortress_Common_Level_CarpenterSet_03_0f43",
      "term":"Gerudo_Soul",
+     "age":"Both",
      "locations":["Hideout 3 Torches Jail Gerudo Key"],
      "exits":[]
     },
     {
      "gate":"GerudoFortress_Adult/GerudoFortress_Common_Level_CarpenterSet_04_1b17",
      "term":"Gerudo_Soul",
+     "age":"Both",
      "locations":["Hideout 4 Torches Jail Gerudo Key"],
      "exits":[]
     },
     {
      "gate":"GerudoTrainingGround/GerudoTrainingGround_Level_Room_01_Prefab_dd8b",
      "term":"(can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light)) and can_kill_stalfos",
+     "age":"Both",
      "locations":["Gerudo Training Ground Stalfos Chest"],
      "exits":[["Gerudo Training Ground Lobby","Gerudo Training Ground Boulder Room"]]
     },
     {
      "gate":"GerudoTrainingGround/GerudoTrainingGround_Level_Room_03_Prefab_9aa9",
      "term":"can_kill_wolfos",
+     "age":"Both",
      "locations":["Gerudo Training Ground Before Heavy Block Chest"],
+     "exits":[]
+    },
+    {
+     "gate":"GerudoTrainingGround/GerudoTrainingGround_Level_Room_04_Prefab_5b81",
+     "term":"can_kill_wolfos",
+     "age":"Both",
+     "locations":["Gerudo Training Ground Eye Statue Chest"],
      "exits":[]
     },
     {
      "gate":"GerudoTrainingGround/GerudoTrainingGround_Level_Room_05_Prefab_0136",
      "term":"(can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light)) and can_kill_keese and can_kill_torch_slug",
+     "age":"Both",
      "locations":["Gerudo Training Ground Hammer Room Clear Chest","Gerudo Training Ground Hammer Room Switch Chest"],
      "exits":[
       ["Gerudo Training Ground Lava Room Front","Gerudo Training Ground Hammer Room"],
@@ -5386,12 +5427,14 @@
     {
      "gate":"GerudoTrainingGround/GerudoTrainingGround_Level_Room_07_Prefab_13f4",
      "term":"(can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light)) and can_kill_beamos and can_kill_dinolfos",
+     "age":"Both",
      "locations":["Gerudo Training Ground Beamos Chest"],
      "exits":[["Gerudo Training Ground Lobby","Gerudo Training Ground Lava Room Front"]]
     },
     {
      "gate":"GerudoTrainingGround/GerudoTrainingGround_Level_Room_10_Prefab_8aa0",
      "term":"can_kill_like_like",
+     "age":"Both",
      "locations":[
       "Gerudo Training Ground Heavy Block Fifth Chest",
       "Gerudo Training Ground Heavy Block First Chest",
@@ -5404,136 +5447,182 @@
     {
      "gate":"Graveyard_Adult/RoyalFamilyTomb_Common_eea8",
      "term":"can_kill_keese",
+     "age":"Both",
      "locations":["Graveyard Royal Familys Tomb Chest","Song from Royal Familys Tomb"],
      "exits":[["Graveyard","Graveyard Royal Familys Tomb"]]
     },
     {
      "gate":"Graveyard_Child/RoyalFamilyTomb_Common_eea8",
      "term":"can_kill_keese",
+     "age":"Both",
      "locations":["Graveyard Royal Familys Tomb Chest","Song from Royal Familys Tomb"],
      "exits":[["Graveyard","Graveyard Royal Familys Tomb"]]
     },
     {
      "gate":"HyruleField_Adult/HidingHole_Level_Hole_05_Prefab_2926",
      "term":"can_kill_redead",
+     "age":"Both",
      "locations":["HF Storms Grotto Near Kakariko Redead Chest"],
      "exits":[]
     },
     {
      "gate":"HyruleField_Child/HidingHole_Level_Hole_05_Prefab_2926",
      "term":"can_kill_redead",
+     "age":"Both",
      "locations":["HF Storms Grotto Near Kakariko Redead Chest"],
      "exits":[]
     },
-    {"gate":"HyruleField_Child/HyruleField_Child_Level_Prefab_29fc","term":"can_kill_skullwalltula","locations":["HF GS South Scrub Area Grotto"],"exits":[]},
+    {
+     "gate":"HyruleField_Child/HyruleField_Child_Level_Prefab_29fc",
+     "term":"can_kill_skullwalltula",
+     "age":"Both",
+     "locations":["HF GS South Scrub Area Grotto"],
+     "exits":[]
+    },
     {
      "gate":"IceCavern/IceCavern_Level_Room_01_Prefab_38f7",
      "term":"(can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light)) and can_kill_freezard",
+     "age":"Both",
      "locations":[],
      "exits":[["Ice Cavern Beginning","Ice Cavern Spinning Scythe Room"]]
     },
     {
      "gate":"IceCavern/IceCavern_Level_Room_04_Prefab_2b51",
      "term":"(can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light)) and can_kill_wolfos",
+     "age":"Both",
      "locations":["Ice Cavern Iron Boots Chest"],
      "exits":[["Ice Cavern Behind Ice Walls","Ice Cavern End"]]
     },
     {
      "gate":"InsideGanonCastle/InsideGanonCastle_Level_Room_02_Prefab_f5b3",
      "term":"can_kill_wolfos",
+     "age":"Both",
      "locations":["Ganons Castle Forest Trial Chest"],
      "exits":[]
     },
     {
      "gate":"InsideGanonCastle/InsideGanonCastle_Level_Room_12_Prefab_6f15",
      "term":"(can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light)) and can_kill_keese and can_kill_skulltula",
+     "age":"Both",
      "locations":["Ganons Castle Light Trial Invisible Enemies Chest"],
      "exits":[["Ganons Castle Main","Ganons Castle Light Trial"]]
     },
     {
      "gate":"InsideGanonCastle/InsideGanonCastle_Level_Room_17_Prefab_94b3",
      "term":"can_kill_torch_slug",
+     "age":"Both",
      "locations":["Ganons Castle Spirit Trial Crystal Switch Chest"],
      "exits":[]
     },
     {
      "gate":"InsideGanonCastle/InsideGanonCastle_Level_Room_20_Prefab_d2ed",
      "term":"(can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light)) and can_kill_dinolfos",
+     "age":"Both",
      "locations":["Ganons Tower Boss Key Chest"],
      "exits":[["Ganons Castle Tower","Ganons Castle Tower Below Boss"],["Ganons Castle Main","Ganons Castle Tower"],["Farores Wind Warp","Ganons Castle Tower"]]
     },
     {
      "gate":"InsideGanonCastle/InsideGanonCastle_Level_Room_22_Prefab_f5f8",
      "term":"(can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light)) and can_kill_stalfos",
+     "age":"Both",
      "locations":["Ganons Tower Boss Key Chest"],
      "exits":[["Ganons Castle Tower","Ganons Castle Tower Below Boss"]]
     },
     {
      "gate":"InsideGanonCastle/InsideGanonCastle_Level_Room_24_Prefab_6066",
      "term":"(can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light)) and can_kill_iron_knuckle",
+     "age":"Both",
      "locations":["Ganons Tower Boss Key Chest"],
      "exits":[["Ganons Castle Tower","Ganons Castle Tower Below Boss"],["Ganons Castle Main","Ganons Castle Tower"],["Farores Wind Warp","Ganons Castle Tower"]]
     },
     {
      "gate":"InsideJabuJabuBelly/InsideJabuJabuBelly_Level_Room_06_Prefab_336b",
      "term":"can_kill_big_octo",
+     "age":"Both",
      "locations":[],
      "exits":[["Jabu Jabus Belly Depths","Jabu Jabus Belly Past Big Octo"]]
     },
     {
      "gate":"InsideJabuJabuBelly/InsideJabuJabuBelly_Level_Room_08_Prefab_da71",
      "term":"can_kill_stinger",
+     "age":"Both",
      "locations":[],
      "exits":[["Jabu Jabus Belly Depths","Jabu Jabus Belly Past Big Octo"]]
     },
     {
      "gate":"InsideJabuJabuBelly/InsideJabuJabuBelly_Level_Room_09_Prefab_32ab",
      "term":"can_kill_stinger",
+     "age":"Both",
      "locations":["Jabu Jabus Belly Boomerang Chest"],
      "exits":[]
     },
     {
      "gate":"InsideJabuJabuBelly/InsideJabuJabuBelly_Level_Room_11_Prefab_3361",
      "term":"can_kill_biri",
+     "age":"Both",
      "locations":[],
      "exits":[["Jabu Jabus Belly Main","Jabu Jabus Belly Depths"]]
     },
     {
      "gate":"InsideJabuJabuBelly/InsideJabuJabuBelly_Level_Room_12_Prefab_1d03",
      "term":"can_kill_shabom",
+     "age":"Both",
      "locations":["Jabu Jabus Belly Compass Chest"],
      "exits":[]
     },
-    {"gate":"SacredForestMeadow_Adult/HidingHole_Level_Hole_21_Prefab_6c91","term":"can_kill_wolfos","locations":["SFM Wolfos Grotto Chest"],"exits":[]},
+    {
+     "gate":"SacredForestMeadow_Adult/HidingHole_Level_Hole_21_Prefab_6c91",
+     "term":"can_kill_wolfos",
+     "age":"Both",
+     "locations":["SFM Wolfos Grotto Chest"],
+     "exits":[]
+    },
     {
      "gate":"SacredForestMeadow_Child/Gimmick_DefeatEnemy_Open_03_c235",
      "term":"can_kill_wolfos",
+     "age":"Both",
      "locations":[],
      "exits":[["SFM Entryway","Sacred Forest Meadow"]]
     },
-    {"gate":"SacredForestMeadow_Child/HidingHole_Level_Hole_21_Prefab_6c91","term":"can_kill_wolfos","locations":["SFM Wolfos Grotto Chest"],"exits":[]},
+    {
+     "gate":"SacredForestMeadow_Child/HidingHole_Level_Hole_21_Prefab_6c91",
+     "term":"can_kill_wolfos",
+     "age":"Both",
+     "locations":["SFM Wolfos Grotto Chest"],
+     "exits":[]
+    },
     {
      "gate":"ShadowTemple/ShadowTemple_Level_Room_B1F_C_Prefab_95d1",
      "term":"can_kill_keese and can_kill_redead",
+     "age":"Both",
      "locations":["Shadow Temple Map Chest"],
      "exits":[]
     },
     {
      "gate":"ShadowTemple/ShadowTemple_Level_Room_B1F_D_Prefab_8ce8",
      "term":"Dead_Hand_Soul and can_kill_dead_hand",
+     "age":"Both",
      "locations":["Shadow Temple Hover Boots Chest"],
      "exits":[]
     },
-    {"gate":"ShadowTemple/ShadowTemple_Level_Room_B2F_B_Prefab_3238","term":"can_kill_redead","locations":["Shadow Temple Compass Chest"],"exits":[]},
+    {
+     "gate":"ShadowTemple/ShadowTemple_Level_Room_B2F_B_Prefab_3238",
+     "term":"can_kill_redead",
+     "age":"Both",
+     "locations":["Shadow Temple Compass Chest"],
+     "exits":[]
+    },
     {
      "gate":"ShadowTemple/ShadowTemple_Level_Room_B3FB4F_D_Prefab_3462",
      "term":"can_kill_keese and can_kill_like_like",
+     "age":"Both",
      "locations":["Shadow Temple GS Invisible Blades Room","Shadow Temple Invisible Blades Invisible Chest","Shadow Temple Invisible Blades Visible Chest"],
      "exits":[]
     },
     {
      "gate":"ShadowTemple/ShadowTemple_Level_Room_B3FB4F_F_Prefab_6cf3",
      "term":"(can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light)) and can_kill_keese",
+     "age":"Both",
      "locations":[],
      "exits":[
       ["Shadow Temple Invisible Spikes","Shadow Temple Wind Tunnel"],
@@ -5544,50 +5633,64 @@
     {
      "gate":"ShadowTemple/ShadowTemple_Level_Room_B3FB4F_H_Prefab_2671",
      "term":"(can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light)) and can_kill_redead",
+     "age":"Both",
      "locations":[],
      "exits":[["Shadow Temple Wind Tunnel","Shadow Temple After Wind"]]
     },
     {
      "gate":"ShadowTemple/ShadowTemple_Level_Room_B3FB4F_I_Prefab_ff08",
      "term":"can_kill_redead",
+     "age":"Both",
      "locations":["Shadow Temple After Wind Enemy Chest","Shadow Temple After Wind Bombable Wall Hidden Chest"],
      "exits":[]
     },
     {
      "gate":"ShadowTemple/ShadowTemple_Level_Room_B3FB4F_L_Prefab_96ae",
      "term":"(can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light)) and can_kill_floormaster",
+     "age":"Both",
      "locations":["Shadow Temple Invisible Floormaster Chest"],
      "exits":[["Shadow Temple Boat","Shadow Temple Beyond Boat"]]
     },
     {
      "gate":"SpiritTemple/SpiritTemple_Level_Room_02_Prefab_7258",
      "term":"can_kill_armos and can_kill_keese",
+     "age":"Both",
      "locations":[],
      "exits":[["Spirit Temple Lobby","Child Spirit Temple Beyond Metal Bridges"],["Spirit Temple Lobby","Child Spirit Before Locked Door"]]
     },
     {
      "gate":"SpiritTemple/SpiritTemple_Level_Room_12_Prefab_036c",
      "term":"(can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light)) and can_kill_iron_knuckle",
+     "age":"Both",
      "locations":["Spirit Temple Silver Gauntlets Chest"],
      "exits":[["Spirit Temple Central Chamber","Desert Colossus Hands"]]
     },
     {
      "gate":"SpiritTemple/SpiritTemple_Level_Room_22_01_Prefab_7277",
      "term":"(can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light)) and Anubis_Soul and can_kill_beamos",
+     "age":"Both",
      "locations":[],
      "exits":[["Spirit Temple Anubis Room","Spirit Temple Beyond Anubis Room"],["Spirit Temple Anubis Room","Spirit Temple Beyond Anubis Room"]]
     },
     {
      "gate":"SpiritTemple/SpiritTemple_Level_Room_25_Prefab_1804",
      "term":"(can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light)) and can_kill_iron_knuckle",
+     "age":"Both",
      "locations":["Spirit Temple Mirror Shield Chest"],
      "exits":[["Spirit Temple Anubis Room","Spirit Temple Beyond Anubis Room"]]
     },
-    {"gate":"SpiritTemple/SpiritTemple_Level_Room_30_Prefab_21e0","term":"False_Door_Soul","locations":["Spirit Temple Boss Key Chest"],"exits":[]},
-    {"gate":"WaterTemple/WaterTemple_Level_Room_18_Prefab_944d","term":"can_kill_spike","locations":["Water Temple East Basement Torches Chest"],"exits":[]},
+    {"gate":"SpiritTemple/SpiritTemple_Level_Room_30_Prefab_21e0","term":"False_Door_Soul","age":"Both","locations":["Spirit Temple Boss Key Chest"],"exits":[]},
+    {
+     "gate":"WaterTemple/WaterTemple_Level_Room_18_Prefab_944d",
+     "term":"can_kill_spike",
+     "age":"Both",
+     "locations":["Water Temple East Basement Torches Chest"],
+     "exits":[]
+    },
     {
      "gate":"WaterTemple/WaterTemple_Level_Room_22_Prefab_84cd",
      "term":"(can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light)) and can_kill_dark_link",
+     "age":"Both",
      "locations":[],
      "exits":[["Water Temple Falling Platform Room","Water Temple Dark Link Region"]]
     }
@@ -5596,129 +5699,169 @@
     {
      "gate":"BottomOfTheWell/BottomOfTheWell_Level_Room_06_Prefab_9f8c",
      "term":"(can_kill_dead_hand) and Bottom_of_the_Well_Soul and Bottom_of_the_Well_Soul",
+     "age":"Both",
      "locations":["Bottom of the Well Lens of Truth Chest"],
      "exits":[]
     },
     {
      "gate":"DeathMountainCrater_Adult/HidingHole_Level_Hole_25_Prefab_784f",
      "term":"(can_kill_dinolfos) and Death_Mountain_Crater_Soul",
+     "age":"Both",
      "locations":["DMC Hammer Grotto Chest"],
      "exits":[]
     },
     {
      "gate":"DeathMountainCrater_Child/HidingHole_Level_Hole_25_Prefab_784f",
      "term":"(can_kill_dinolfos) and Death_Mountain_Crater_Soul",
+     "age":"Both",
      "locations":["DMC Hammer Grotto Chest"],
      "exits":[]
     },
     {
      "gate":"DesertColossus_Adult/HidingHole_Level_Hole_34_Prefab_05de",
      "term":"(can_kill_beamos) and Desert_Colossus_Soul and (can_kill_skullwalltula) and Desert_Colossus_Soul",
+     "age":"Both",
      "locations":["Colossus Grotto Beamos Chest"],
      "exits":[]
     },
     {
      "gate":"DesertColossus_Child/HidingHole_Level_Hole_34_Prefab_05de",
      "term":"(can_kill_beamos) and Desert_Colossus_Soul and (can_kill_skullwalltula) and Desert_Colossus_Soul",
+     "age":"Both",
      "locations":["Colossus Grotto Beamos Chest"],
      "exits":[]
     },
     {
      "gate":"DodongoCavern/DodongoCavern_Level_Room_16_Prefab_e9f3",
      "term":"(can_kill_lizalfos) and Dodongo_Cavern_Soul",
+     "age":"Both",
      "locations":["Dodongos Cavern Upper Lizalfos Chest"],
      "exits":[["Dodongos Cavern Before Upper Lizalfos","Dodongos Cavern Upper Lizalfos"],["Dodongos Cavern Far Bridge","Dodongos Cavern Upper Lizalfos"]]
     },
     {
      "gate":"DodongoCavern/Gimmick_DodongoCavern_MiddleBoss01_2807",
      "term":"(can_kill_lizalfos) and Dodongo_Cavern_Soul",
+     "age":"Both",
      "locations":["Dodongos Cavern Lower Lizalfos Chest"],
      "exits":[["Dodongos Cavern Lobby","Dodongos Cavern Lower Right Side"],["Dodongos Cavern Torch Room","Dodongos Cavern Lower Right Side"]]
     },
     {
      "gate":"FireTemple/FireTemple_Level_Room_03_Prefab_df07",
      "term":"(can_kill_flare_dancer) and Fire_Temple_Soul and (can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light))",
+     "age":"Both",
      "locations":["Fire Temple Flare Dancer Chest"],
      "exits":[["Fire Temple Lower","Fire Temple Lower Locked Door"]]
     },
     {
      "gate":"FireTemple/FireTemple_Level_Room_15_Prefab_e334",
      "term":"(can_kill_torch_slug) and Fire_Temple_Soul and (can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light))",
+     "age":"Both",
      "locations":["Fire Temple Boss Key Chest","Fire Temple Flare Dancer Chest","Fire Temple GS Behind Hammer Boulder Before Flare Dancer BK Chest"],
      "exits":[["Fire Temple Lower","Fire Temple Lower Locked Door"]]
     },
     {
      "gate":"FireTemple/FireTemple_Level_Room_24_Prefab_44c0",
      "term":"(can_kill_flare_dancer) and Fire_Temple_Soul and (can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light))",
+     "age":"Both",
      "locations":[],
      "exits":[["Fire Temple Flame Maze Far Side","Fire Temple Upper"]]
     },
     {
      "gate":"ForestTemple/ForestTemple_Level_Room_02_Prefab_7182",
      "term":"(can_kill_meg) and Forest_Temple_Soul",
+     "age":"Both",
      "locations":["Forest Temple Amy and Meg"],
      "exits":[]
     },
     {
      "gate":"ForestTemple/ForestTemple_Level_Room_06_Prefab_61dc",
      "term":"(can_kill_stalfos) and Forest_Temple_Soul",
+     "age":"Both",
      "locations":["Forest Temple First Stalfos Chest"],
      "exits":[]
     },
     {
      "gate":"ForestTemple/ForestTemple_Level_Room_06_Prefab_6b8c",
      "term":"(can_kill_stalfos) and Forest_Temple_Soul",
+     "age":"Both",
      "locations":["Forest Temple Bow Chest"],
      "exits":[]
     },
-    {"gate":"ForestTemple/ForestTemple_Level_Room_12_Prefab_5266","term":"Forest_Temple_Soul","locations":["Forest Temple Red Poe Chest"],"exits":[]},
-    {"gate":"ForestTemple/ForestTemple_Level_Room_13_Prefab_48cb","term":"Forest_Temple_Soul","locations":["Forest Temple Blue Poe Chest"],"exits":[]},
-    {"gate":"ForestTemple/ForestTemple_Level_Room_16_Prefab_90d8","term":"Forest_Temple_Soul","locations":["Forest Temple Amy and Meg"],"exits":[]},
+    {
+     "gate":"ForestTemple/ForestTemple_Level_Room_12_Prefab_5266",
+     "term":"Forest_Temple_Soul",
+     "age":"Both",
+     "locations":["Forest Temple Red Poe Chest"],
+     "exits":[]
+    },
+    {
+     "gate":"ForestTemple/ForestTemple_Level_Room_13_Prefab_48cb",
+     "term":"Forest_Temple_Soul",
+     "age":"Both",
+     "locations":["Forest Temple Blue Poe Chest"],
+     "exits":[]
+    },
+    {"gate":"ForestTemple/ForestTemple_Level_Room_16_Prefab_90d8","term":"Forest_Temple_Soul","age":"Both","locations":["Forest Temple Amy and Meg"],"exits":[]},
     {
      "gate":"ForestTemple/ForestTemple_Level_Room_18_Prefab_d8e6",
      "term":"(can_kill_floormaster) and Forest_Temple_Soul and (can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light))",
+     "age":"Both",
      "locations":["Forest Temple Floormaster Chest"],
      "exits":[["Forest Temple Straightened Hall","Forest Temple Outside Upper Ledge"]]
     },
     {
      "gate":"GerudoFortress_Adult/GerudoFortress_Common_Level_CarpenterSet_01_7087",
      "term":"(can_kill_gerudo_fighter) and Gerudo_Fortress_Soul",
+     "age":"Both",
      "locations":["Hideout 1 Torch Jail Gerudo Key"],
      "exits":[]
     },
     {
      "gate":"GerudoFortress_Adult/GerudoFortress_Common_Level_CarpenterSet_02_328b",
      "term":"Gerudo_Fortress_Soul",
+     "age":"Both",
      "locations":["Hideout 2 Torches Jail Gerudo Key"],
      "exits":[]
     },
     {
      "gate":"GerudoFortress_Adult/GerudoFortress_Common_Level_CarpenterSet_03_0f43",
      "term":"Gerudo_Fortress_Soul",
+     "age":"Both",
      "locations":["Hideout 3 Torches Jail Gerudo Key"],
      "exits":[]
     },
     {
      "gate":"GerudoFortress_Adult/GerudoFortress_Common_Level_CarpenterSet_04_1b17",
      "term":"Gerudo_Fortress_Soul",
+     "age":"Both",
      "locations":["Hideout 4 Torches Jail Gerudo Key"],
      "exits":[]
     },
     {
      "gate":"GerudoTrainingGround/GerudoTrainingGround_Level_Room_01_Prefab_dd8b",
      "term":"(can_kill_stalfos) and Gerudo_Training_Ground_Soul and (can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light))",
+     "age":"Both",
      "locations":["Gerudo Training Ground Stalfos Chest"],
      "exits":[["Gerudo Training Ground Lobby","Gerudo Training Ground Boulder Room"]]
     },
     {
      "gate":"GerudoTrainingGround/GerudoTrainingGround_Level_Room_03_Prefab_9aa9",
      "term":"(can_kill_wolfos) and Gerudo_Training_Ground_Soul",
+     "age":"Both",
      "locations":["Gerudo Training Ground Before Heavy Block Chest"],
+     "exits":[]
+    },
+    {
+     "gate":"GerudoTrainingGround/GerudoTrainingGround_Level_Room_04_Prefab_5b81",
+     "term":"(can_kill_wolfos) and Gerudo_Training_Ground_Soul",
+     "age":"Both",
+     "locations":["Gerudo Training Ground Eye Statue Chest"],
      "exits":[]
     },
     {
      "gate":"GerudoTrainingGround/GerudoTrainingGround_Level_Room_05_Prefab_0136",
      "term":"(can_kill_keese) and Gerudo_Training_Ground_Soul and (can_kill_torch_slug) and Gerudo_Training_Ground_Soul and (can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light))",
+     "age":"Both",
      "locations":["Gerudo Training Ground Hammer Room Clear Chest","Gerudo Training Ground Hammer Room Switch Chest"],
      "exits":[
       ["Gerudo Training Ground Lava Room Front","Gerudo Training Ground Hammer Room"],
@@ -5729,12 +5872,14 @@
     {
      "gate":"GerudoTrainingGround/GerudoTrainingGround_Level_Room_07_Prefab_13f4",
      "term":"(can_kill_beamos) and Gerudo_Training_Ground_Soul and (can_kill_dinolfos) and Gerudo_Training_Ground_Soul and (can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light))",
+     "age":"Both",
      "locations":["Gerudo Training Ground Beamos Chest"],
      "exits":[["Gerudo Training Ground Lobby","Gerudo Training Ground Lava Room Front"]]
     },
     {
      "gate":"GerudoTrainingGround/GerudoTrainingGround_Level_Room_10_Prefab_8aa0",
      "term":"(can_kill_like_like) and Gerudo_Training_Ground_Soul",
+     "age":"Both",
      "locations":[
       "Gerudo Training Ground Heavy Block Fifth Chest",
       "Gerudo Training Ground Heavy Block First Chest",
@@ -5747,156 +5892,182 @@
     {
      "gate":"Graveyard_Adult/RoyalFamilyTomb_Common_eea8",
      "term":"(can_kill_keese) and Graveyard_Soul",
+     "age":"Both",
      "locations":["Graveyard Royal Familys Tomb Chest","Song from Royal Familys Tomb"],
      "exits":[["Graveyard","Graveyard Royal Familys Tomb"]]
     },
     {
      "gate":"Graveyard_Child/RoyalFamilyTomb_Common_eea8",
      "term":"(can_kill_keese) and Graveyard_Soul",
+     "age":"Both",
      "locations":["Graveyard Royal Familys Tomb Chest","Song from Royal Familys Tomb"],
      "exits":[["Graveyard","Graveyard Royal Familys Tomb"]]
     },
     {
      "gate":"HyruleField_Adult/HidingHole_Level_Hole_05_Prefab_2926",
      "term":"(can_kill_redead) and Hyrule_Field_Soul",
+     "age":"Both",
      "locations":["HF Storms Grotto Near Kakariko Redead Chest"],
      "exits":[]
     },
     {
      "gate":"HyruleField_Child/HidingHole_Level_Hole_05_Prefab_2926",
      "term":"(can_kill_redead) and Hyrule_Field_Soul",
+     "age":"Both",
      "locations":["HF Storms Grotto Near Kakariko Redead Chest"],
      "exits":[]
     },
     {
      "gate":"HyruleField_Child/HyruleField_Child_Level_Prefab_29fc",
      "term":"(can_kill_skullwalltula) and Hyrule_Field_Soul",
+     "age":"Both",
      "locations":["HF GS South Scrub Area Grotto"],
      "exits":[]
     },
     {
      "gate":"IceCavern/IceCavern_Level_Room_01_Prefab_38f7",
      "term":"(can_kill_freezard) and Ice_Cavern_Soul and (can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light))",
+     "age":"Both",
      "locations":[],
      "exits":[["Ice Cavern Beginning","Ice Cavern Spinning Scythe Room"]]
     },
     {
      "gate":"IceCavern/IceCavern_Level_Room_04_Prefab_2b51",
      "term":"(can_kill_wolfos) and Ice_Cavern_Soul and (can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light))",
+     "age":"Both",
      "locations":["Ice Cavern Iron Boots Chest"],
      "exits":[["Ice Cavern Behind Ice Walls","Ice Cavern End"]]
     },
     {
      "gate":"InsideGanonCastle/InsideGanonCastle_Level_Room_02_Prefab_f5b3",
      "term":"(can_kill_wolfos) and Ganon_Castle_Soul",
+     "age":"Both",
      "locations":["Ganons Castle Forest Trial Chest"],
      "exits":[]
     },
     {
      "gate":"InsideGanonCastle/InsideGanonCastle_Level_Room_12_Prefab_6f15",
      "term":"(can_kill_keese) and Ganon_Castle_Soul and (can_kill_skulltula) and Ganon_Castle_Soul and (can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light))",
+     "age":"Both",
      "locations":["Ganons Castle Light Trial Invisible Enemies Chest"],
      "exits":[["Ganons Castle Main","Ganons Castle Light Trial"]]
     },
     {
      "gate":"InsideGanonCastle/InsideGanonCastle_Level_Room_17_Prefab_94b3",
      "term":"(can_kill_torch_slug) and Ganon_Castle_Soul",
+     "age":"Both",
      "locations":["Ganons Castle Spirit Trial Crystal Switch Chest"],
      "exits":[]
     },
     {
      "gate":"InsideGanonCastle/InsideGanonCastle_Level_Room_20_Prefab_d2ed",
      "term":"(can_kill_dinolfos) and Ganon_Castle_Soul and (can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light))",
+     "age":"Both",
      "locations":["Ganons Tower Boss Key Chest"],
      "exits":[["Ganons Castle Tower","Ganons Castle Tower Below Boss"],["Ganons Castle Main","Ganons Castle Tower"],["Farores Wind Warp","Ganons Castle Tower"]]
     },
     {
      "gate":"InsideGanonCastle/InsideGanonCastle_Level_Room_22_Prefab_f5f8",
      "term":"(can_kill_stalfos) and Ganon_Castle_Soul and (can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light))",
+     "age":"Both",
      "locations":["Ganons Tower Boss Key Chest"],
      "exits":[["Ganons Castle Tower","Ganons Castle Tower Below Boss"]]
     },
     {
      "gate":"InsideGanonCastle/InsideGanonCastle_Level_Room_24_Prefab_6066",
      "term":"(can_kill_iron_knuckle) and Ganon_Castle_Soul and (can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light))",
+     "age":"Both",
      "locations":["Ganons Tower Boss Key Chest"],
      "exits":[["Ganons Castle Tower","Ganons Castle Tower Below Boss"],["Ganons Castle Main","Ganons Castle Tower"],["Farores Wind Warp","Ganons Castle Tower"]]
     },
     {
      "gate":"InsideJabuJabuBelly/InsideJabuJabuBelly_Level_Room_06_Prefab_336b",
      "term":"(can_kill_big_octo) and Jabu_Jabu_Soul",
+     "age":"Both",
      "locations":[],
      "exits":[["Jabu Jabus Belly Depths","Jabu Jabus Belly Past Big Octo"]]
     },
     {
      "gate":"InsideJabuJabuBelly/InsideJabuJabuBelly_Level_Room_08_Prefab_da71",
      "term":"(can_kill_stinger) and Jabu_Jabu_Soul",
+     "age":"Both",
      "locations":[],
      "exits":[["Jabu Jabus Belly Depths","Jabu Jabus Belly Past Big Octo"]]
     },
     {
      "gate":"InsideJabuJabuBelly/InsideJabuJabuBelly_Level_Room_09_Prefab_32ab",
      "term":"(can_kill_stinger) and Jabu_Jabu_Soul",
+     "age":"Both",
      "locations":["Jabu Jabus Belly Boomerang Chest"],
      "exits":[]
     },
     {
      "gate":"InsideJabuJabuBelly/InsideJabuJabuBelly_Level_Room_11_Prefab_3361",
      "term":"(can_kill_biri) and Jabu_Jabu_Soul",
+     "age":"Both",
      "locations":[],
      "exits":[["Jabu Jabus Belly Main","Jabu Jabus Belly Depths"]]
     },
     {
      "gate":"InsideJabuJabuBelly/InsideJabuJabuBelly_Level_Room_12_Prefab_1d03",
      "term":"(can_kill_shabom) and Jabu_Jabu_Soul",
+     "age":"Both",
      "locations":["Jabu Jabus Belly Compass Chest"],
      "exits":[]
     },
     {
      "gate":"SacredForestMeadow_Adult/HidingHole_Level_Hole_21_Prefab_6c91",
      "term":"(can_kill_wolfos) and Sacred_Forest_Meadow_Soul",
+     "age":"Both",
      "locations":["SFM Wolfos Grotto Chest"],
      "exits":[]
     },
     {
      "gate":"SacredForestMeadow_Child/Gimmick_DefeatEnemy_Open_03_c235",
      "term":"(can_kill_wolfos) and Sacred_Forest_Meadow_Soul",
+     "age":"Both",
      "locations":[],
      "exits":[["SFM Entryway","Sacred Forest Meadow"]]
     },
     {
      "gate":"SacredForestMeadow_Child/HidingHole_Level_Hole_21_Prefab_6c91",
      "term":"(can_kill_wolfos) and Sacred_Forest_Meadow_Soul",
+     "age":"Both",
      "locations":["SFM Wolfos Grotto Chest"],
      "exits":[]
     },
     {
      "gate":"ShadowTemple/ShadowTemple_Level_Room_B1F_C_Prefab_95d1",
      "term":"(can_kill_keese) and Shadow_Temple_Soul and (can_kill_redead) and Shadow_Temple_Soul",
+     "age":"Both",
      "locations":["Shadow Temple Map Chest"],
      "exits":[]
     },
     {
      "gate":"ShadowTemple/ShadowTemple_Level_Room_B1F_D_Prefab_8ce8",
      "term":"(can_kill_dead_hand) and Shadow_Temple_Soul and Shadow_Temple_Soul",
+     "age":"Both",
      "locations":["Shadow Temple Hover Boots Chest"],
      "exits":[]
     },
     {
      "gate":"ShadowTemple/ShadowTemple_Level_Room_B2F_B_Prefab_3238",
      "term":"(can_kill_redead) and Shadow_Temple_Soul",
+     "age":"Both",
      "locations":["Shadow Temple Compass Chest"],
      "exits":[]
     },
     {
      "gate":"ShadowTemple/ShadowTemple_Level_Room_B3FB4F_D_Prefab_3462",
      "term":"(can_kill_keese) and Shadow_Temple_Soul and (can_kill_like_like) and Shadow_Temple_Soul",
+     "age":"Both",
      "locations":["Shadow Temple GS Invisible Blades Room","Shadow Temple Invisible Blades Invisible Chest","Shadow Temple Invisible Blades Visible Chest"],
      "exits":[]
     },
     {
      "gate":"ShadowTemple/ShadowTemple_Level_Room_B3FB4F_F_Prefab_6cf3",
      "term":"(can_kill_keese) and Shadow_Temple_Soul and (can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light))",
+     "age":"Both",
      "locations":[],
      "exits":[
       ["Shadow Temple Invisible Spikes","Shadow Temple Wind Tunnel"],
@@ -5907,55 +6078,70 @@
     {
      "gate":"ShadowTemple/ShadowTemple_Level_Room_B3FB4F_H_Prefab_2671",
      "term":"(can_kill_redead) and Shadow_Temple_Soul and (can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light))",
+     "age":"Both",
      "locations":[],
      "exits":[["Shadow Temple Wind Tunnel","Shadow Temple After Wind"]]
     },
     {
      "gate":"ShadowTemple/ShadowTemple_Level_Room_B3FB4F_I_Prefab_ff08",
      "term":"(can_kill_redead) and Shadow_Temple_Soul",
+     "age":"Both",
      "locations":["Shadow Temple After Wind Enemy Chest","Shadow Temple After Wind Bombable Wall Hidden Chest"],
      "exits":[]
     },
     {
      "gate":"ShadowTemple/ShadowTemple_Level_Room_B3FB4F_L_Prefab_96ae",
      "term":"(can_kill_floormaster) and Shadow_Temple_Soul and (can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light))",
+     "age":"Both",
      "locations":["Shadow Temple Invisible Floormaster Chest"],
      "exits":[["Shadow Temple Boat","Shadow Temple Beyond Boat"]]
     },
     {
      "gate":"SpiritTemple/SpiritTemple_Level_Room_02_Prefab_7258",
      "term":"(can_kill_armos) and Spirit_Temple_Soul and (can_kill_keese) and Spirit_Temple_Soul",
+     "age":"Both",
      "locations":[],
      "exits":[["Spirit Temple Lobby","Child Spirit Temple Beyond Metal Bridges"],["Spirit Temple Lobby","Child Spirit Before Locked Door"]]
     },
     {
      "gate":"SpiritTemple/SpiritTemple_Level_Room_12_Prefab_036c",
      "term":"(can_kill_iron_knuckle) and Spirit_Temple_Soul and (can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light))",
+     "age":"Both",
      "locations":["Spirit Temple Silver Gauntlets Chest"],
      "exits":[["Spirit Temple Central Chamber","Desert Colossus Hands"]]
     },
     {
      "gate":"SpiritTemple/SpiritTemple_Level_Room_22_01_Prefab_7277",
      "term":"(can_kill_beamos) and Spirit_Temple_Soul and (can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light)) and Spirit_Temple_Soul",
+     "age":"Both",
      "locations":[],
      "exits":[["Spirit Temple Anubis Room","Spirit Temple Beyond Anubis Room"],["Spirit Temple Anubis Room","Spirit Temple Beyond Anubis Room"]]
     },
     {
      "gate":"SpiritTemple/SpiritTemple_Level_Room_25_Prefab_1804",
      "term":"(can_kill_iron_knuckle) and Spirit_Temple_Soul and (can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light))",
+     "age":"Both",
      "locations":["Spirit Temple Mirror Shield Chest"],
      "exits":[["Spirit Temple Anubis Room","Spirit Temple Beyond Anubis Room"]]
     },
-    {"gate":"SpiritTemple/SpiritTemple_Level_Room_30_Prefab_21e0","term":"Spirit_Temple_Soul","locations":["Spirit Temple Boss Key Chest"],"exits":[]},
+    {
+     "gate":"SpiritTemple/SpiritTemple_Level_Room_30_Prefab_21e0",
+     "term":"Spirit_Temple_Soul",
+     "age":"Both",
+     "locations":["Spirit Temple Boss Key Chest"],
+     "exits":[]
+    },
     {
      "gate":"WaterTemple/WaterTemple_Level_Room_18_Prefab_944d",
      "term":"(can_kill_spike) and Water_Temple_Soul",
+     "age":"Both",
      "locations":["Water Temple East Basement Torches Chest"],
      "exits":[]
     },
     {
      "gate":"WaterTemple/WaterTemple_Level_Room_22_Prefab_84cd",
      "term":"(can_kill_dark_link) and Water_Temple_Soul and (can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light))",
+     "age":"Both",
      "locations":[],
      "exits":[["Water Temple Falling Platform Room","Water Temple Dark Link Region"]]
     }
@@ -6051,6 +6237,7 @@
     "Dodongos Cavern Climb Enemy 2":["Dodongos Cavern Climb","can_kill_baby_dodongo"],
     "Fire Temple Boulder Maze Upper Enemy 1":["Fire Temple Boulder Maze Upper","can_kill_torch_slug"],
     "DMC Hammer Grotto Enemy 2":["DMC Hammer Grotto","is_child and can_kill_dinolfos"],
+    "Bottom of the Well Behind Fake Walls Enemy 1":["Bottom of the Well Behind Fake Walls","can_kill_green_bubble"],
     "Jabu Jabus Belly Main Enemy 8":["Jabu Jabus Belly Main","can_kill_biri"],
     "Ganons Castle Tower Enemy 4":["Ganons Castle Tower","can_kill_stalfos"],
     "Child Spirit Temple Climb Enemy 4":["Child Spirit Temple Climb","can_kill_skullwalltula"],
@@ -6075,6 +6262,7 @@
     "Child Spirit Temple Climb Enemy 2":["Child Spirit Temple Climb","can_kill_skullwalltula"],
     "Forest Temple Lobby Enemy 1":["Forest Temple Lobby","can_kill_wolfos"],
     "Dodongos Cavern Staircase Room Enemy 6":["Dodongos Cavern Staircase Room","can_kill_keese"],
+    "Sacred Forest Meadow Enemy 2":["Sacred Forest Meadow","is_adult and can_kill_moblin"],
     "Forest Temple Bow Region Enemy 6":["Forest Temple Bow Region","can_kill_stalfos"],
     "Fire Temple Narrow Path Room Enemy 10":["Fire Temple Narrow Path Room","can_kill_torch_slug"],
     "Bottom of the Well Behind Locked Doors Enemy 6":["Bottom of the Well Behind Locked Doors","can_kill_keese"],
@@ -6301,6 +6489,7 @@
     "Ganons Castle Tower Enemy 6":["Ganons Castle Tower","can_kill_dinolfos"],
     "Hyrule Field Enemy 34":["Hyrule Field","is_adult and can_kill_tektite"],
     "Fire Temple Narrow Path Room Enemy 11":["Fire Temple Narrow Path Room","can_kill_torch_slug"],
+    "Forest Temple Bow Region Enemy 1":["Forest Temple Bow Region","can_kill_blue_bubble"],
     "Jabu Jabus Belly Main Enemy 15":["Jabu Jabus Belly Main","can_kill_bari_enemy"],
     "Fire Temple Lower Locked Door Enemy 3":["Fire Temple Lower Locked Door","can_kill_torch_slug"],
     "Hyrule Field Enemy 33":["Hyrule Field","is_adult and can_kill_tektite"],
@@ -6410,6 +6599,7 @@
     "Dodongos Cavern Climb Enemy 2":["Dodongos Cavern Climb","can_kill_baby_dodongo"],
     "Fire Temple Boulder Maze Upper Enemy 1":["Fire Temple Boulder Maze Upper","can_kill_torch_slug"],
     "DMC Hammer Grotto Enemy 2":["DMC Hammer Grotto","is_child and can_kill_dinolfos"],
+    "Bottom of the Well Behind Fake Walls Enemy 1":["Bottom of the Well Behind Fake Walls","can_kill_green_bubble"],
     "Jabu Jabus Belly Main Enemy 8":["Jabu Jabus Belly Main","can_kill_biri"],
     "Ganons Castle Tower Enemy 4":["Ganons Castle Tower","can_kill_stalfos"],
     "Child Spirit Temple Climb Enemy 4":["Child Spirit Temple Climb","can_kill_skullwalltula"],
@@ -6434,6 +6624,7 @@
     "Child Spirit Temple Climb Enemy 2":["Child Spirit Temple Climb","can_kill_skullwalltula"],
     "Forest Temple Lobby Enemy 1":["Forest Temple Lobby","can_kill_wolfos"],
     "Dodongos Cavern Staircase Room Enemy 6":["Dodongos Cavern Staircase Room","can_kill_keese"],
+    "Sacred Forest Meadow Enemy 2":["Sacred Forest Meadow","is_adult and can_kill_moblin"],
     "Forest Temple Bow Region Enemy 6":["Forest Temple Bow Region","can_kill_stalfos"],
     "Fire Temple Narrow Path Room Enemy 10":["Fire Temple Narrow Path Room","can_kill_torch_slug"],
     "Bottom of the Well Behind Locked Doors Enemy 6":["Bottom of the Well Behind Locked Doors","can_kill_keese"],
@@ -6660,6 +6851,7 @@
     "Ganons Castle Tower Enemy 6":["Ganons Castle Tower","can_kill_dinolfos"],
     "Hyrule Field Enemy 34":["Hyrule Field","is_adult and can_kill_tektite"],
     "Fire Temple Narrow Path Room Enemy 11":["Fire Temple Narrow Path Room","can_kill_torch_slug"],
+    "Forest Temple Bow Region Enemy 1":["Forest Temple Bow Region","can_kill_blue_bubble"],
     "Jabu Jabus Belly Main Enemy 15":["Jabu Jabus Belly Main","can_kill_bari_enemy"],
     "Fire Temple Lower Locked Door Enemy 3":["Fire Temple Lower Locked Door","can_kill_torch_slug"],
     "Hyrule Field Enemy 33":["Hyrule Field","is_adult and can_kill_tektite"],
@@ -6769,6 +6961,7 @@
     "Dodongos Cavern Climb Enemy 2":["Dodongos Cavern Climb","(can_kill_baby_dodongo) and Dodongo_Cavern_Soul"],
     "Fire Temple Boulder Maze Upper Enemy 1":["Fire Temple Boulder Maze Upper","(can_kill_torch_slug) and Fire_Temple_Soul"],
     "DMC Hammer Grotto Enemy 2":["DMC Hammer Grotto","is_child and (can_kill_dinolfos) and Death_Mountain_Crater_Soul"],
+    "Bottom of the Well Behind Fake Walls Enemy 1":["Bottom of the Well Behind Fake Walls","(can_kill_green_bubble) and Bottom_of_the_Well_Soul"],
     "Jabu Jabus Belly Main Enemy 8":["Jabu Jabus Belly Main","(can_kill_biri) and Jabu_Jabu_Soul"],
     "Ganons Castle Tower Enemy 4":["Ganons Castle Tower","(can_kill_stalfos) and Ganon_Castle_Soul"],
     "Child Spirit Temple Climb Enemy 4":["Child Spirit Temple Climb","(can_kill_skullwalltula) and Spirit_Temple_Soul"],
@@ -6793,6 +6986,7 @@
     "Child Spirit Temple Climb Enemy 2":["Child Spirit Temple Climb","(can_kill_skullwalltula) and Spirit_Temple_Soul"],
     "Forest Temple Lobby Enemy 1":["Forest Temple Lobby","(can_kill_wolfos) and Forest_Temple_Soul"],
     "Dodongos Cavern Staircase Room Enemy 6":["Dodongos Cavern Staircase Room","(can_kill_keese) and Dodongo_Cavern_Soul"],
+    "Sacred Forest Meadow Enemy 2":["Sacred Forest Meadow","is_adult and (can_kill_moblin) and Sacred_Forest_Meadow_Soul"],
     "Forest Temple Bow Region Enemy 6":["Forest Temple Bow Region","(can_kill_stalfos) and Forest_Temple_Soul"],
     "Fire Temple Narrow Path Room Enemy 10":["Fire Temple Narrow Path Room","(can_kill_torch_slug) and Fire_Temple_Soul"],
     "Bottom of the Well Behind Locked Doors Enemy 6":["Bottom of the Well Behind Locked Doors","(can_kill_keese) and Bottom_of_the_Well_Soul"],
@@ -7019,6 +7213,7 @@
     "Ganons Castle Tower Enemy 6":["Ganons Castle Tower","(can_kill_dinolfos) and Ganon_Castle_Soul"],
     "Hyrule Field Enemy 34":["Hyrule Field","is_adult and (can_kill_tektite) and Hyrule_Field_Soul"],
     "Fire Temple Narrow Path Room Enemy 11":["Fire Temple Narrow Path Room","(can_kill_torch_slug) and Fire_Temple_Soul"],
+    "Forest Temple Bow Region Enemy 1":["Forest Temple Bow Region","(can_kill_blue_bubble) and Forest_Temple_Soul"],
     "Jabu Jabus Belly Main Enemy 15":["Jabu Jabus Belly Main","(can_kill_bari_enemy) and Jabu_Jabu_Soul"],
     "Fire Temple Lower Locked Door Enemy 3":["Fire Temple Lower Locked Door","(can_kill_torch_slug) and Fire_Temple_Soul"],
     "Hyrule Field Enemy 33":["Hyrule Field","is_adult and (can_kill_tektite) and Hyrule_Field_Soul"],
@@ -7088,6 +7283,7 @@
     "Hyrule Field Enemy 17",
     "Desert Colossus Enemy 4",
     "Kokiri Forest Enemy 7",
+    "Sacred Forest Meadow Enemy 2",
     "Desert Colossus Enemy 1",
     "ZF Hidden Cave Enemy 9",
     "Kokiri Forest Enemy 16",
@@ -7236,6 +7432,7 @@
     "Ice Cavern Beginning Enemy 2",
     "Dodongos Cavern Climb Enemy 2",
     "Fire Temple Boulder Maze Upper Enemy 1",
+    "Bottom of the Well Behind Fake Walls Enemy 1",
     "Jabu Jabus Belly Main Enemy 8",
     "Ganons Castle Tower Enemy 4",
     "Child Spirit Temple Climb Enemy 4",
@@ -7389,6 +7586,7 @@
     "Child Spirit Temple Climb Enemy 1",
     "Ganons Castle Tower Enemy 6",
     "Fire Temple Narrow Path Room Enemy 11",
+    "Forest Temple Bow Region Enemy 1",
     "Jabu Jabus Belly Main Enemy 15",
     "Fire Temple Lower Locked Door Enemy 3",
     "Jabu Jabus Belly Main Enemy 5",
@@ -7491,6 +7689,7 @@
     "Dodongos Cavern Climb Enemy 2",
     "Fire Temple Boulder Maze Upper Enemy 1",
     "DMC Hammer Grotto Enemy 2",
+    "Bottom of the Well Behind Fake Walls Enemy 1",
     "Jabu Jabus Belly Main Enemy 8",
     "Ganons Castle Tower Enemy 4",
     "Child Spirit Temple Climb Enemy 4",
@@ -7515,6 +7714,7 @@
     "Child Spirit Temple Climb Enemy 2",
     "Forest Temple Lobby Enemy 1",
     "Dodongos Cavern Staircase Room Enemy 6",
+    "Sacred Forest Meadow Enemy 2",
     "Forest Temple Bow Region Enemy 6",
     "Fire Temple Narrow Path Room Enemy 10",
     "Bottom of the Well Behind Locked Doors Enemy 6",
@@ -7741,6 +7941,7 @@
     "Ganons Castle Tower Enemy 6",
     "Hyrule Field Enemy 34",
     "Fire Temple Narrow Path Room Enemy 11",
+    "Forest Temple Bow Region Enemy 1",
     "Jabu Jabus Belly Main Enemy 15",
     "Fire Temple Lower Locked Door Enemy 3",
     "Hyrule Field Enemy 33",
@@ -7851,6 +8052,7 @@
    "Dodongos Cavern Climb Enemy 2":"4622580684973838413",
    "Fire Temple Boulder Maze Upper Enemy 1":"4657051606865179641",
    "DMC Hammer Grotto Enemy 2":"4708357152340339562",
+   "Bottom of the Well Behind Fake Walls Enemy 1":"4728391956873569817",
    "Jabu Jabus Belly Main Enemy 8":"4810168706971976667",
    "Ganons Castle Tower Enemy 4":"4821530632224218285",
    "Child Spirit Temple Climb Enemy 4":"4862660305339281406",
@@ -7875,6 +8077,7 @@
    "Child Spirit Temple Climb Enemy 2":"6044197391357965604",
    "Forest Temple Lobby Enemy 1":"6047898332190259725",
    "Dodongos Cavern Staircase Room Enemy 6":"6101288332780846830",
+   "Sacred Forest Meadow Enemy 2":"6132897961131359367",
    "Forest Temple Bow Region Enemy 6":"6133634013688435946",
    "Fire Temple Narrow Path Room Enemy 10":"6148319736712263909",
    "Bottom of the Well Behind Locked Doors Enemy 6":"6191322119928933605",
@@ -8101,6 +8304,7 @@
    "Ganons Castle Tower Enemy 6":"17652544319625022963",
    "Hyrule Field Enemy 34":"17736182809596384031",
    "Fire Temple Narrow Path Room Enemy 11":"17811534042506986030",
+   "Forest Temple Bow Region Enemy 1":"17830848809471222641",
    "Jabu Jabus Belly Main Enemy 15":"17837057742152368992",
    "Fire Temple Lower Locked Door Enemy 3":"17875235627908344469",
    "Hyrule Field Enemy 33":"17934309292601219545",
@@ -8120,7 +8324,1546 @@
    "Fire Temple Upper Enemy 2":"18295090987000075761",
    "Shadow Temple Beginning Enemy 2":"18308261718715805486",
    "Graveyard Dampes Grave Enemy 3":"18358951628241136797"
-  }
+  },
+  "gated":{
+   "off":[
+    {"gate":"extra/gate_01","term":"can_kill_mad_scrub","age":"Child","locations":["Song from Saria","SFM Saria Gossip Stone"],"exits":[]},
+    {
+     "gate":"extra/gate_02",
+     "term":"can_kill_dodongo",
+     "age":"Child",
+     "locations":["DMT GS Bean Patch"],
+     "exits":[["Kak Behind Gate","Death Mountain"],["Death Mountain","Dodongos Cavern Beginning"],["Death Mountain","DMT Storms Grotto"]]
+    },
+    {"gate":"extra/gate_03","term":"can_kill_lizalfos","age":"Child","locations":[],"exits":[["ZR Front","Zora River"]]},
+    {"gate":"extra/gate_04","term":"can_kill_lizalfos","age":"Child","locations":[],"exits":[["Zora River","ZR Front"]]},
+    {"gate":"extra/gate_05","term":"can_kill_lizalfos","age":"Child","locations":[],"exits":[["ZR Front","Zora River"]]},
+    {"gate":"extra/gate_09","term":"can_kill_stalfos","age":"Child","locations":[],"exits":[["Kokiri Forest","Lost Woods"]]},
+    {"gate":"extra/gate_11","term":"can_kill_dead_hand","age":"Adult","locations":[],"exits":[["Market","Market Entrance"]]},
+    {"gate":"extra/gate_13","term":"can_kill_gerudo_fighter","age":"Adult","locations":[],"exits":[["Hyrule Field","Gerudo Valley"]]},
+    {
+     "gate":"extra/gate_16",
+     "term":"can_kill_dodongo",
+     "age":"Adult",
+     "locations":["DMT GS Bean Patch","DMT GS Above Dodongos Cavern","DMT Freestanding PoH"],
+     "exits":[
+      ["Death Mountain","Goron City"],
+      ["Death Mountain","Death Mountain Summit"],
+      ["Death Mountain","Dodongos Cavern Beginning"],
+      ["Death Mountain","DMT Storms Grotto"]
+     ]
+    },
+    {"gate":"extra/gate_17","term":"can_kill_poe","age":"Child","locations":[],"exits":[["Graveyard Warp Pad Region","Shadow Temple Entryway"]]},
+    {"gate":"extra/gate_18","term":"can_kill_poe","age":"Adult","locations":[],"exits":[["Graveyard Warp Pad Region","Shadow Temple Entryway"]]},
+    {"gate":"extra/gate_19","term":"can_kill_lizalfos","age":"Child","locations":[],"exits":[["Hyrule Field","Lake Hylia"]]},
+    {"gate":"extra/gate_20","term":"can_kill_peahat","age":"Child","locations":[],"exits":[["Hyrule Field","Lon Lon Ranch"]]},
+    {"gate":"extra/gate_21","term":"can_kill_like_like","age":"Child","locations":["LH GS Bean Patch","LH GS Lab Wall"],"exits":[["Lake Hylia","LH Lab"]]},
+    {"gate":"extra/gate_23","term":"can_kill_dark_link","age":"Adult","locations":[],"exits":[["Ganons Castle Lobby","Ganons Castle Main"]]},
+    {"gate":"extra/gate_24","term":"can_kill_dinolfos","age":"Adult","locations":["HF South Poe Chest"],"exits":[]},
+    {"gate":"extra/gate_25","term":"can_kill_dodongo","age":"Child","locations":[],"exits":[["Death Mountain","Death Mountain Summit"]]},
+    {"gate":"extra/gate_26","term":"can_kill_wolfos","age":"Adult","locations":[],"exits":[["Kokiri Forest","Lost Woods"]]},
+    {"gate":"extra/gate_28","term":"can_kill_like_like","age":"Adult","locations":["LH GS Bean Patch","LH GS Lab Wall"],"exits":[["Lake Hylia","LH Lab"]]},
+    {"gate":"extra/gate_06","term":"can_kill_withered_deku_baba","age":"Child","locations":[],"exits":[["Kokiri Forest","KF Outside Deku Tree"]]}
+   ],
+   "enemies":[
+    {
+     "gate":"BottomOfTheWell/BottomOfTheWell_Level_Room_06_Prefab_9f8c",
+     "term":"Dead_Hand_Soul and can_kill_dead_hand",
+     "age":"Both",
+     "locations":["Bottom of the Well Lens of Truth Chest"],
+     "exits":[]
+    },
+    {
+     "gate":"DeathMountainCrater_Adult/HidingHole_Level_Hole_25_Prefab_784f",
+     "term":"can_kill_dinolfos",
+     "age":"Both",
+     "locations":["DMC Hammer Grotto Chest"],
+     "exits":[]
+    },
+    {
+     "gate":"DeathMountainCrater_Child/HidingHole_Level_Hole_25_Prefab_784f",
+     "term":"can_kill_dinolfos",
+     "age":"Both",
+     "locations":["DMC Hammer Grotto Chest"],
+     "exits":[]
+    },
+    {
+     "gate":"DesertColossus_Adult/HidingHole_Level_Hole_34_Prefab_05de",
+     "term":"can_kill_beamos and can_kill_skullwalltula",
+     "age":"Both",
+     "locations":["Colossus Grotto Beamos Chest"],
+     "exits":[]
+    },
+    {
+     "gate":"DesertColossus_Child/HidingHole_Level_Hole_34_Prefab_05de",
+     "term":"can_kill_beamos and can_kill_skullwalltula",
+     "age":"Both",
+     "locations":["Colossus Grotto Beamos Chest"],
+     "exits":[]
+    },
+    {
+     "gate":"DodongoCavern/DodongoCavern_Level_Room_16_Prefab_e9f3",
+     "term":"can_kill_lizalfos",
+     "age":"Both",
+     "locations":["Dodongos Cavern Upper Lizalfos Chest"],
+     "exits":[["Dodongos Cavern Before Upper Lizalfos","Dodongos Cavern Upper Lizalfos"],["Dodongos Cavern Far Bridge","Dodongos Cavern Upper Lizalfos"]]
+    },
+    {
+     "gate":"DodongoCavern/Gimmick_DodongoCavern_MiddleBoss01_2807",
+     "term":"can_kill_lizalfos",
+     "age":"Both",
+     "locations":["Dodongos Cavern Lower Lizalfos Chest"],
+     "exits":[["Dodongos Cavern Lobby","Dodongos Cavern Lower Right Side"],["Dodongos Cavern Torch Room","Dodongos Cavern Lower Right Side"]]
+    },
+    {
+     "gate":"FireTemple/FireTemple_Level_Room_03_Prefab_df07",
+     "term":"(can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light)) and can_kill_flare_dancer",
+     "age":"Both",
+     "locations":["Fire Temple Flare Dancer Chest"],
+     "exits":[["Fire Temple Lower","Fire Temple Lower Locked Door"]]
+    },
+    {
+     "gate":"FireTemple/FireTemple_Level_Room_15_Prefab_e334",
+     "term":"(can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light)) and can_kill_torch_slug",
+     "age":"Both",
+     "locations":["Fire Temple Boss Key Chest","Fire Temple Flare Dancer Chest","Fire Temple GS Behind Hammer Boulder Before Flare Dancer BK Chest"],
+     "exits":[["Fire Temple Lower","Fire Temple Lower Locked Door"]]
+    },
+    {
+     "gate":"FireTemple/FireTemple_Level_Room_24_Prefab_44c0",
+     "term":"(can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light)) and can_kill_flare_dancer",
+     "age":"Both",
+     "locations":[],
+     "exits":[["Fire Temple Flame Maze Far Side","Fire Temple Upper"]]
+    },
+    {"gate":"ForestTemple/ForestTemple_Level_Room_02_Prefab_7182","term":"can_kill_meg","age":"Both","locations":["Forest Temple Amy and Meg"],"exits":[]},
+    {
+     "gate":"ForestTemple/ForestTemple_Level_Room_06_Prefab_61dc",
+     "term":"can_kill_stalfos",
+     "age":"Both",
+     "locations":["Forest Temple First Stalfos Chest"],
+     "exits":[]
+    },
+    {"gate":"ForestTemple/ForestTemple_Level_Room_06_Prefab_6b8c","term":"can_kill_stalfos","age":"Both","locations":["Forest Temple Bow Chest"],"exits":[]},
+    {"gate":"ForestTemple/ForestTemple_Level_Room_12_Prefab_5266","term":"Poe_Soul","age":"Both","locations":["Forest Temple Red Poe Chest"],"exits":[]},
+    {"gate":"ForestTemple/ForestTemple_Level_Room_13_Prefab_48cb","term":"Poe_Soul","age":"Both","locations":["Forest Temple Blue Poe Chest"],"exits":[]},
+    {"gate":"ForestTemple/ForestTemple_Level_Room_16_Prefab_90d8","term":"Poe_Soul","age":"Both","locations":["Forest Temple Amy and Meg"],"exits":[]},
+    {
+     "gate":"ForestTemple/ForestTemple_Level_Room_18_Prefab_d8e6",
+     "term":"(can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light)) and can_kill_floormaster",
+     "age":"Both",
+     "locations":["Forest Temple Floormaster Chest"],
+     "exits":[["Forest Temple Straightened Hall","Forest Temple Outside Upper Ledge"]]
+    },
+    {
+     "gate":"GerudoFortress_Adult/GerudoFortress_Common_Level_CarpenterSet_01_7087",
+     "term":"can_kill_gerudo_fighter",
+     "age":"Both",
+     "locations":["Hideout 1 Torch Jail Gerudo Key"],
+     "exits":[]
+    },
+    {
+     "gate":"GerudoFortress_Adult/GerudoFortress_Common_Level_CarpenterSet_02_328b",
+     "term":"Gerudo_Soul",
+     "age":"Both",
+     "locations":["Hideout 2 Torches Jail Gerudo Key"],
+     "exits":[]
+    },
+    {
+     "gate":"GerudoFortress_Adult/GerudoFortress_Common_Level_CarpenterSet_03_0f43",
+     "term":"Gerudo_Soul",
+     "age":"Both",
+     "locations":["Hideout 3 Torches Jail Gerudo Key"],
+     "exits":[]
+    },
+    {
+     "gate":"GerudoFortress_Adult/GerudoFortress_Common_Level_CarpenterSet_04_1b17",
+     "term":"Gerudo_Soul",
+     "age":"Both",
+     "locations":["Hideout 4 Torches Jail Gerudo Key"],
+     "exits":[]
+    },
+    {
+     "gate":"GerudoTrainingGround/GerudoTrainingGround_Level_Room_01_Prefab_dd8b",
+     "term":"(can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light)) and can_kill_stalfos",
+     "age":"Both",
+     "locations":["Gerudo Training Ground Stalfos Chest"],
+     "exits":[["Gerudo Training Ground Lobby","Gerudo Training Ground Boulder Room"]]
+    },
+    {
+     "gate":"GerudoTrainingGround/GerudoTrainingGround_Level_Room_03_Prefab_9aa9",
+     "term":"can_kill_wolfos",
+     "age":"Both",
+     "locations":["Gerudo Training Ground Before Heavy Block Chest"],
+     "exits":[]
+    },
+    {
+     "gate":"GerudoTrainingGround/GerudoTrainingGround_Level_Room_04_Prefab_5b81",
+     "term":"can_kill_wolfos",
+     "age":"Both",
+     "locations":["Gerudo Training Ground Eye Statue Chest"],
+     "exits":[]
+    },
+    {
+     "gate":"GerudoTrainingGround/GerudoTrainingGround_Level_Room_05_Prefab_0136",
+     "term":"(can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light)) and can_kill_keese and can_kill_torch_slug",
+     "age":"Both",
+     "locations":["Gerudo Training Ground Hammer Room Clear Chest","Gerudo Training Ground Hammer Room Switch Chest"],
+     "exits":[
+      ["Gerudo Training Ground Lava Room Front","Gerudo Training Ground Hammer Room"],
+      ["Gerudo Training Ground Lava Room Back","Gerudo Training Ground Hammer Room"],
+      ["Gerudo Training Ground Eye Statue Lower","Gerudo Training Ground Hammer Room"]
+     ]
+    },
+    {
+     "gate":"GerudoTrainingGround/GerudoTrainingGround_Level_Room_07_Prefab_13f4",
+     "term":"(can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light)) and can_kill_beamos and can_kill_dinolfos",
+     "age":"Both",
+     "locations":["Gerudo Training Ground Beamos Chest"],
+     "exits":[["Gerudo Training Ground Lobby","Gerudo Training Ground Lava Room Front"]]
+    },
+    {
+     "gate":"GerudoTrainingGround/GerudoTrainingGround_Level_Room_10_Prefab_8aa0",
+     "term":"can_kill_like_like",
+     "age":"Both",
+     "locations":[
+      "Gerudo Training Ground Heavy Block Fifth Chest",
+      "Gerudo Training Ground Heavy Block First Chest",
+      "Gerudo Training Ground Heavy Block Fourth Chest",
+      "Gerudo Training Ground Heavy Block Second Chest",
+      "Gerudo Training Ground Heavy Block Third Chest"
+     ],
+     "exits":[]
+    },
+    {
+     "gate":"Graveyard_Adult/RoyalFamilyTomb_Common_eea8",
+     "term":"can_kill_keese",
+     "age":"Both",
+     "locations":["Graveyard Royal Familys Tomb Chest","Song from Royal Familys Tomb"],
+     "exits":[["Graveyard","Graveyard Royal Familys Tomb"]]
+    },
+    {
+     "gate":"Graveyard_Child/RoyalFamilyTomb_Common_eea8",
+     "term":"can_kill_keese",
+     "age":"Both",
+     "locations":["Graveyard Royal Familys Tomb Chest","Song from Royal Familys Tomb"],
+     "exits":[["Graveyard","Graveyard Royal Familys Tomb"]]
+    },
+    {
+     "gate":"HyruleField_Adult/HidingHole_Level_Hole_05_Prefab_2926",
+     "term":"can_kill_redead",
+     "age":"Both",
+     "locations":["HF Storms Grotto Near Kakariko Redead Chest"],
+     "exits":[]
+    },
+    {
+     "gate":"HyruleField_Child/HidingHole_Level_Hole_05_Prefab_2926",
+     "term":"can_kill_redead",
+     "age":"Both",
+     "locations":["HF Storms Grotto Near Kakariko Redead Chest"],
+     "exits":[]
+    },
+    {
+     "gate":"HyruleField_Child/HyruleField_Child_Level_Prefab_29fc",
+     "term":"can_kill_skullwalltula",
+     "age":"Both",
+     "locations":["HF GS South Scrub Area Grotto"],
+     "exits":[]
+    },
+    {
+     "gate":"IceCavern/IceCavern_Level_Room_01_Prefab_38f7",
+     "term":"(can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light)) and can_kill_freezard",
+     "age":"Both",
+     "locations":[],
+     "exits":[["Ice Cavern Beginning","Ice Cavern Spinning Scythe Room"]]
+    },
+    {
+     "gate":"IceCavern/IceCavern_Level_Room_04_Prefab_2b51",
+     "term":"(can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light)) and can_kill_wolfos",
+     "age":"Both",
+     "locations":["Ice Cavern Iron Boots Chest"],
+     "exits":[["Ice Cavern Behind Ice Walls","Ice Cavern End"]]
+    },
+    {
+     "gate":"InsideGanonCastle/InsideGanonCastle_Level_Room_02_Prefab_f5b3",
+     "term":"can_kill_wolfos",
+     "age":"Both",
+     "locations":["Ganons Castle Forest Trial Chest"],
+     "exits":[]
+    },
+    {
+     "gate":"InsideGanonCastle/InsideGanonCastle_Level_Room_12_Prefab_6f15",
+     "term":"(can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light)) and can_kill_keese and can_kill_skulltula",
+     "age":"Both",
+     "locations":["Ganons Castle Light Trial Invisible Enemies Chest"],
+     "exits":[["Ganons Castle Main","Ganons Castle Light Trial"]]
+    },
+    {
+     "gate":"InsideGanonCastle/InsideGanonCastle_Level_Room_17_Prefab_94b3",
+     "term":"can_kill_torch_slug",
+     "age":"Both",
+     "locations":["Ganons Castle Spirit Trial Crystal Switch Chest"],
+     "exits":[]
+    },
+    {
+     "gate":"InsideGanonCastle/InsideGanonCastle_Level_Room_20_Prefab_d2ed",
+     "term":"(can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light)) and can_kill_dinolfos",
+     "age":"Both",
+     "locations":["Ganons Tower Boss Key Chest"],
+     "exits":[["Ganons Castle Tower","Ganons Castle Tower Below Boss"],["Ganons Castle Main","Ganons Castle Tower"],["Farores Wind Warp","Ganons Castle Tower"]]
+    },
+    {
+     "gate":"InsideGanonCastle/InsideGanonCastle_Level_Room_22_Prefab_f5f8",
+     "term":"(can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light)) and can_kill_stalfos",
+     "age":"Both",
+     "locations":["Ganons Tower Boss Key Chest"],
+     "exits":[["Ganons Castle Tower","Ganons Castle Tower Below Boss"]]
+    },
+    {
+     "gate":"InsideGanonCastle/InsideGanonCastle_Level_Room_24_Prefab_6066",
+     "term":"(can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light)) and can_kill_iron_knuckle",
+     "age":"Both",
+     "locations":["Ganons Tower Boss Key Chest"],
+     "exits":[["Ganons Castle Tower","Ganons Castle Tower Below Boss"],["Ganons Castle Main","Ganons Castle Tower"],["Farores Wind Warp","Ganons Castle Tower"]]
+    },
+    {
+     "gate":"InsideJabuJabuBelly/InsideJabuJabuBelly_Level_Room_06_Prefab_336b",
+     "term":"can_kill_big_octo",
+     "age":"Both",
+     "locations":[],
+     "exits":[["Jabu Jabus Belly Depths","Jabu Jabus Belly Past Big Octo"]]
+    },
+    {
+     "gate":"InsideJabuJabuBelly/InsideJabuJabuBelly_Level_Room_08_Prefab_da71",
+     "term":"can_kill_stinger",
+     "age":"Both",
+     "locations":[],
+     "exits":[["Jabu Jabus Belly Depths","Jabu Jabus Belly Past Big Octo"]]
+    },
+    {
+     "gate":"InsideJabuJabuBelly/InsideJabuJabuBelly_Level_Room_09_Prefab_32ab",
+     "term":"can_kill_stinger",
+     "age":"Both",
+     "locations":["Jabu Jabus Belly Boomerang Chest"],
+     "exits":[]
+    },
+    {
+     "gate":"InsideJabuJabuBelly/InsideJabuJabuBelly_Level_Room_11_Prefab_3361",
+     "term":"can_kill_biri",
+     "age":"Both",
+     "locations":[],
+     "exits":[["Jabu Jabus Belly Main","Jabu Jabus Belly Depths"]]
+    },
+    {
+     "gate":"InsideJabuJabuBelly/InsideJabuJabuBelly_Level_Room_12_Prefab_1d03",
+     "term":"can_kill_shabom",
+     "age":"Both",
+     "locations":["Jabu Jabus Belly Compass Chest"],
+     "exits":[]
+    },
+    {
+     "gate":"SacredForestMeadow_Adult/HidingHole_Level_Hole_21_Prefab_6c91",
+     "term":"can_kill_wolfos",
+     "age":"Both",
+     "locations":["SFM Wolfos Grotto Chest"],
+     "exits":[]
+    },
+    {
+     "gate":"SacredForestMeadow_Child/Gimmick_DefeatEnemy_Open_03_c235",
+     "term":"can_kill_wolfos",
+     "age":"Both",
+     "locations":[],
+     "exits":[["SFM Entryway","Sacred Forest Meadow"]]
+    },
+    {
+     "gate":"SacredForestMeadow_Child/HidingHole_Level_Hole_21_Prefab_6c91",
+     "term":"can_kill_wolfos",
+     "age":"Both",
+     "locations":["SFM Wolfos Grotto Chest"],
+     "exits":[]
+    },
+    {
+     "gate":"ShadowTemple/ShadowTemple_Level_Room_B1F_C_Prefab_95d1",
+     "term":"can_kill_keese and can_kill_redead",
+     "age":"Both",
+     "locations":["Shadow Temple Map Chest"],
+     "exits":[]
+    },
+    {
+     "gate":"ShadowTemple/ShadowTemple_Level_Room_B1F_D_Prefab_8ce8",
+     "term":"Dead_Hand_Soul and can_kill_dead_hand",
+     "age":"Both",
+     "locations":["Shadow Temple Hover Boots Chest"],
+     "exits":[]
+    },
+    {
+     "gate":"ShadowTemple/ShadowTemple_Level_Room_B2F_B_Prefab_3238",
+     "term":"can_kill_redead",
+     "age":"Both",
+     "locations":["Shadow Temple Compass Chest"],
+     "exits":[]
+    },
+    {
+     "gate":"ShadowTemple/ShadowTemple_Level_Room_B3FB4F_D_Prefab_3462",
+     "term":"can_kill_keese and can_kill_like_like",
+     "age":"Both",
+     "locations":["Shadow Temple GS Invisible Blades Room","Shadow Temple Invisible Blades Invisible Chest","Shadow Temple Invisible Blades Visible Chest"],
+     "exits":[]
+    },
+    {
+     "gate":"ShadowTemple/ShadowTemple_Level_Room_B3FB4F_F_Prefab_6cf3",
+     "term":"(can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light)) and can_kill_keese",
+     "age":"Both",
+     "locations":[],
+     "exits":[
+      ["Shadow Temple Invisible Spikes","Shadow Temple Wind Tunnel"],
+      ["Shadow Temple Invisible Spikes","Shadow Temple Wind Tunnel"],
+      ["Shadow Temple After Wind","Shadow Temple Wind Tunnel"]
+     ]
+    },
+    {
+     "gate":"ShadowTemple/ShadowTemple_Level_Room_B3FB4F_H_Prefab_2671",
+     "term":"(can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light)) and can_kill_redead",
+     "age":"Both",
+     "locations":[],
+     "exits":[["Shadow Temple Wind Tunnel","Shadow Temple After Wind"]]
+    },
+    {
+     "gate":"ShadowTemple/ShadowTemple_Level_Room_B3FB4F_I_Prefab_ff08",
+     "term":"can_kill_redead",
+     "age":"Both",
+     "locations":["Shadow Temple After Wind Enemy Chest","Shadow Temple After Wind Bombable Wall Hidden Chest"],
+     "exits":[]
+    },
+    {
+     "gate":"ShadowTemple/ShadowTemple_Level_Room_B3FB4F_L_Prefab_96ae",
+     "term":"(can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light)) and can_kill_floormaster",
+     "age":"Both",
+     "locations":["Shadow Temple Invisible Floormaster Chest"],
+     "exits":[["Shadow Temple Boat","Shadow Temple Beyond Boat"]]
+    },
+    {
+     "gate":"SpiritTemple/SpiritTemple_Level_Room_02_Prefab_7258",
+     "term":"can_kill_armos and can_kill_keese",
+     "age":"Both",
+     "locations":[],
+     "exits":[["Spirit Temple Lobby","Child Spirit Temple Beyond Metal Bridges"],["Spirit Temple Lobby","Child Spirit Before Locked Door"]]
+    },
+    {
+     "gate":"SpiritTemple/SpiritTemple_Level_Room_12_Prefab_036c",
+     "term":"(can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light)) and can_kill_iron_knuckle",
+     "age":"Both",
+     "locations":["Spirit Temple Silver Gauntlets Chest"],
+     "exits":[["Spirit Temple Central Chamber","Desert Colossus Hands"]]
+    },
+    {
+     "gate":"SpiritTemple/SpiritTemple_Level_Room_22_01_Prefab_7277",
+     "term":"(can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light)) and Anubis_Soul and can_kill_beamos",
+     "age":"Both",
+     "locations":[],
+     "exits":[["Spirit Temple Anubis Room","Spirit Temple Beyond Anubis Room"],["Spirit Temple Anubis Room","Spirit Temple Beyond Anubis Room"]]
+    },
+    {
+     "gate":"SpiritTemple/SpiritTemple_Level_Room_25_Prefab_1804",
+     "term":"(can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light)) and can_kill_iron_knuckle",
+     "age":"Both",
+     "locations":["Spirit Temple Mirror Shield Chest"],
+     "exits":[["Spirit Temple Anubis Room","Spirit Temple Beyond Anubis Room"]]
+    },
+    {"gate":"SpiritTemple/SpiritTemple_Level_Room_30_Prefab_21e0","term":"False_Door_Soul","age":"Both","locations":["Spirit Temple Boss Key Chest"],"exits":[]},
+    {
+     "gate":"WaterTemple/WaterTemple_Level_Room_18_Prefab_944d",
+     "term":"can_kill_spike",
+     "age":"Both",
+     "locations":["Water Temple East Basement Torches Chest"],
+     "exits":[]
+    },
+    {
+     "gate":"WaterTemple/WaterTemple_Level_Room_22_Prefab_84cd",
+     "term":"(can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light)) and can_kill_dark_link",
+     "age":"Both",
+     "locations":[],
+     "exits":[["Water Temple Falling Platform Room","Water Temple Dark Link Region"]]
+    },
+    {"gate":"extra/gate_01","term":"can_kill_mad_scrub","age":"Child","locations":["Song from Saria","SFM Saria Gossip Stone"],"exits":[]},
+    {
+     "gate":"extra/gate_02",
+     "term":"can_kill_dodongo",
+     "age":"Child",
+     "locations":["DMT GS Bean Patch"],
+     "exits":[["Kak Behind Gate","Death Mountain"],["Death Mountain","Dodongos Cavern Beginning"],["Death Mountain","DMT Storms Grotto"]]
+    },
+    {"gate":"extra/gate_03","term":"can_kill_lizalfos","age":"Child","locations":[],"exits":[["ZR Front","Zora River"]]},
+    {"gate":"extra/gate_04","term":"can_kill_lizalfos","age":"Child","locations":[],"exits":[["Zora River","ZR Front"]]},
+    {"gate":"extra/gate_05","term":"can_kill_lizalfos","age":"Child","locations":[],"exits":[["ZR Front","Zora River"]]},
+    {"gate":"extra/gate_09","term":"can_kill_stalfos","age":"Child","locations":[],"exits":[["Kokiri Forest","Lost Woods"]]},
+    {"gate":"extra/gate_11","term":"can_kill_dead_hand","age":"Adult","locations":[],"exits":[["Market","Market Entrance"]]},
+    {"gate":"extra/gate_13","term":"can_kill_gerudo_fighter","age":"Adult","locations":[],"exits":[["Hyrule Field","Gerudo Valley"]]},
+    {
+     "gate":"extra/gate_16",
+     "term":"can_kill_dodongo",
+     "age":"Adult",
+     "locations":["DMT GS Bean Patch","DMT GS Above Dodongos Cavern","DMT Freestanding PoH"],
+     "exits":[
+      ["Death Mountain","Goron City"],
+      ["Death Mountain","Death Mountain Summit"],
+      ["Death Mountain","Dodongos Cavern Beginning"],
+      ["Death Mountain","DMT Storms Grotto"]
+     ]
+    },
+    {"gate":"extra/gate_17","term":"can_kill_poe","age":"Child","locations":[],"exits":[["Graveyard Warp Pad Region","Shadow Temple Entryway"]]},
+    {"gate":"extra/gate_18","term":"can_kill_poe","age":"Adult","locations":[],"exits":[["Graveyard Warp Pad Region","Shadow Temple Entryway"]]},
+    {"gate":"extra/gate_19","term":"can_kill_lizalfos","age":"Child","locations":[],"exits":[["Hyrule Field","Lake Hylia"]]},
+    {"gate":"extra/gate_20","term":"can_kill_peahat","age":"Child","locations":[],"exits":[["Hyrule Field","Lon Lon Ranch"]]},
+    {"gate":"extra/gate_21","term":"can_kill_like_like","age":"Child","locations":["LH GS Bean Patch","LH GS Lab Wall"],"exits":[["Lake Hylia","LH Lab"]]},
+    {"gate":"extra/gate_23","term":"can_kill_dark_link","age":"Adult","locations":[],"exits":[["Ganons Castle Lobby","Ganons Castle Main"]]},
+    {"gate":"extra/gate_24","term":"can_kill_dinolfos","age":"Adult","locations":["HF South Poe Chest"],"exits":[]},
+    {"gate":"extra/gate_25","term":"can_kill_dodongo","age":"Child","locations":[],"exits":[["Death Mountain","Death Mountain Summit"]]},
+    {"gate":"extra/gate_26","term":"can_kill_wolfos","age":"Adult","locations":[],"exits":[["Kokiri Forest","Lost Woods"]]},
+    {"gate":"extra/gate_28","term":"can_kill_like_like","age":"Adult","locations":["LH GS Bean Patch","LH GS Lab Wall"],"exits":[["Lake Hylia","LH Lab"]]},
+    {"gate":"extra/gate_06","term":"can_kill_withered_deku_baba","age":"Child","locations":[],"exits":[["Kokiri Forest","KF Outside Deku Tree"]]}
+   ],
+   "regional":[
+    {
+     "gate":"BottomOfTheWell/BottomOfTheWell_Level_Room_06_Prefab_9f8c",
+     "term":"(can_kill_dead_hand) and Bottom_of_the_Well_Soul and Bottom_of_the_Well_Soul",
+     "age":"Both",
+     "locations":["Bottom of the Well Lens of Truth Chest"],
+     "exits":[]
+    },
+    {
+     "gate":"DeathMountainCrater_Adult/HidingHole_Level_Hole_25_Prefab_784f",
+     "term":"(can_kill_dinolfos) and Death_Mountain_Crater_Soul",
+     "age":"Both",
+     "locations":["DMC Hammer Grotto Chest"],
+     "exits":[]
+    },
+    {
+     "gate":"DeathMountainCrater_Child/HidingHole_Level_Hole_25_Prefab_784f",
+     "term":"(can_kill_dinolfos) and Death_Mountain_Crater_Soul",
+     "age":"Both",
+     "locations":["DMC Hammer Grotto Chest"],
+     "exits":[]
+    },
+    {
+     "gate":"DesertColossus_Adult/HidingHole_Level_Hole_34_Prefab_05de",
+     "term":"(can_kill_beamos) and Desert_Colossus_Soul and (can_kill_skullwalltula) and Desert_Colossus_Soul",
+     "age":"Both",
+     "locations":["Colossus Grotto Beamos Chest"],
+     "exits":[]
+    },
+    {
+     "gate":"DesertColossus_Child/HidingHole_Level_Hole_34_Prefab_05de",
+     "term":"(can_kill_beamos) and Desert_Colossus_Soul and (can_kill_skullwalltula) and Desert_Colossus_Soul",
+     "age":"Both",
+     "locations":["Colossus Grotto Beamos Chest"],
+     "exits":[]
+    },
+    {
+     "gate":"DodongoCavern/DodongoCavern_Level_Room_16_Prefab_e9f3",
+     "term":"(can_kill_lizalfos) and Dodongo_Cavern_Soul",
+     "age":"Both",
+     "locations":["Dodongos Cavern Upper Lizalfos Chest"],
+     "exits":[["Dodongos Cavern Before Upper Lizalfos","Dodongos Cavern Upper Lizalfos"],["Dodongos Cavern Far Bridge","Dodongos Cavern Upper Lizalfos"]]
+    },
+    {
+     "gate":"DodongoCavern/Gimmick_DodongoCavern_MiddleBoss01_2807",
+     "term":"(can_kill_lizalfos) and Dodongo_Cavern_Soul",
+     "age":"Both",
+     "locations":["Dodongos Cavern Lower Lizalfos Chest"],
+     "exits":[["Dodongos Cavern Lobby","Dodongos Cavern Lower Right Side"],["Dodongos Cavern Torch Room","Dodongos Cavern Lower Right Side"]]
+    },
+    {
+     "gate":"FireTemple/FireTemple_Level_Room_03_Prefab_df07",
+     "term":"(can_kill_flare_dancer) and Fire_Temple_Soul and (can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light))",
+     "age":"Both",
+     "locations":["Fire Temple Flare Dancer Chest"],
+     "exits":[["Fire Temple Lower","Fire Temple Lower Locked Door"]]
+    },
+    {
+     "gate":"FireTemple/FireTemple_Level_Room_15_Prefab_e334",
+     "term":"(can_kill_torch_slug) and Fire_Temple_Soul and (can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light))",
+     "age":"Both",
+     "locations":["Fire Temple Boss Key Chest","Fire Temple Flare Dancer Chest","Fire Temple GS Behind Hammer Boulder Before Flare Dancer BK Chest"],
+     "exits":[["Fire Temple Lower","Fire Temple Lower Locked Door"]]
+    },
+    {
+     "gate":"FireTemple/FireTemple_Level_Room_24_Prefab_44c0",
+     "term":"(can_kill_flare_dancer) and Fire_Temple_Soul and (can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light))",
+     "age":"Both",
+     "locations":[],
+     "exits":[["Fire Temple Flame Maze Far Side","Fire Temple Upper"]]
+    },
+    {
+     "gate":"ForestTemple/ForestTemple_Level_Room_02_Prefab_7182",
+     "term":"(can_kill_meg) and Forest_Temple_Soul",
+     "age":"Both",
+     "locations":["Forest Temple Amy and Meg"],
+     "exits":[]
+    },
+    {
+     "gate":"ForestTemple/ForestTemple_Level_Room_06_Prefab_61dc",
+     "term":"(can_kill_stalfos) and Forest_Temple_Soul",
+     "age":"Both",
+     "locations":["Forest Temple First Stalfos Chest"],
+     "exits":[]
+    },
+    {
+     "gate":"ForestTemple/ForestTemple_Level_Room_06_Prefab_6b8c",
+     "term":"(can_kill_stalfos) and Forest_Temple_Soul",
+     "age":"Both",
+     "locations":["Forest Temple Bow Chest"],
+     "exits":[]
+    },
+    {
+     "gate":"ForestTemple/ForestTemple_Level_Room_12_Prefab_5266",
+     "term":"Forest_Temple_Soul",
+     "age":"Both",
+     "locations":["Forest Temple Red Poe Chest"],
+     "exits":[]
+    },
+    {
+     "gate":"ForestTemple/ForestTemple_Level_Room_13_Prefab_48cb",
+     "term":"Forest_Temple_Soul",
+     "age":"Both",
+     "locations":["Forest Temple Blue Poe Chest"],
+     "exits":[]
+    },
+    {"gate":"ForestTemple/ForestTemple_Level_Room_16_Prefab_90d8","term":"Forest_Temple_Soul","age":"Both","locations":["Forest Temple Amy and Meg"],"exits":[]},
+    {
+     "gate":"ForestTemple/ForestTemple_Level_Room_18_Prefab_d8e6",
+     "term":"(can_kill_floormaster) and Forest_Temple_Soul and (can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light))",
+     "age":"Both",
+     "locations":["Forest Temple Floormaster Chest"],
+     "exits":[["Forest Temple Straightened Hall","Forest Temple Outside Upper Ledge"]]
+    },
+    {
+     "gate":"GerudoFortress_Adult/GerudoFortress_Common_Level_CarpenterSet_01_7087",
+     "term":"(can_kill_gerudo_fighter) and Gerudo_Fortress_Soul",
+     "age":"Both",
+     "locations":["Hideout 1 Torch Jail Gerudo Key"],
+     "exits":[]
+    },
+    {
+     "gate":"GerudoFortress_Adult/GerudoFortress_Common_Level_CarpenterSet_02_328b",
+     "term":"Gerudo_Fortress_Soul",
+     "age":"Both",
+     "locations":["Hideout 2 Torches Jail Gerudo Key"],
+     "exits":[]
+    },
+    {
+     "gate":"GerudoFortress_Adult/GerudoFortress_Common_Level_CarpenterSet_03_0f43",
+     "term":"Gerudo_Fortress_Soul",
+     "age":"Both",
+     "locations":["Hideout 3 Torches Jail Gerudo Key"],
+     "exits":[]
+    },
+    {
+     "gate":"GerudoFortress_Adult/GerudoFortress_Common_Level_CarpenterSet_04_1b17",
+     "term":"Gerudo_Fortress_Soul",
+     "age":"Both",
+     "locations":["Hideout 4 Torches Jail Gerudo Key"],
+     "exits":[]
+    },
+    {
+     "gate":"GerudoTrainingGround/GerudoTrainingGround_Level_Room_01_Prefab_dd8b",
+     "term":"(can_kill_stalfos) and Gerudo_Training_Ground_Soul and (can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light))",
+     "age":"Both",
+     "locations":["Gerudo Training Ground Stalfos Chest"],
+     "exits":[["Gerudo Training Ground Lobby","Gerudo Training Ground Boulder Room"]]
+    },
+    {
+     "gate":"GerudoTrainingGround/GerudoTrainingGround_Level_Room_03_Prefab_9aa9",
+     "term":"(can_kill_wolfos) and Gerudo_Training_Ground_Soul",
+     "age":"Both",
+     "locations":["Gerudo Training Ground Before Heavy Block Chest"],
+     "exits":[]
+    },
+    {
+     "gate":"GerudoTrainingGround/GerudoTrainingGround_Level_Room_04_Prefab_5b81",
+     "term":"(can_kill_wolfos) and Gerudo_Training_Ground_Soul",
+     "age":"Both",
+     "locations":["Gerudo Training Ground Eye Statue Chest"],
+     "exits":[]
+    },
+    {
+     "gate":"GerudoTrainingGround/GerudoTrainingGround_Level_Room_05_Prefab_0136",
+     "term":"(can_kill_keese) and Gerudo_Training_Ground_Soul and (can_kill_torch_slug) and Gerudo_Training_Ground_Soul and (can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light))",
+     "age":"Both",
+     "locations":["Gerudo Training Ground Hammer Room Clear Chest","Gerudo Training Ground Hammer Room Switch Chest"],
+     "exits":[
+      ["Gerudo Training Ground Lava Room Front","Gerudo Training Ground Hammer Room"],
+      ["Gerudo Training Ground Lava Room Back","Gerudo Training Ground Hammer Room"],
+      ["Gerudo Training Ground Eye Statue Lower","Gerudo Training Ground Hammer Room"]
+     ]
+    },
+    {
+     "gate":"GerudoTrainingGround/GerudoTrainingGround_Level_Room_07_Prefab_13f4",
+     "term":"(can_kill_beamos) and Gerudo_Training_Ground_Soul and (can_kill_dinolfos) and Gerudo_Training_Ground_Soul and (can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light))",
+     "age":"Both",
+     "locations":["Gerudo Training Ground Beamos Chest"],
+     "exits":[["Gerudo Training Ground Lobby","Gerudo Training Ground Lava Room Front"]]
+    },
+    {
+     "gate":"GerudoTrainingGround/GerudoTrainingGround_Level_Room_10_Prefab_8aa0",
+     "term":"(can_kill_like_like) and Gerudo_Training_Ground_Soul",
+     "age":"Both",
+     "locations":[
+      "Gerudo Training Ground Heavy Block Fifth Chest",
+      "Gerudo Training Ground Heavy Block First Chest",
+      "Gerudo Training Ground Heavy Block Fourth Chest",
+      "Gerudo Training Ground Heavy Block Second Chest",
+      "Gerudo Training Ground Heavy Block Third Chest"
+     ],
+     "exits":[]
+    },
+    {
+     "gate":"Graveyard_Adult/RoyalFamilyTomb_Common_eea8",
+     "term":"(can_kill_keese) and Graveyard_Soul",
+     "age":"Both",
+     "locations":["Graveyard Royal Familys Tomb Chest","Song from Royal Familys Tomb"],
+     "exits":[["Graveyard","Graveyard Royal Familys Tomb"]]
+    },
+    {
+     "gate":"Graveyard_Child/RoyalFamilyTomb_Common_eea8",
+     "term":"(can_kill_keese) and Graveyard_Soul",
+     "age":"Both",
+     "locations":["Graveyard Royal Familys Tomb Chest","Song from Royal Familys Tomb"],
+     "exits":[["Graveyard","Graveyard Royal Familys Tomb"]]
+    },
+    {
+     "gate":"HyruleField_Adult/HidingHole_Level_Hole_05_Prefab_2926",
+     "term":"(can_kill_redead) and Hyrule_Field_Soul",
+     "age":"Both",
+     "locations":["HF Storms Grotto Near Kakariko Redead Chest"],
+     "exits":[]
+    },
+    {
+     "gate":"HyruleField_Child/HidingHole_Level_Hole_05_Prefab_2926",
+     "term":"(can_kill_redead) and Hyrule_Field_Soul",
+     "age":"Both",
+     "locations":["HF Storms Grotto Near Kakariko Redead Chest"],
+     "exits":[]
+    },
+    {
+     "gate":"HyruleField_Child/HyruleField_Child_Level_Prefab_29fc",
+     "term":"(can_kill_skullwalltula) and Hyrule_Field_Soul",
+     "age":"Both",
+     "locations":["HF GS South Scrub Area Grotto"],
+     "exits":[]
+    },
+    {
+     "gate":"IceCavern/IceCavern_Level_Room_01_Prefab_38f7",
+     "term":"(can_kill_freezard) and Ice_Cavern_Soul and (can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light))",
+     "age":"Both",
+     "locations":[],
+     "exits":[["Ice Cavern Beginning","Ice Cavern Spinning Scythe Room"]]
+    },
+    {
+     "gate":"IceCavern/IceCavern_Level_Room_04_Prefab_2b51",
+     "term":"(can_kill_wolfos) and Ice_Cavern_Soul and (can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light))",
+     "age":"Both",
+     "locations":["Ice Cavern Iron Boots Chest"],
+     "exits":[["Ice Cavern Behind Ice Walls","Ice Cavern End"]]
+    },
+    {
+     "gate":"InsideGanonCastle/InsideGanonCastle_Level_Room_02_Prefab_f5b3",
+     "term":"(can_kill_wolfos) and Ganon_Castle_Soul",
+     "age":"Both",
+     "locations":["Ganons Castle Forest Trial Chest"],
+     "exits":[]
+    },
+    {
+     "gate":"InsideGanonCastle/InsideGanonCastle_Level_Room_12_Prefab_6f15",
+     "term":"(can_kill_keese) and Ganon_Castle_Soul and (can_kill_skulltula) and Ganon_Castle_Soul and (can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light))",
+     "age":"Both",
+     "locations":["Ganons Castle Light Trial Invisible Enemies Chest"],
+     "exits":[["Ganons Castle Main","Ganons Castle Light Trial"]]
+    },
+    {
+     "gate":"InsideGanonCastle/InsideGanonCastle_Level_Room_17_Prefab_94b3",
+     "term":"(can_kill_torch_slug) and Ganon_Castle_Soul",
+     "age":"Both",
+     "locations":["Ganons Castle Spirit Trial Crystal Switch Chest"],
+     "exits":[]
+    },
+    {
+     "gate":"InsideGanonCastle/InsideGanonCastle_Level_Room_20_Prefab_d2ed",
+     "term":"(can_kill_dinolfos) and Ganon_Castle_Soul and (can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light))",
+     "age":"Both",
+     "locations":["Ganons Tower Boss Key Chest"],
+     "exits":[["Ganons Castle Tower","Ganons Castle Tower Below Boss"],["Ganons Castle Main","Ganons Castle Tower"],["Farores Wind Warp","Ganons Castle Tower"]]
+    },
+    {
+     "gate":"InsideGanonCastle/InsideGanonCastle_Level_Room_22_Prefab_f5f8",
+     "term":"(can_kill_stalfos) and Ganon_Castle_Soul and (can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light))",
+     "age":"Both",
+     "locations":["Ganons Tower Boss Key Chest"],
+     "exits":[["Ganons Castle Tower","Ganons Castle Tower Below Boss"]]
+    },
+    {
+     "gate":"InsideGanonCastle/InsideGanonCastle_Level_Room_24_Prefab_6066",
+     "term":"(can_kill_iron_knuckle) and Ganon_Castle_Soul and (can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light))",
+     "age":"Both",
+     "locations":["Ganons Tower Boss Key Chest"],
+     "exits":[["Ganons Castle Tower","Ganons Castle Tower Below Boss"],["Ganons Castle Main","Ganons Castle Tower"],["Farores Wind Warp","Ganons Castle Tower"]]
+    },
+    {
+     "gate":"InsideJabuJabuBelly/InsideJabuJabuBelly_Level_Room_06_Prefab_336b",
+     "term":"(can_kill_big_octo) and Jabu_Jabu_Soul",
+     "age":"Both",
+     "locations":[],
+     "exits":[["Jabu Jabus Belly Depths","Jabu Jabus Belly Past Big Octo"]]
+    },
+    {
+     "gate":"InsideJabuJabuBelly/InsideJabuJabuBelly_Level_Room_08_Prefab_da71",
+     "term":"(can_kill_stinger) and Jabu_Jabu_Soul",
+     "age":"Both",
+     "locations":[],
+     "exits":[["Jabu Jabus Belly Depths","Jabu Jabus Belly Past Big Octo"]]
+    },
+    {
+     "gate":"InsideJabuJabuBelly/InsideJabuJabuBelly_Level_Room_09_Prefab_32ab",
+     "term":"(can_kill_stinger) and Jabu_Jabu_Soul",
+     "age":"Both",
+     "locations":["Jabu Jabus Belly Boomerang Chest"],
+     "exits":[]
+    },
+    {
+     "gate":"InsideJabuJabuBelly/InsideJabuJabuBelly_Level_Room_11_Prefab_3361",
+     "term":"(can_kill_biri) and Jabu_Jabu_Soul",
+     "age":"Both",
+     "locations":[],
+     "exits":[["Jabu Jabus Belly Main","Jabu Jabus Belly Depths"]]
+    },
+    {
+     "gate":"InsideJabuJabuBelly/InsideJabuJabuBelly_Level_Room_12_Prefab_1d03",
+     "term":"(can_kill_shabom) and Jabu_Jabu_Soul",
+     "age":"Both",
+     "locations":["Jabu Jabus Belly Compass Chest"],
+     "exits":[]
+    },
+    {
+     "gate":"SacredForestMeadow_Adult/HidingHole_Level_Hole_21_Prefab_6c91",
+     "term":"(can_kill_wolfos) and Sacred_Forest_Meadow_Soul",
+     "age":"Both",
+     "locations":["SFM Wolfos Grotto Chest"],
+     "exits":[]
+    },
+    {
+     "gate":"SacredForestMeadow_Child/Gimmick_DefeatEnemy_Open_03_c235",
+     "term":"(can_kill_wolfos) and Sacred_Forest_Meadow_Soul",
+     "age":"Both",
+     "locations":[],
+     "exits":[["SFM Entryway","Sacred Forest Meadow"]]
+    },
+    {
+     "gate":"SacredForestMeadow_Child/HidingHole_Level_Hole_21_Prefab_6c91",
+     "term":"(can_kill_wolfos) and Sacred_Forest_Meadow_Soul",
+     "age":"Both",
+     "locations":["SFM Wolfos Grotto Chest"],
+     "exits":[]
+    },
+    {
+     "gate":"ShadowTemple/ShadowTemple_Level_Room_B1F_C_Prefab_95d1",
+     "term":"(can_kill_keese) and Shadow_Temple_Soul and (can_kill_redead) and Shadow_Temple_Soul",
+     "age":"Both",
+     "locations":["Shadow Temple Map Chest"],
+     "exits":[]
+    },
+    {
+     "gate":"ShadowTemple/ShadowTemple_Level_Room_B1F_D_Prefab_8ce8",
+     "term":"(can_kill_dead_hand) and Shadow_Temple_Soul and Shadow_Temple_Soul",
+     "age":"Both",
+     "locations":["Shadow Temple Hover Boots Chest"],
+     "exits":[]
+    },
+    {
+     "gate":"ShadowTemple/ShadowTemple_Level_Room_B2F_B_Prefab_3238",
+     "term":"(can_kill_redead) and Shadow_Temple_Soul",
+     "age":"Both",
+     "locations":["Shadow Temple Compass Chest"],
+     "exits":[]
+    },
+    {
+     "gate":"ShadowTemple/ShadowTemple_Level_Room_B3FB4F_D_Prefab_3462",
+     "term":"(can_kill_keese) and Shadow_Temple_Soul and (can_kill_like_like) and Shadow_Temple_Soul",
+     "age":"Both",
+     "locations":["Shadow Temple GS Invisible Blades Room","Shadow Temple Invisible Blades Invisible Chest","Shadow Temple Invisible Blades Visible Chest"],
+     "exits":[]
+    },
+    {
+     "gate":"ShadowTemple/ShadowTemple_Level_Room_B3FB4F_F_Prefab_6cf3",
+     "term":"(can_kill_keese) and Shadow_Temple_Soul and (can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light))",
+     "age":"Both",
+     "locations":[],
+     "exits":[
+      ["Shadow Temple Invisible Spikes","Shadow Temple Wind Tunnel"],
+      ["Shadow Temple Invisible Spikes","Shadow Temple Wind Tunnel"],
+      ["Shadow Temple After Wind","Shadow Temple Wind Tunnel"]
+     ]
+    },
+    {
+     "gate":"ShadowTemple/ShadowTemple_Level_Room_B3FB4F_H_Prefab_2671",
+     "term":"(can_kill_redead) and Shadow_Temple_Soul and (can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light))",
+     "age":"Both",
+     "locations":[],
+     "exits":[["Shadow Temple Wind Tunnel","Shadow Temple After Wind"]]
+    },
+    {
+     "gate":"ShadowTemple/ShadowTemple_Level_Room_B3FB4F_I_Prefab_ff08",
+     "term":"(can_kill_redead) and Shadow_Temple_Soul",
+     "age":"Both",
+     "locations":["Shadow Temple After Wind Enemy Chest","Shadow Temple After Wind Bombable Wall Hidden Chest"],
+     "exits":[]
+    },
+    {
+     "gate":"ShadowTemple/ShadowTemple_Level_Room_B3FB4F_L_Prefab_96ae",
+     "term":"(can_kill_floormaster) and Shadow_Temple_Soul and (can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light))",
+     "age":"Both",
+     "locations":["Shadow Temple Invisible Floormaster Chest"],
+     "exits":[["Shadow Temple Boat","Shadow Temple Beyond Boat"]]
+    },
+    {
+     "gate":"SpiritTemple/SpiritTemple_Level_Room_02_Prefab_7258",
+     "term":"(can_kill_armos) and Spirit_Temple_Soul and (can_kill_keese) and Spirit_Temple_Soul",
+     "age":"Both",
+     "locations":[],
+     "exits":[["Spirit Temple Lobby","Child Spirit Temple Beyond Metal Bridges"],["Spirit Temple Lobby","Child Spirit Before Locked Door"]]
+    },
+    {
+     "gate":"SpiritTemple/SpiritTemple_Level_Room_12_Prefab_036c",
+     "term":"(can_kill_iron_knuckle) and Spirit_Temple_Soul and (can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light))",
+     "age":"Both",
+     "locations":["Spirit Temple Silver Gauntlets Chest"],
+     "exits":[["Spirit Temple Central Chamber","Desert Colossus Hands"]]
+    },
+    {
+     "gate":"SpiritTemple/SpiritTemple_Level_Room_22_01_Prefab_7277",
+     "term":"(can_kill_beamos) and Spirit_Temple_Soul and (can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light)) and Spirit_Temple_Soul",
+     "age":"Both",
+     "locations":[],
+     "exits":[["Spirit Temple Anubis Room","Spirit Temple Beyond Anubis Room"],["Spirit Temple Anubis Room","Spirit Temple Beyond Anubis Room"]]
+    },
+    {
+     "gate":"SpiritTemple/SpiritTemple_Level_Room_25_Prefab_1804",
+     "term":"(can_kill_iron_knuckle) and Spirit_Temple_Soul and (can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light))",
+     "age":"Both",
+     "locations":["Spirit Temple Mirror Shield Chest"],
+     "exits":[["Spirit Temple Anubis Room","Spirit Temple Beyond Anubis Room"]]
+    },
+    {
+     "gate":"SpiritTemple/SpiritTemple_Level_Room_30_Prefab_21e0",
+     "term":"Spirit_Temple_Soul",
+     "age":"Both",
+     "locations":["Spirit Temple Boss Key Chest"],
+     "exits":[]
+    },
+    {
+     "gate":"WaterTemple/WaterTemple_Level_Room_18_Prefab_944d",
+     "term":"(can_kill_spike) and Water_Temple_Soul",
+     "age":"Both",
+     "locations":["Water Temple East Basement Torches Chest"],
+     "exits":[]
+    },
+    {
+     "gate":"WaterTemple/WaterTemple_Level_Room_22_Prefab_84cd",
+     "term":"(can_kill_dark_link) and Water_Temple_Soul and (can_play(Minuet_of_Forest) or can_play(Bolero_of_Fire) or can_play(Serenade_of_Water) or can_play(Requiem_of_Spirit) or can_play(Nocturne_of_Shadow) or can_play(Prelude_of_Light))",
+     "age":"Both",
+     "locations":[],
+     "exits":[["Water Temple Falling Platform Room","Water Temple Dark Link Region"]]
+    },
+    {
+     "gate":"extra/gate_01",
+     "term":"(can_kill_mad_scrub) and Sacred_Forest_Meadow_Soul and can_kill_mad_scrub",
+     "age":"Child",
+     "locations":["Song from Saria","SFM Saria Gossip Stone"],
+     "exits":[]
+    },
+    {
+     "gate":"extra/gate_02",
+     "term":"(can_kill_dodongo) and Death_Mountain_Trail_Soul and can_kill_dodongo",
+     "age":"Child",
+     "locations":["DMT GS Bean Patch"],
+     "exits":[["Kak Behind Gate","Death Mountain"],["Death Mountain","Dodongos Cavern Beginning"],["Death Mountain","DMT Storms Grotto"]]
+    },
+    {
+     "gate":"extra/gate_03",
+     "term":"(can_kill_lizalfos) and Zora_River_Soul and can_kill_lizalfos",
+     "age":"Child",
+     "locations":[],
+     "exits":[["ZR Front","Zora River"]]
+    },
+    {
+     "gate":"extra/gate_04",
+     "term":"(can_kill_lizalfos) and Zora_River_Soul and can_kill_lizalfos",
+     "age":"Child",
+     "locations":[],
+     "exits":[["Zora River","ZR Front"]]
+    },
+    {
+     "gate":"extra/gate_05",
+     "term":"(can_kill_lizalfos) and Zora_River_Soul and can_kill_lizalfos",
+     "age":"Child",
+     "locations":[],
+     "exits":[["ZR Front","Zora River"]]
+    },
+    {
+     "gate":"extra/gate_09",
+     "term":"(can_kill_stalfos) and Lost_Woods_Soul and can_kill_stalfos",
+     "age":"Child",
+     "locations":[],
+     "exits":[["Kokiri Forest","Lost Woods"]]
+    },
+    {
+     "gate":"extra/gate_11",
+     "term":"(can_kill_dead_hand) and Market_Soul and can_kill_dead_hand",
+     "age":"Adult",
+     "locations":[],
+     "exits":[["Market","Market Entrance"]]
+    },
+    {
+     "gate":"extra/gate_13",
+     "term":"(can_kill_gerudo_fighter) and Hyrule_Field_Soul and can_kill_gerudo_fighter",
+     "age":"Adult",
+     "locations":[],
+     "exits":[["Hyrule Field","Gerudo Valley"]]
+    },
+    {
+     "gate":"extra/gate_16",
+     "term":"(can_kill_dodongo) and Death_Mountain_Trail_Soul and can_kill_dodongo",
+     "age":"Adult",
+     "locations":["DMT GS Bean Patch","DMT GS Above Dodongos Cavern","DMT Freestanding PoH"],
+     "exits":[
+      ["Death Mountain","Goron City"],
+      ["Death Mountain","Death Mountain Summit"],
+      ["Death Mountain","Dodongos Cavern Beginning"],
+      ["Death Mountain","DMT Storms Grotto"]
+     ]
+    },
+    {
+     "gate":"extra/gate_17",
+     "term":"(can_kill_poe) and Graveyard_Soul and can_kill_poe",
+     "age":"Child",
+     "locations":[],
+     "exits":[["Graveyard Warp Pad Region","Shadow Temple Entryway"]]
+    },
+    {
+     "gate":"extra/gate_18",
+     "term":"(can_kill_poe) and Graveyard_Soul and can_kill_poe",
+     "age":"Adult",
+     "locations":[],
+     "exits":[["Graveyard Warp Pad Region","Shadow Temple Entryway"]]
+    },
+    {
+     "gate":"extra/gate_19",
+     "term":"(can_kill_lizalfos) and Hyrule_Field_Soul and can_kill_lizalfos",
+     "age":"Child",
+     "locations":[],
+     "exits":[["Hyrule Field","Lake Hylia"]]
+    },
+    {
+     "gate":"extra/gate_20",
+     "term":"(can_kill_peahat) and Hyrule_Field_Soul and can_kill_peahat",
+     "age":"Child",
+     "locations":[],
+     "exits":[["Hyrule Field","Lon Lon Ranch"]]
+    },
+    {
+     "gate":"extra/gate_21",
+     "term":"(can_kill_like_like) and Hyrule_Field_Soul and can_kill_like_like",
+     "age":"Child",
+     "locations":["LH GS Bean Patch","LH GS Lab Wall"],
+     "exits":[["Lake Hylia","LH Lab"]]
+    },
+    {
+     "gate":"extra/gate_23",
+     "term":"(can_kill_dark_link) and Ganon_Castle_Soul and can_kill_dark_link",
+     "age":"Adult",
+     "locations":[],
+     "exits":[["Ganons Castle Lobby","Ganons Castle Main"]]
+    },
+    {
+     "gate":"extra/gate_24",
+     "term":"(can_kill_dinolfos) and Hyrule_Field_Soul and can_kill_dinolfos",
+     "age":"Adult",
+     "locations":["HF South Poe Chest"],
+     "exits":[]
+    },
+    {
+     "gate":"extra/gate_25",
+     "term":"(can_kill_dodongo) and Death_Mountain_Trail_Soul and can_kill_dodongo",
+     "age":"Child",
+     "locations":[],
+     "exits":[["Death Mountain","Death Mountain Summit"]]
+    },
+    {
+     "gate":"extra/gate_26",
+     "term":"(can_kill_wolfos) and Lost_Woods_Soul and can_kill_wolfos",
+     "age":"Adult",
+     "locations":[],
+     "exits":[["Kokiri Forest","Lost Woods"]]
+    },
+    {
+     "gate":"extra/gate_28",
+     "term":"(can_kill_like_like) and Hyrule_Field_Soul and can_kill_like_like",
+     "age":"Adult",
+     "locations":["LH GS Bean Patch","LH GS Lab Wall"],
+     "exits":[["Lake Hylia","LH Lab"]]
+    },
+    {
+     "gate":"extra/gate_06",
+     "term":"(can_kill_withered_deku_baba) and Kokiri_Forest_Soul and can_kill_withered_deku_baba",
+     "age":"Child",
+     "locations":[],
+     "exits":[["Kokiri Forest","KF Outside Deku Tree"]]
+    }
+   ]
+  },
+  "gate_sets":{
+   "off|true|false|false|off":[
+    "extra/gate_01",
+    "extra/gate_02",
+    "extra/gate_03",
+    "extra/gate_04",
+    "extra/gate_05",
+    "extra/gate_09",
+    "extra/gate_11",
+    "extra/gate_13",
+    "extra/gate_16",
+    "extra/gate_17",
+    "extra/gate_18",
+    "extra/gate_19",
+    "extra/gate_20",
+    "extra/gate_21",
+    "extra/gate_23",
+    "extra/gate_24",
+    "extra/gate_25",
+    "extra/gate_26",
+    "extra/gate_28"
+   ],
+   "off|true|false|false|dungeons":[
+    "extra/gate_03",
+    "extra/gate_04",
+    "extra/gate_05",
+    "extra/gate_09",
+    "extra/gate_11",
+    "extra/gate_13",
+    "extra/gate_23",
+    "extra/gate_24",
+    "extra/gate_25",
+    "extra/gate_26"
+   ],
+   "off|true|false|false|wide":[],
+   "off|true|true|false|off":[
+    "extra/gate_01",
+    "extra/gate_02",
+    "extra/gate_03",
+    "extra/gate_04",
+    "extra/gate_05",
+    "extra/gate_09",
+    "extra/gate_11",
+    "extra/gate_13",
+    "extra/gate_16",
+    "extra/gate_17",
+    "extra/gate_18",
+    "extra/gate_19",
+    "extra/gate_20",
+    "extra/gate_21",
+    "extra/gate_23",
+    "extra/gate_24",
+    "extra/gate_25",
+    "extra/gate_26",
+    "extra/gate_28"
+   ],
+   "off|true|true|false|dungeons":[
+    "extra/gate_03",
+    "extra/gate_04",
+    "extra/gate_05",
+    "extra/gate_09",
+    "extra/gate_11",
+    "extra/gate_13",
+    "extra/gate_23",
+    "extra/gate_24",
+    "extra/gate_25",
+    "extra/gate_26"
+   ],
+   "off|true|true|false|wide":[],
+   "off|false|false|false|off":[
+    "extra/gate_01",
+    "extra/gate_02",
+    "extra/gate_03",
+    "extra/gate_04",
+    "extra/gate_05",
+    "extra/gate_06",
+    "extra/gate_09",
+    "extra/gate_11",
+    "extra/gate_13",
+    "extra/gate_16",
+    "extra/gate_17",
+    "extra/gate_18",
+    "extra/gate_19",
+    "extra/gate_20",
+    "extra/gate_21",
+    "extra/gate_23",
+    "extra/gate_24",
+    "extra/gate_25",
+    "extra/gate_26",
+    "extra/gate_28"
+   ],
+   "off|false|false|false|dungeons":[
+    "extra/gate_03",
+    "extra/gate_04",
+    "extra/gate_05",
+    "extra/gate_09",
+    "extra/gate_11",
+    "extra/gate_13",
+    "extra/gate_23",
+    "extra/gate_24",
+    "extra/gate_25",
+    "extra/gate_26"
+   ],
+   "off|false|false|false|wide":[],
+   "enemies|true|false|false|off":[
+    "extra/gate_01",
+    "extra/gate_02",
+    "extra/gate_03",
+    "extra/gate_04",
+    "extra/gate_05",
+    "extra/gate_09",
+    "extra/gate_11",
+    "extra/gate_13",
+    "extra/gate_16",
+    "extra/gate_17",
+    "extra/gate_18",
+    "extra/gate_19",
+    "extra/gate_20",
+    "extra/gate_21",
+    "extra/gate_23",
+    "extra/gate_24",
+    "extra/gate_25",
+    "extra/gate_26",
+    "extra/gate_28"
+   ],
+   "enemies|true|false|false|dungeons":[
+    "extra/gate_03",
+    "extra/gate_04",
+    "extra/gate_05",
+    "extra/gate_09",
+    "extra/gate_11",
+    "extra/gate_13",
+    "extra/gate_23",
+    "extra/gate_24",
+    "extra/gate_25",
+    "extra/gate_26"
+   ],
+   "enemies|true|false|false|wide":[],
+   "enemies|true|false|true|off":[
+    "extra/gate_01",
+    "extra/gate_02",
+    "extra/gate_03",
+    "extra/gate_04",
+    "extra/gate_05",
+    "extra/gate_09",
+    "extra/gate_13",
+    "extra/gate_16",
+    "extra/gate_17",
+    "extra/gate_18",
+    "extra/gate_19",
+    "extra/gate_20",
+    "extra/gate_21",
+    "extra/gate_23",
+    "extra/gate_24",
+    "extra/gate_25",
+    "extra/gate_26",
+    "extra/gate_28"
+   ],
+   "enemies|true|false|true|dungeons":["extra/gate_03","extra/gate_04","extra/gate_05","extra/gate_09","extra/gate_13","extra/gate_23","extra/gate_24","extra/gate_25","extra/gate_26"],
+   "enemies|true|false|true|wide":[],
+   "enemies|true|true|false|off":[
+    "extra/gate_01",
+    "extra/gate_02",
+    "extra/gate_03",
+    "extra/gate_04",
+    "extra/gate_05",
+    "extra/gate_09",
+    "extra/gate_11",
+    "extra/gate_13",
+    "extra/gate_16",
+    "extra/gate_17",
+    "extra/gate_18",
+    "extra/gate_19",
+    "extra/gate_20",
+    "extra/gate_21",
+    "extra/gate_23",
+    "extra/gate_24",
+    "extra/gate_25",
+    "extra/gate_26",
+    "extra/gate_28"
+   ],
+   "enemies|true|true|false|dungeons":[
+    "extra/gate_03",
+    "extra/gate_04",
+    "extra/gate_05",
+    "extra/gate_09",
+    "extra/gate_11",
+    "extra/gate_13",
+    "extra/gate_23",
+    "extra/gate_24",
+    "extra/gate_25",
+    "extra/gate_26"
+   ],
+   "enemies|true|true|false|wide":[],
+   "enemies|true|true|true|off":[
+    "extra/gate_01",
+    "extra/gate_02",
+    "extra/gate_03",
+    "extra/gate_04",
+    "extra/gate_05",
+    "extra/gate_09",
+    "extra/gate_13",
+    "extra/gate_16",
+    "extra/gate_17",
+    "extra/gate_18",
+    "extra/gate_19",
+    "extra/gate_20",
+    "extra/gate_21",
+    "extra/gate_23",
+    "extra/gate_24",
+    "extra/gate_25",
+    "extra/gate_26",
+    "extra/gate_28"
+   ],
+   "enemies|true|true|true|dungeons":["extra/gate_03","extra/gate_04","extra/gate_05","extra/gate_09","extra/gate_13","extra/gate_23","extra/gate_24","extra/gate_25","extra/gate_26"],
+   "enemies|true|true|true|wide":[],
+   "enemies|false|false|false|off":[
+    "extra/gate_01",
+    "extra/gate_02",
+    "extra/gate_03",
+    "extra/gate_04",
+    "extra/gate_05",
+    "extra/gate_06",
+    "extra/gate_09",
+    "extra/gate_11",
+    "extra/gate_13",
+    "extra/gate_16",
+    "extra/gate_17",
+    "extra/gate_18",
+    "extra/gate_19",
+    "extra/gate_20",
+    "extra/gate_21",
+    "extra/gate_23",
+    "extra/gate_24",
+    "extra/gate_25",
+    "extra/gate_26",
+    "extra/gate_28"
+   ],
+   "enemies|false|false|false|dungeons":[
+    "extra/gate_03",
+    "extra/gate_04",
+    "extra/gate_05",
+    "extra/gate_09",
+    "extra/gate_11",
+    "extra/gate_13",
+    "extra/gate_23",
+    "extra/gate_24",
+    "extra/gate_25",
+    "extra/gate_26"
+   ],
+   "enemies|false|false|false|wide":[],
+   "enemies|false|false|true|off":[
+    "extra/gate_01",
+    "extra/gate_02",
+    "extra/gate_03",
+    "extra/gate_04",
+    "extra/gate_05",
+    "extra/gate_09",
+    "extra/gate_13",
+    "extra/gate_16",
+    "extra/gate_17",
+    "extra/gate_18",
+    "extra/gate_19",
+    "extra/gate_20",
+    "extra/gate_21",
+    "extra/gate_23",
+    "extra/gate_24",
+    "extra/gate_25",
+    "extra/gate_26",
+    "extra/gate_28"
+   ],
+   "enemies|false|false|true|dungeons":["extra/gate_03","extra/gate_04","extra/gate_05","extra/gate_09","extra/gate_13","extra/gate_23","extra/gate_24","extra/gate_25","extra/gate_26"],
+   "enemies|false|false|true|wide":[],
+   "regional|true|false|false|off":[
+    "extra/gate_01",
+    "extra/gate_02",
+    "extra/gate_03",
+    "extra/gate_04",
+    "extra/gate_05",
+    "extra/gate_09",
+    "extra/gate_11",
+    "extra/gate_13",
+    "extra/gate_16",
+    "extra/gate_17",
+    "extra/gate_18",
+    "extra/gate_19",
+    "extra/gate_20",
+    "extra/gate_21",
+    "extra/gate_23",
+    "extra/gate_24",
+    "extra/gate_25",
+    "extra/gate_26",
+    "extra/gate_28"
+   ],
+   "regional|true|false|false|dungeons":[
+    "extra/gate_03",
+    "extra/gate_04",
+    "extra/gate_05",
+    "extra/gate_09",
+    "extra/gate_11",
+    "extra/gate_13",
+    "extra/gate_23",
+    "extra/gate_24",
+    "extra/gate_25",
+    "extra/gate_26"
+   ],
+   "regional|true|false|false|wide":[],
+   "regional|true|false|true|off":[
+    "extra/gate_01",
+    "extra/gate_02",
+    "extra/gate_03",
+    "extra/gate_04",
+    "extra/gate_05",
+    "extra/gate_09",
+    "extra/gate_13",
+    "extra/gate_16",
+    "extra/gate_17",
+    "extra/gate_18",
+    "extra/gate_19",
+    "extra/gate_20",
+    "extra/gate_21",
+    "extra/gate_23",
+    "extra/gate_24",
+    "extra/gate_25",
+    "extra/gate_26",
+    "extra/gate_28"
+   ],
+   "regional|true|false|true|dungeons":["extra/gate_03","extra/gate_04","extra/gate_05","extra/gate_09","extra/gate_13","extra/gate_23","extra/gate_24","extra/gate_25","extra/gate_26"],
+   "regional|true|false|true|wide":[],
+   "regional|true|true|false|off":[
+    "extra/gate_01",
+    "extra/gate_02",
+    "extra/gate_03",
+    "extra/gate_04",
+    "extra/gate_05",
+    "extra/gate_09",
+    "extra/gate_11",
+    "extra/gate_13",
+    "extra/gate_16",
+    "extra/gate_17",
+    "extra/gate_18",
+    "extra/gate_19",
+    "extra/gate_20",
+    "extra/gate_21",
+    "extra/gate_23",
+    "extra/gate_24",
+    "extra/gate_25",
+    "extra/gate_26",
+    "extra/gate_28"
+   ],
+   "regional|true|true|false|dungeons":[
+    "extra/gate_03",
+    "extra/gate_04",
+    "extra/gate_05",
+    "extra/gate_09",
+    "extra/gate_11",
+    "extra/gate_13",
+    "extra/gate_23",
+    "extra/gate_24",
+    "extra/gate_25",
+    "extra/gate_26"
+   ],
+   "regional|true|true|false|wide":[],
+   "regional|true|true|true|off":[
+    "extra/gate_01",
+    "extra/gate_02",
+    "extra/gate_03",
+    "extra/gate_04",
+    "extra/gate_05",
+    "extra/gate_09",
+    "extra/gate_13",
+    "extra/gate_16",
+    "extra/gate_17",
+    "extra/gate_18",
+    "extra/gate_19",
+    "extra/gate_20",
+    "extra/gate_21",
+    "extra/gate_23",
+    "extra/gate_24",
+    "extra/gate_25",
+    "extra/gate_26",
+    "extra/gate_28"
+   ],
+   "regional|true|true|true|dungeons":["extra/gate_03","extra/gate_04","extra/gate_05","extra/gate_09","extra/gate_13","extra/gate_23","extra/gate_24","extra/gate_25","extra/gate_26"],
+   "regional|true|true|true|wide":[],
+   "regional|false|false|false|off":[
+    "extra/gate_01",
+    "extra/gate_02",
+    "extra/gate_03",
+    "extra/gate_04",
+    "extra/gate_05",
+    "extra/gate_06",
+    "extra/gate_09",
+    "extra/gate_11",
+    "extra/gate_13",
+    "extra/gate_16",
+    "extra/gate_17",
+    "extra/gate_18",
+    "extra/gate_19",
+    "extra/gate_20",
+    "extra/gate_21",
+    "extra/gate_23",
+    "extra/gate_24",
+    "extra/gate_25",
+    "extra/gate_26",
+    "extra/gate_28"
+   ],
+   "regional|false|false|false|dungeons":[
+    "extra/gate_03",
+    "extra/gate_04",
+    "extra/gate_05",
+    "extra/gate_09",
+    "extra/gate_11",
+    "extra/gate_13",
+    "extra/gate_23",
+    "extra/gate_24",
+    "extra/gate_25",
+    "extra/gate_26"
+   ],
+   "regional|false|false|false|wide":[],
+   "regional|false|false|true|off":[
+    "extra/gate_01",
+    "extra/gate_02",
+    "extra/gate_03",
+    "extra/gate_04",
+    "extra/gate_05",
+    "extra/gate_09",
+    "extra/gate_13",
+    "extra/gate_16",
+    "extra/gate_17",
+    "extra/gate_18",
+    "extra/gate_19",
+    "extra/gate_20",
+    "extra/gate_21",
+    "extra/gate_23",
+    "extra/gate_24",
+    "extra/gate_25",
+    "extra/gate_26",
+    "extra/gate_28"
+   ],
+   "regional|false|false|true|dungeons":["extra/gate_03","extra/gate_04","extra/gate_05","extra/gate_09","extra/gate_13","extra/gate_23","extra/gate_24","extra/gate_25","extra/gate_26"],
+   "regional|false|false|true|wide":[]
+  },
+  "since":{"1.0.0-nightly.20261231.94":["Bottom of the Well Behind Fake Walls Enemy 1","Sacred Forest Meadow Enemy 2","Forest Temple Bow Region Enemy 1"]}
  },
  "groups":{
   "stones":["Kokiri Emerald","Goron Ruby","Zora Sapphire"],
@@ -12638,6 +14381,7 @@
   "Dodongos Cavern Climb Enemy 2":["Dodongo's Cavern","enemy","Dodongos Cavern Climb","can_kill_baby_dodongo"],
   "Fire Temple Boulder Maze Upper Enemy 1":["Fire Temple","enemy","Fire Temple Boulder Maze Upper","can_kill_torch_slug"],
   "DMC Hammer Grotto Enemy 2":["Death Mountain Crater","enemy","DMC Hammer Grotto","is_child and can_kill_dinolfos"],
+  "Bottom of the Well Behind Fake Walls Enemy 1":["Bottom of the Well","enemy","Bottom of the Well Behind Fake Walls","can_kill_green_bubble"],
   "Jabu Jabus Belly Main Enemy 8":["Jabu Jabu's Belly","enemy","Jabu Jabus Belly Main","can_kill_biri"],
   "Ganons Castle Tower Enemy 4":["Ganon's Castle","enemy","Ganons Castle Tower","can_kill_stalfos"],
   "Child Spirit Temple Climb Enemy 4":["Spirit Temple","enemy","Child Spirit Temple Climb","can_kill_skullwalltula"],
@@ -12662,6 +14406,7 @@
   "Child Spirit Temple Climb Enemy 2":["Spirit Temple","enemy","Child Spirit Temple Climb","can_kill_skullwalltula"],
   "Forest Temple Lobby Enemy 1":["Forest Temple","enemy","Forest Temple Lobby","can_kill_wolfos"],
   "Dodongos Cavern Staircase Room Enemy 6":["Dodongo's Cavern","enemy","Dodongos Cavern Staircase Room","can_kill_keese"],
+  "Sacred Forest Meadow Enemy 2":["Sacred Forest Meadow","enemy","Sacred Forest Meadow","is_adult and can_kill_moblin"],
   "Forest Temple Bow Region Enemy 6":["Forest Temple","enemy","Forest Temple Bow Region","can_kill_stalfos"],
   "Fire Temple Narrow Path Room Enemy 10":["Fire Temple","enemy","Fire Temple Narrow Path Room","can_kill_torch_slug"],
   "Bottom of the Well Behind Locked Doors Enemy 6":["Bottom of the Well","enemy","Bottom of the Well Behind Locked Doors","can_kill_keese"],
@@ -12888,6 +14633,7 @@
   "Ganons Castle Tower Enemy 6":["Ganon's Castle","enemy","Ganons Castle Tower","can_kill_dinolfos"],
   "Hyrule Field Enemy 34":["Hyrule Field","enemy","Hyrule Field","is_adult and can_kill_tektite"],
   "Fire Temple Narrow Path Room Enemy 11":["Fire Temple","enemy","Fire Temple Narrow Path Room","can_kill_torch_slug"],
+  "Forest Temple Bow Region Enemy 1":["Forest Temple","enemy","Forest Temple Bow Region","can_kill_blue_bubble"],
   "Jabu Jabus Belly Main Enemy 15":["Jabu Jabu's Belly","enemy","Jabu Jabus Belly Main","can_kill_bari_enemy"],
   "Fire Temple Lower Locked Door Enemy 3":["Fire Temple","enemy","Fire Temple Lower Locked Door","can_kill_torch_slug"],
   "Hyrule Field Enemy 33":["Hyrule Field","enemy","Hyrule Field","is_adult and can_kill_tektite"],
@@ -14859,6 +16605,7 @@
   "Ganons Castle Tower Before Elevator Pot 4":[{"k":["569934592470445057"]}],
   "Ganons Castle Spirit Trial Pot 2":[{"k":["301504789515640347"]}],
   "Adult Spirit Temple Climb Enemy 1":[{"f":["RandoEnm.7c8c7d1702ee8425"]}],
+  "Bottom of the Well Behind Fake Walls Enemy 1":[{"f":["RandoEnm.419e9f6ec4436619"]}],
   "Bottom of the Well Behind Fake Walls Enemy 2":[{"f":["RandoEnm.47f597e7045bf703"]}],
   "Bottom of the Well Behind Fake Walls Enemy 3":[{"f":["RandoEnm.155c6ed4b8a4b7b9"]}],
   "Bottom of the Well Behind Fake Walls Enemy 4":[{"f":["RandoEnm.b45720bb25faeb7e"]}],
@@ -14986,6 +16733,7 @@
   "Forest Temple Block Push Room Enemy 1":[{"f":["RandoEnm.9276eb0746a540dd"]}],
   "Forest Temple Block Push Room Enemy 2":[{"f":["RandoEnm.936f27de31ac9eb6"]}],
   "Forest Temple Block Push Room Enemy 3":[{"f":["RandoEnm.95909a6202a618f1"]}],
+  "Forest Temple Bow Region Enemy 1":[{"f":["RandoEnm.f773e685343aa371"]}],
   "Forest Temple Bow Region Enemy 2":[{"f":["RandoEnm.c8e8dc3f19cc9b57"]}],
   "Forest Temple Bow Region Enemy 3":[{"f":["RandoEnm.b599d44e25e9b3c6"]}],
   "Forest Temple Bow Region Enemy 4":[{"f":["RandoEnm.36892cbe57d8cde3"]}],
@@ -15169,6 +16917,7 @@
   "SFM Entryway Enemy 3":[{"f":["RandoEnm.80c7f07df88e6030"]}],
   "SFM Entryway Enemy 4":[{"f":["RandoEnm.296bca0720ab2c6f"]}],
   "SFM Entryway Enemy 5":[{"f":["RandoEnm.8831c7d633ff5c3d"]}],
+  "Sacred Forest Meadow Enemy 2":[{"f":["RandoEnm.551c6e33c0f3bc87"]}],
   "Shadow Temple Beginning Enemy 2":[{"f":["RandoEnm.fe14030826f02f2e"]}],
   "Shadow Temple Beginning Enemy 3":[{"f":["RandoEnm.72ae1363f5f734fa"]}],
   "Shadow Temple Beginning Enemy 4":[{"f":["RandoEnm.1eb355d5ec718e75"]}],
@@ -16453,20 +18202,8 @@
    "group":"difficulty",
    "tag":"common"
   },
-  {"num":140,"id":"fireball_storms","kind":"toggle","default":false,"wire":false,"deps":[],"label":"Fireball Storms","group":"difficulty","tag":"common"},
   {"num":141,"id":"faster_blocks","kind":"toggle","default":false,"wire":false,"deps":[],"label":"Faster sliding blocks","group":"world","tag":"common"},
   {"num":142,"id":"debug_location_names","kind":"toggle","default":false,"wire":false,"deps":[],"label":"Show location names","group":"world","tag":"common"},
-  {
-   "num":143,
-   "id":"volvagia_roams",
-   "kind":"toggle",
-   "default":false,
-   "wire":false,
-   "deps":[],
-   "label":"Volvagia Roams Hyrule Field",
-   "group":"difficulty",
-   "tag":"common"
-  },
   {
    "num":144,
    "id":"mega_like_likes",
@@ -16539,6 +18276,20 @@
    "group":"starting",
    "tag":"common",
    "choices":["random","pieces","containers"]
+  },
+  {
+   "num":159,
+   "id":"extra_hazards",
+   "kind":"number",
+   "default":0,
+   "wire":0,
+   "deps":[],
+   "min":0,
+   "max":100,
+   "step":10,
+   "label":"Extra Hazards",
+   "group":"difficulty",
+   "tag":"common"
   },
   {
    "num":160,
@@ -16675,7 +18426,6 @@
    "group":"shuffle",
    "tag":"common"
   },
-  {"num":212,"id":"sanity_logic_fix","kind":"toggle","default":false,"wire":false,"deps":[],"label":"Temporary Logic Fix","group":"shuffle","tag":"common"},
   {"num":213,"id":"shuffle_master_sword","kind":"toggle","default":false,"wire":false,"deps":[],"label":"Master Sword Shuffle","group":"shuffle","tag":"common"},
   {"num":214,"id":"one_hit_bosses","kind":"toggle","default":false,"wire":false,"deps":[],"label":"One-hit bosses","group":"difficulty","tag":"common"},
   {
@@ -17488,7 +19238,8 @@
    "tag":"common",
    "choices":["off","one"]
   },
-  {"num":1225,"id":"winter_hyrule","kind":"toggle","default":false,"wire":false,"deps":[],"label":"Winter Hyrule","group":"world","tag":"common"}
+  {"num":1225,"id":"winter_hyrule","kind":"toggle","default":false,"wire":false,"deps":[],"label":"Winter Hyrule","group":"world","tag":"common"},
+  {"num":1231,"id":"new_years_nights","kind":"toggle","default":false,"wire":false,"deps":[],"label":"New Years Nights","group":"world","tag":"common"}
  ],
  "start_items":{
   "starting_items:ocarina":[["Ocarina",1]],
@@ -18318,10 +20069,8 @@
   "nocturne_trigger":{"vanilla":"Vanilla","classic":"Classic","_":"Nocturne Trigger"},
   "prelude_trigger":{"vanilla":"Vanilla","classic":"Classic","_":"Prelude Trigger"},
   "unbreakable_bowling_grass":{"_":"Unbreakable Bombchu Bowling Grass"},
-  "fireball_storms":{"_":"Fireball Storms"},
   "faster_blocks":{"_":"Faster sliding blocks"},
   "debug_location_names":{"_":"Show location names"},
-  "volvagia_roams":{"_":"Volvagia Roams Hyrule Field"},
   "mega_like_likes":{"_":"Shield-Storage Like Likes"},
   "shorter_timers":{"off":"Off","three_quarters":"75%","half":"50%","_":"Shorter Timers"},
   "damage_taken":{"normal":"Normal","double":"Double","quadruple":"Quadruple","one_hit":"One-Hit Kills","god":"God Mode","_":"Damage Link Takes"},
@@ -18345,6 +20094,7 @@
   "random_fuses":{"_":"Random Fuses"},
   "harder_talon_cuccos":{"_":"Harder Talon's Cucco Game"},
   "heart_pool":{"random":"Random","pieces":"Pieces of Heart","containers":"Heart Containers","_":"Heart pool adjustment"},
+  "extra_hazards":{"_":"Extra Hazards"},
   "lacs_medallions":{"_":"Medallions for the Light Arrows Cutscene"},
   "night_skulls_suns_song":{"_":"Night Gold Skulltulas expect Sun's Song"},
   "free_scarecrow":{"_":"Free Scarecrow's Song"},
@@ -18360,7 +20110,6 @@
   "disable_low_health_warnings":{"_":"Disable low-health warnings"},
   "skip_child_zelda":{"_":"Skip Zelda Meeting"},
   "shuffle_weird_egg":{"_":"Shuffle Weird Egg"},
-  "sanity_logic_fix":{"_":"Temporary Logic Fix"},
   "shuffle_master_sword":{"_":"Master Sword Shuffle"},
   "one_hit_bosses":{"_":"One-hit bosses"},
   "sleeping_waterfall":{"closed":"Closed","open":"Open","_":"Sleeping Waterfall"},
@@ -18515,7 +20264,8 @@
   "minibosses_anywhere":{"_":"Minibosses Anywhere"},
   "dampe_tour_any_time":{"_":"Dampé's Tour by Day"},
   "shuffle_gold_skulltula_souls":{"off":"Off","one":"One Soul","_":"Gold Skulltula Souls"},
-  "winter_hyrule":{"_":"Winter Hyrule"}
+  "winter_hyrule":{"_":"Winter Hyrule"},
+  "new_years_nights":{"_":"New Years Nights"}
  },
  "tips":{
   "logic_rules":{
@@ -18890,12 +20640,12 @@
   },
   "boss_minibosses":{"_":"A Stalfos or Dinolfos joins some boss fights. Only tested with Gohma and Phantom Ganon."},
   "boss_minions":{"_":"Bosses bring Keese, Biris or Baby Dodongos into the fight. Untested in game."},
-  "no_dupe_items":{"_":"Two bottles can't hold the same thing."},
+  "no_dupe_items":{"_":"Two bottles can't hold the same thing, except bugs."},
   "enemies_respawn_sooner":{"_":"Beaten enemies come back when you leave a room and return."},
   "no_z_targeting":{"_":"You can't lock on to enemies."},
   "fairy_helps_enemies":{"_":"Using a fairy heals every awake enemy and boss too."},
   "enemy_backup":{"_":"An enemy you fight too long calls in one weaker helper."},
-  "enemy_gates":{"_":"Barriers block narrow paths until you beat their guards. Off with shuffled entrances."},
+  "enemy_gates":{"_":"Barriers block paths and some chests stay hidden until you beat the guards."},
   "cucco_revenge":{"_":"Hit any Cucco once and the whole flock attacks."},
   "enemy_spawn_combo":{"_":"Hold both sticks in and press D-pad Down to spawn a random enemy, or Up for the same kind again."},
   "door_of_time_escape":{
@@ -18914,12 +20664,8 @@
   },
   "prelude_trigger":{"vanilla":"Clear the Forest Temple.","classic":"Hold the Forest Medallion.","_":"What makes Sheik teach the Prelude of Light."},
   "unbreakable_bowling_grass":{"_":"Bombchu Bowling grass can't be broken."},
-  "fireball_storms":{"_":"Fireballs rain down in parts of Hyrule Field, the desert, Death Mountain Trail and the castle garden."},
   "faster_blocks":{"_":"Blocks and Goron statues slide twice as fast."},
   "debug_location_names":{"_":"After each item get, show the name of the location it came from. For checking location data."},
-  "volvagia_roams":{
-   "_":"As an adult, Volvagia roams Hyrule Field and drops a Purple Rupee when beaten. She returns each visit until defeated in the Fire Temple. Untested in game."
-  },
   "mega_like_likes":{
    "_":"Small green Like Likes near the Deku Tree store your shield for a shieldless run. They stay where they are and fall to one hit. Beat one to get your shield back. Untested in game."
   },
@@ -18957,6 +20703,7 @@
    "containers":"Prefer containers, then use pieces if necessary.",
    "_":"How to compensate for starting with more or fewer than 3 hearts. Pieces are always adjusted in groups of four. If the preferred type runs out, the other type is used. Generation fails if the shuffled pool cannot cover the adjustment."
   },
+  "extra_hazards":{"_":"Percentage of added traps, fireball storms and roaming hazards placed in the world."},
   "lacs_medallions":{"_":"How many Medallions start the Light Arrows Cutscene."},
   "night_skulls_suns_song":{"_":"The logic won't expect night-only Gold Skulltulas until you have the Sun's Song."},
   "free_scarecrow":{"_":"Start with Scarecrow's Song. Take out the Ocarina at a scarecrow spot and Pierre appears."},
@@ -18976,9 +20723,6 @@
   "disable_low_health_warnings":{"_":"Turn off the low-health beep, the flashing hearts and Link's tired look."},
   "skip_child_zelda":{"_":"Start after the castle visit. You get Zelda's and Impa's items right away, and the Kakariko gate is open. Needs Kokiri Forest set to Open."},
   "shuffle_weird_egg":{"_":"The Weird Egg can be anywhere, and Malon gives a random item. You still need the egg's cucco to wake Talon. Not available with Skip Zelda Meeting."},
-  "sanity_logic_fix":{
-   "_":"It's not the logic we want, but it should allow for more seeds to be beatable with these settings on until we have the proper time to configure the logic."
-  },
   "shuffle_master_sword":{
    "_":"The Master Sword is somewhere in the world. Pulling the pedestal as a child gives a random item and still sends you through time. With Master Sword Shuffle on, an adult has no sword until you find it, also on an adult start. Until the adult has the Master Sword or the Biggoron Sword, the logic only expects fights the Megaton Hammer, Bombs, Bow or Din's Fire can win. Only the Master Sword can finish Ganon. Untested in game."
   },
@@ -19202,7 +20946,8 @@
   },
   "winter_hyrule":{
    "_":"Hyrule Field, Kakariko, the Graveyard and Zora's River turn wintry: icy grass and moss, snowy ground, icy rocks, snowy trees and frozen plants, with snow falling. The snowfall is untested in game."
-  }
+  },
+  "new_years_nights":{"_":"Fireworks light up the sky over Hyrule Field at night."}
  },
  "setting_groups":[
   {"id":"world","label":"World","tip":"How open the world is and who you start as."},
@@ -19423,10 +21168,9 @@
     "shuffle_kokiri_sword":true,
     "nocturne_trigger":"classic",
     "prelude_trigger":"classic",
-    "fireball_storms":true,
-    "volvagia_roams":true,
     "enemy_randomizer":"random",
     "random_fuses":true,
+    "extra_hazards":50,
     "adult_trade_shuffle":true,
     "triforce_hunt_ganon":true,
     "bridge_triforce":1,
@@ -19503,13 +21247,12 @@
     "enemy_spawn_combo":true,
     "shuffle_kokiri_sword":true,
     "unbreakable_bowling_grass":true,
-    "fireball_storms":true,
-    "volvagia_roams":true,
     "shorter_timers":"half",
     "damage_taken":"one_hit",
     "enemy_randomizer":"random",
     "random_fuses":true,
     "harder_talon_cuccos":true,
+    "extra_hazards":100,
     "triforce_hunt_ganon":true,
     "lacs_triforce":1,
     "shuffle_ice_traps":true,
@@ -19605,13 +21348,12 @@
     "nocturne_trigger":"classic",
     "prelude_trigger":"classic",
     "unbreakable_bowling_grass":true,
-    "fireball_storms":true,
-    "volvagia_roams":true,
     "shorter_timers":"half",
     "damage_taken":"one_hit",
     "enemy_randomizer":"random",
     "random_fuses":true,
     "harder_talon_cuccos":true,
+    "extra_hazards":50,
     "adult_trade_shuffle":true,
     "triforce_hunt_ganon":true,
     "bridge_triforce":1,
@@ -23035,6 +24777,7 @@
       "SFM Entryway Enemy 3",
       "SFM Entryway Enemy 4",
       "SFM Entryway Enemy 5",
+      "Sacred Forest Meadow Enemy 2",
       "ZF Hidden Cave Enemy 1",
       "ZF Hidden Cave Enemy 10",
       "ZF Hidden Cave Enemy 2",
@@ -23054,6 +24797,7 @@
     "\"dungeons\"":[
      [
       "Adult Spirit Temple Climb Enemy 1",
+      "Bottom of the Well Behind Fake Walls Enemy 1",
       "Bottom of the Well Behind Fake Walls Enemy 2",
       "Bottom of the Well Behind Fake Walls Enemy 3",
       "Bottom of the Well Behind Fake Walls Enemy 4",
@@ -23151,6 +24895,7 @@
       "Forest Temple Block Push Room Enemy 1",
       "Forest Temple Block Push Room Enemy 2",
       "Forest Temple Block Push Room Enemy 3",
+      "Forest Temple Bow Region Enemy 1",
       "Forest Temple Bow Region Enemy 2",
       "Forest Temple Bow Region Enemy 3",
       "Forest Temple Bow Region Enemy 4",
@@ -23273,6 +25018,7 @@
     "\"all\"":[
      [
       "Adult Spirit Temple Climb Enemy 1",
+      "Bottom of the Well Behind Fake Walls Enemy 1",
       "Bottom of the Well Behind Fake Walls Enemy 2",
       "Bottom of the Well Behind Fake Walls Enemy 3",
       "Bottom of the Well Behind Fake Walls Enemy 4",
@@ -23400,6 +25146,7 @@
       "Forest Temple Block Push Room Enemy 1",
       "Forest Temple Block Push Room Enemy 2",
       "Forest Temple Block Push Room Enemy 3",
+      "Forest Temple Bow Region Enemy 1",
       "Forest Temple Bow Region Enemy 2",
       "Forest Temple Bow Region Enemy 3",
       "Forest Temple Bow Region Enemy 4",
@@ -23583,6 +25330,7 @@
       "SFM Entryway Enemy 3",
       "SFM Entryway Enemy 4",
       "SFM Entryway Enemy 5",
+      "Sacred Forest Meadow Enemy 2",
       "Shadow Temple Beginning Enemy 2",
       "Shadow Temple Beginning Enemy 3",
       "Shadow Temple Beginning Enemy 4",
@@ -26926,7 +28674,10 @@
    "18261117395780934863":[["HyruleField_Adult",0.2951,0.9166,null,false,-173.82,417.75]],
    "18277843311960716965":[["BottomOfTheWell",0.4952,0.6501,"B2",false,-13.15,-6.28]],
    "18295090987000075761":[["FireTemple",0.1314,0.4548,"3F",false,-64.1,-10.15]],
-   "18308261718715805486":[["ShadowTemple",0.5479,0.3802,"B1",false,-1.27,-30.35]]
+   "18308261718715805486":[["ShadowTemple",0.5479,0.3802,"B1",false,-1.27,-30.35]],
+   "4728391956873569817":[["BottomOfTheWell",0.5023,0.6866,"B1",false,-11.46,-0.02]],
+   "6132897961131359367":[["SacredForestMeadow_Adult",0.5161,0.4658,null,false,-6.91,-32.81]],
+   "17830848809471222641":[["ForestTemple",0.4063,0.182,"2F",false,-25.97,-50.09]]
   },
   "caps":{
    "KokiriForest_Child":[-5.0,-12.0,300.0],
@@ -27079,7 +28830,10 @@
     "GerudoFortress_DestroyGerudoThief_Npc_Hylia_015_Adult",
     "GerudoFortress_IsAfterHelpCarpenter_Npc_Hylia_013_Adult",
     "GerudoFortress_IsAfterHelpCarpenter_Npc_Hylia_014_Adult",
-    "GerudoFortress_IsAfterHelpCarpenter_Npc_Hylia_015_Adult"
+    "GerudoFortress_IsAfterHelpCarpenter_Npc_Hylia_015_Adult",
+    "IsGet_SmallKey_GerudoFortress.SmallKey01",
+    "IsGet_SmallKey_GerudoFortress.SmallKey02",
+    "IsGet_SmallKey_GerudoFortress.SmallKey03"
    ]
   ],
   [
@@ -27529,7 +29283,8 @@
         "kind":"pick"
        }
       }
-     ]
+     ],
+     "notes":{"shuffle_entrances":"With Enemy Gates on, gates in front of dungeons are left out."}
     }
    ]
   },
@@ -27985,25 +29740,11 @@
       }
      ]
     },
-    {"label":"Treasure Chest Game","ids":["shuffle_treasure_reward"],"hidden":[],"items":[{"id":"shuffle_treasure_reward"}]}
-   ]
-  },
-  {
-   "id":"experimental",
-   "label":"Experimental",
-   "heading":"Randomizer",
-   "sections":[
     {
-     "label":"Sanities",
-     "ids":["shuffle_pots","shuffle_crates","shuffle_rocks","shuffle_grass","shuffle_beehives","shuffle_enemy_items","shuffle_freestanding_items","sanity_logic_fix"],
+     "label":"World Items",
+     "ids":["shuffle_freestanding_items","shuffle_beehives"],
      "hidden":[],
      "items":[
-      {"id":"shuffle_pots"},
-      {"id":"shuffle_crates"},
-      {"id":"shuffle_rocks"},
-      {"id":"shuffle_grass"},
-      {"id":"shuffle_beehives"},
-      {"id":"shuffle_enemy_items"},
       {
        "id":"shuffle_freestanding_items",
        "view":{
@@ -28018,9 +29759,24 @@
         "kind":"pick"
        }
       },
-      {"id":"sanity_logic_fix"}
+      {"id":"shuffle_beehives"}
      ]
     },
+    {"label":"Treasure Chest Game","ids":["shuffle_treasure_reward"],"hidden":[],"items":[{"id":"shuffle_treasure_reward"}]}
+   ]
+  },
+  {
+   "id":"experimental",
+   "label":"Experimental",
+   "heading":"Randomizer",
+   "sections":[
+    {
+     "label":"Sanities",
+     "ids":["shuffle_pots","shuffle_crates","shuffle_rocks","shuffle_grass","shuffle_enemy_items"],
+     "hidden":[],
+     "items":[{"id":"shuffle_pots"},{"id":"shuffle_crates"},{"id":"shuffle_rocks"},{"id":"shuffle_grass"},{"id":"shuffle_enemy_items"}]
+    },
+    {"label":"Grottos","ids":["grotto_shuffle"],"hidden":[],"items":[{"id":"grotto_shuffle"}]},
     {
      "label":"Key Item Locations",
      "ids":["progression_places"],
@@ -28175,7 +29931,8 @@
     },
     {
      "label":"Enemy behavior",
-     "ids":["enemy_backup","more_enemies","enemy_randomizer","minibosses_anywhere","random_enemy_sizes","enemy_gates","volvagia_roams","invisible_enemies"],
+     "ids":["enemy_backup","more_enemies","enemy_randomizer","minibosses_anywhere","random_enemy_sizes","enemy_gates","invisible_enemies"],
+     "notes":{"enemy_gates":"Cannot be used with shuffled overworld entrances. With shuffled dungeon entrances, gates in front of dungeons are left out."},
      "items":[
       {"id":"enemy_backup"},
       {"id":"more_enemies"},
@@ -28183,7 +29940,6 @@
       {"id":"minibosses_anywhere"},
       {"id":"random_enemy_sizes"},
       {"id":"enemy_gates"},
-      {"id":"volvagia_roams"},
       {"id":"invisible_enemies"}
      ]
     },
@@ -28195,8 +29951,8 @@
     },
     {
      "label":"Environment",
-     "ids":["cucco_revenge","fireball_storms","shorter_timers"],
-     "items":[{"id":"cucco_revenge"},{"id":"fireball_storms"},{"id":"shorter_timers"}]
+     "ids":["cucco_revenge","extra_hazards","shorter_timers"],
+     "items":[{"id":"cucco_revenge"},{"id":"extra_hazards"},{"id":"shorter_timers"}]
     },
     {
      "label":"Drops and healing",
@@ -28216,12 +29972,14 @@
    "warning":"These settings have known unexpected behavior that could lead to many seeds being unbeatable and other minor bugs."
   },
   {"id":"cosmetics","label":"Cosmetics","heading":"Gameplay","sections":[{"label":"Looks","ids":["mega_like_likes"],"items":[{"id":"mega_like_likes"}]}]},
-  {"id":"seasonal","label":"Seasonal","heading":"Gameplay","sections":[{"label":"Winter","ids":["winter_hyrule"],"items":[{"id":"winter_hyrule"}]}]},
   {
-   "id":"grottos",
-   "label":"Grotto Shuffle",
-   "heading":"In Dev",
-   "sections":[{"label":"Grotto Shuffle","ids":["grotto_shuffle"],"items":[{"id":"grotto_shuffle"}]}]
+   "id":"seasonal",
+   "label":"Seasonal",
+   "heading":"Gameplay",
+   "sections":[
+    {"label":"Winter","ids":["winter_hyrule"],"items":[{"id":"winter_hyrule"}]},
+    {"label":"New Year","ids":["new_years_nights"],"items":[{"id":"new_years_nights"}]}
+   ]
   },
   {
    "id":"dampe_tour",

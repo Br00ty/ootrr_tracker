@@ -1,0 +1,1 @@
+{ "id": "gates_souls_er", "name": "Enemy Gates, souls, dungeon entrances", "tip": "test (1.0.0-nightly.94: Enemy Gates with souls and shuffled dungeon entrances and bosses)", "order": 99, "settings": { "enemy_gates": true, "shuffle_enemy_souls": true, "shuffle_entrances": "dungeons", "boss_shuffle": "full" } }

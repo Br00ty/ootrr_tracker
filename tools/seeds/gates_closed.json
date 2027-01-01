@@ -1,0 +1,1 @@
+{ "id": "gates_closed", "name": "Enemy Gates, closed forest", "tip": "test (1.0.0-nightly.94: Enemy Gates with souls, Kokiri Forest closed)", "order": 99, "settings": { "enemy_gates": true, "shuffle_enemy_souls": true, "open_forest": "closed" } }

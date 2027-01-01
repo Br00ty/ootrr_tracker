@@ -1,0 +1,1 @@
+{ "id": "gates_adult", "name": "Enemy Gates, adult start", "tip": "test (1.0.0-nightly.94: Enemy Gates with souls, starting adult: the Market exit gate)", "order": 99, "settings": { "enemy_gates": true, "shuffle_enemy_souls": true, "starting_age": "adult" } }

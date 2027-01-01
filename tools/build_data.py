@@ -171,6 +171,18 @@ if os.path.exists(_sil):
     for n, ks in re.findall(r'\("([^"]+)",\s*&\[([\d,\s]+)\]\)', open(_sil).read()):
         ks = [k.strip() for k in ks.split(',') if k.strip()]
         if n in checks and not any(r.get('k') for r in det.get(n, [])): det.setdefault(n, []).append({'k': ks})
+# 1.0.0-nightly.94 moved the rooms out of silver.rs into data/gates.json (each spot: {"name", "hashes": [hex]})
+def _gate_silver(o):
+    if isinstance(o, dict):
+        n = o.get('name')
+        if isinstance(n, str) and 'Silver Rupee' in n and isinstance(o.get('hashes'), list) and n in checks and not any(r.get('k') for r in det.get(n, [])):
+            ks = [str(int(h, 16)) for h in o['hashes'] if isinstance(h, str)]
+            if ks: det.setdefault(n, []).append({'k': ks})
+        for v in o.values(): _gate_silver(v)
+    elif isinstance(o, list):
+        for v in o: _gate_silver(v)
+if os.path.exists(os.path.join(D, 'gates.json')):
+    _gate_silver(json.load(open(os.path.join(D, 'gates.json'))))
 # The remake's own spots (OOTRR's free_remake.json and pots_remake.json: rupees, hearts, pots, crates the N64
 # game doesn't have) aren't in the tracker targets, which file their objects under the N64 names instead. Their
 # catalog entries carry the object's hash, which is the key the save sets on pickup (confirmed in a real save:
@@ -381,6 +393,13 @@ if ES:
     spots = ES['items']['all']['off']
     ENEMY = {'terms': ES['terms'], 'spots': {s: {x['name']: [x['region'], x['rule']] for x in ES['items']['all'][s]} for s in ('off', 'enemies', 'regional')},
              'modes': {m: [x['name'] for x in ES['items'][m]['off']] for m in ('overworld', 'dungeons', 'all')}, 'hashes': {x['name']: x['hash'] for x in spots if x.get('hash')}}
+    # spots OOTRR added in a build (tools/enemy_spots_since.json { build: [names] }): seeds made before it don't have them
+    # (Seed.logicSwitches ootrr_old_spots, engine.js)
+    # 1.0.0-nightly.94 Enemy Gates: the gate terms with the gates on (enemy_static.rs "gated", per souls grouping)
+    if ES.get('gated'): ENEMY['gated'] = ES['gated']
+    if ES.get('gate_sets'): ENEMY['gate_sets'] = ES['gate_sets']
+    _since = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'enemy_spots_since.json')
+    if os.path.exists(_since): ENEMY['since'] = json.load(open(_since))
     if MAP_INDEX:
         caps, floors, pins = MAP_INDEX.get('caps') or {}, MAP_INDEX.get('floors') or {}, MAP_INDEX.setdefault('pins', {})
         for x in spots:

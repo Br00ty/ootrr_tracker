@@ -1,0 +1,1 @@
+{ "id": "gates_souls", "name": "Enemy Gates with souls", "tip": "test (1.0.0-nightly.94: Enemy Gates with Enemy Souls)", "order": 99, "settings": { "enemy_gates": true, "shuffle_enemy_souls": true } }
