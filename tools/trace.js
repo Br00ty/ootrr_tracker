@@ -42,7 +42,10 @@ if (kitName) {
   const kits = new Function("data", head + "; return {always, kits};")(data);
   const inv = { ...kits.always };
   for (const [n, c] of Object.entries(sd.start)) inv[n] = Math.max(inv[n] || 0, c);
-  for (const [n, c] of Object.entries(kits.kits[kitName])) inv[n] = Math.max(inv[n] || 0, c);
+  // "<kit>-<item>-<item>": the kit without those items (e.g. late-Hover Boots)
+  const [kit0, ...drop] = kitName.split("-");
+  for (const [n, c] of Object.entries(kits.kits[kit0])) inv[n] = Math.max(inv[n] || 0, c);
+  for (const n of drop) delete inv[n];
   const souls = sd.vals.shuffle_enemy_souls === true ? data.enemy_souls[sd.vals.enemy_souls_mode === "regional" ? "regional" : "enemies"] : [];
   for (const n of [...data.enemy_souls.enemies, ...data.enemy_souls.regional]) if (!souls.includes(n)) delete inv[n];
   console.log("ITEMS " + Object.entries(inv).map(([n, c]) => `${n}*${c}`).join(","));
