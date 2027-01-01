@@ -61,6 +61,8 @@ h2{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--dim);
 .it img{width:82%;height:82%;object-fit:contain;filter:grayscale(1) brightness(1.1);opacity:.38;pointer-events:none}
 .it.on img{filter:none;opacity:1}
 .it.pic{padding:0}
+.desc code.q.ok .from{color:#8fbf7a}
+.desc code.q.no .from{color:#d98a7a}
 .ico{width:18px;height:18px;object-fit:contain;vertical-align:middle;margin-right:5px}
 .bk.pic{padding:0 3px;display:inline-flex;align-items:center}
 .bk.pic img{width:18px;height:18px;object-fit:contain;filter:grayscale(1) brightness(1.1);opacity:.38}
@@ -3425,7 +3427,7 @@ function settingsFor(tricks) {
   if (tricks) for (const k of Object.keys(s)) if (k.startsWith("logic_") && typeof s[k] === "boolean") s[k] = true;
   return s;
 }
-let worlds = null, worldKey = "";
+let worlds = null, worldKey = "", LOGIC_NOW = null;
 // Dungeon entrance shuffle: the seed's entrances map rewires the dungeon doors in the logic (entr/logic.rs).
 // LAYOUT is { door: dungeon } with OOTRR's pool names; ENTR_ERR says why a seed's layout couldn't be used.
 let LAYOUT = {}, ENTR_ERR = "";
@@ -3650,6 +3652,7 @@ function compute() {
     if (goKeys.length) { const gp = place.slice(); for (const [k, i] of goKeys) if (gp[k] === null) gp[k] = i; go = new Engine.Search(w, counts).run(gp); }
     return { w, s, go };
   });
+  LOGIC_NOW = res[0];  // for the check popup's route through a dungeon (dungeonRoute)
   // GO MODE (the user's call, 2026-12-19): the seed's goal (Search::won: Ganon beaten, the Triforce) is in logic with
   // what the player holds now. The in-logic search above counts only held items and the spots the seed leaves vanilla.
   { const { w, go } = res[0], tri = w.items.find("Triforce"); GO_MODE = tri !== undefined && (go.cnt[tri] || 0) > 0; }
@@ -6204,8 +6207,8 @@ function describe(n, logic = true) {
       skullNote(n), renamed(n) ? h("div", { class: "cross" }, `OOTRR name: ${n}`) : null].filter(Boolean);
     return notes.length ? h("div", { class: "desc" }, notes) : null;
   }
-  // dungeon checks never show the way in: the dungeon's own rooms and keys are the route
-  const ways = DUNGEON_AREAS.includes(area) ? [] : waysIn(region);
+  // dungeon checks: the rooms from the dungeon's door to the check's room instead (dungeonRoute)
+  const inDungeon = DUNGEON_AREAS.includes(area), ways = inDungeon ? [] : waysIn(region), route = inDungeon ? dungeonRoute(region) : null;
   const cross = crossNotes(n);
   const shown = ways.slice(0, 6);
   return h("div", { class: "desc" },
@@ -6218,7 +6221,41 @@ function describe(n, logic = true) {
     h("code", { class: "q" }, ruleShown(n, rule) || "True"),
     ways.length ? h("div", { class: "way" }, `Way in (${ways.length === 1 ? "1 entrance" : ways.length + " entrances"}):`) : null,
     shown.map(([from, q]) => h("code", { class: "q" }, h("span", { class: "from" }, `${gpg(from)} → `), q)),
-    ways.length > shown.length ? h("div", { class: "way" }, `+ ${ways.length - shown.length} more`) : null);
+    ways.length > shown.length ? h("div", { class: "way" }, `+ ${ways.length - shown.length} more`) : null,
+    route && route.length ? [h("div", { class: "way" }, "Way in, from the dungeon's door:"),
+      route.map((x) => h("code", { class: `q ${x.ok ? "ok" : "no"}`, title: x.ok ? "You can get this far now" : "You can't get this far yet" },
+        h("span", { class: "from" }, `${x.ok ? "✓" : "✗"} ${gpg(x.from)} → ${gpg(x.to)}: `), x.rule))] : null);
+}
+// The rooms from a dungeon's door to a room in it (7DSins, Discord 2027-01-01: a check in the Shadow Temple showed its
+// own rule, but not the Hover Boots it takes to get into its room). The seed's own world (its doors, its bosses) and
+// the newest logic search: the fewest steps from a room that has a way in from outside the dungeon, through rooms you
+// can already reach where there's a choice. Each step: its rule as OOTRR writes it, and ✓ once you can get that far.
+function dungeonRoute(region) {
+  const L = LOGIC_NOW;
+  if (!L) return null;
+  const { w, s } = L, to = w.rix.get(region);
+  if (to === undefined) return null;
+  const dg = w.regions[to].dungeon;
+  if (!dg) return null;
+  const inD = (r) => w.regions[r].dungeon === dg, reach = (r) => !!(s.reached[0][r] || s.reached[1][r]);
+  const dist = new Map(), q = [];
+  for (const e of w.exits) if (inD(e.to) && !inD(e.from) && !dist.has(e.to)) { dist.set(e.to, 0); q.push(e.to); }
+  while (q.length) {
+    const r = q.shift();
+    for (const x of w.regions[r].exits) { const e = w.exits[x]; if (inD(e.to) && !dist.has(e.to)) { dist.set(e.to, dist.get(r) + 1); q.push(e.to); } }
+  }
+  if (!dist.has(to)) return null;
+  const steps = [];
+  for (let r = to; dist.get(r) > 0 && steps.length < 12; ) {
+    const ins = w.exits.filter((e) => e.to === r && inD(e.from) && dist.get(e.from) === dist.get(r) - 1);
+    const e = ins.find((x) => reach(x.from)) || ins[0];
+    if (!e) break;
+    const from = w.regions[e.from].name, name = w.regions[r].name;
+    const rule = ((ENTRANCES.get(name) || []).find(([f]) => f === from) || [])[1] || "True";
+    steps.unshift({ from, to: name, rule, ok: reach(r) });
+    r = e.from;
+  }
+  return steps;
 }
 
 const dealPrice = (n) => { const sh = S.seed && S.seed.shops && S.seed.shops[n]; return sh && sh.deal && S.seed.placements[n] ? sh.price : null; };
@@ -6527,11 +6564,11 @@ $("#aboutBtn").onclick = () => {
 // Popout Map Tracker (the user, 2026-11-30, in place of "Hide all but Map"): the map in a window of its own,
 // to put on a second screen while the main window keeps everything else
 let PW = null;
-// The popout's address carries this page's build (7132a8a0fe, from tools/assemble.py), so a browser never shows it
+// The popout's address carries this page's build (7c0cf8d0ed, from tools/assemble.py), so a browser never shows it
 // from a copy it kept of an older page (2026-12-02: the popout kept its side columns after an update), and the
 // button always (re)loads it: an open popout from an older page is brought up to date too.
 function openPopout() {
-  const u = new URL(location.href); u.search = "?popout&v=7132a8a0fe"; u.hash = "";
+  const u = new URL(location.href); u.search = "?popout&v=7c0cf8d0ed"; u.hash = "";
   PW = window.open(u.href, "ootrr-popout-map", "popup=yes,width=1000,height=800");
   if (PW) try { PW.focus(); } catch (e) {}
   if (!PW) { $("#dlgBody").replaceChildren(h("h3", {}, "Popout Map Tracker"), h("p", {}, "The browser blocked the new window. Allow pop-ups for this page (the icon at the right end of the address bar), then click Popout Map Tracker again."), h("div", { class: "foot" }, h("span"), h("button", { class: "btn", onclick: () => $("#dlg").close() }, "OK"))); $("#dlg").showModal(); }
@@ -7142,7 +7179,7 @@ function b64(u8) { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += 
 function saveDiag() {
   const { seed, ...state } = S;
   const rep = {
-    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "0.9.1", build: "7132a8a0fe",
+    kind: "ootrr-tracker-report", made: new Date().toISOString(), page: CHANNEL, ootrr: "0.9.1", build: "7c0cf8d0ed",
     app: window.OOTRR_APP ? { version: window.OOTRR_APP.version || null, linux: !!window.OOTRR_APP.linux } : null,
     browser: navigator.userAgent, url: location.href.split("?")[0],
     seed: seed || null, state,
