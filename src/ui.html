@@ -61,6 +61,8 @@ h2{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--dim);
 .it img{width:82%;height:82%;object-fit:contain;filter:grayscale(1) brightness(1.1);opacity:.38;pointer-events:none}
 .it.on img{filter:none;opacity:1}
 .it.pic{padding:0}
+/* a short note at the bottom of the window (holdNote: why a tile stays lit after right-click) */
+.holdnote{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);max-width:min(560px,calc(100% - 24px));background:#1f2c40;border:1px solid var(--gold);color:var(--ink);font-size:12.5px;line-height:1.45;padding:8px 12px;border-radius:8px;z-index:60;box-shadow:0 4px 18px #0008;white-space:pre-line}
 /* where a Stone or Medallion is: a label under its tile (the Temple of Time altar, or set by hand) */
 .rwcell{display:flex;flex-direction:column;gap:2px;min-width:0}
 .rwl{font-size:10px;line-height:14px;height:16px;text-align:center;border:1px solid var(--line);border-radius:4px;color:var(--faint);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
@@ -1346,9 +1348,37 @@ function shownCount(n) {
   return have(n);
 }
 function bump(name, max, d) {
-  const v = Math.max(0, Math.min(max, (name === "Heart Container" || name === "Piece of Heart" ? shownCount(name) : have(name)) + d));
+  const before = have(name);
+  const v = Math.max(0, Math.min(max, (name === "Heart Container" || name === "Piece of Heart" ? shownCount(name) : before) + d));
   if (v) S.items[name] = v; else delete S.items[name];
   render();
+  // right-click only takes away what you set by hand: when something else still counts the item (a ticked check that
+  // holds it, your save, the seed's start), say what (Pampa, Discord 2026-12-30: a Fairy Ocarina that wouldn't go away)
+  if (d < 0 && before && have(name) >= before) {
+    const why = heldBy(name).filter((x) => !x.hand);
+    const shown = TIERS[name] ? TIERS[name][Math.max(0, Math.min(have(name), TIERS[name].length) - 1)] : name;
+    if (why.length) holdNote(`${shown} stays: ${why.map((x) => x.text).join("; ")}.${why.some((x) => x.checks) ? "\nUntick that check to take it away." : ""}`);
+  }
+}
+// what makes the tracker count an item (have() takes the most of them): for the tile's tooltip and holdNote
+function heldBy(name) {
+  const out = [];
+  if (S.items[name]) out.push({ hand: true, text: "set by hand" });
+  if (autoItem(name)) out.push({ text: "read from your save" });
+  if (startOf(name)) out.push({ text: "you start with it (the seed's settings)" });
+  if (itemsFound(name) && S.seed) {
+    const at = Object.entries(S.seed.placements || {}).filter(([c, it]) => DATA.checks[c] && isDone(c) && tileOf(it) === name).map(([c]) => c);
+    if (at.length) out.push({ checks: at, text: `found at ${at.slice(0, 3).join(", ")}${at.length > 3 ? ` and ${at.length - 3} more` : ""} (ticked)` });
+  }
+  if (roomItem(name)) out.push({ text: "sent by the Archipelago room" });
+  return out;
+}
+let holdTimer = null;
+function holdNote(text) {
+  let el = document.querySelector(".holdnote");
+  if (!el) { el = h("div", { class: "holdnote", onclick: () => el.remove() }); document.body.appendChild(el); }
+  el.textContent = text;
+  clearTimeout(holdTimer); holdTimer = setTimeout(() => el.remove(), 7000);
 }
 // Progressive items show the name of the tier you have instead of a number
 // (the remake's tiers, from items.json: e.g. Item_Hookshot then Item_Longshot).
@@ -3487,7 +3517,7 @@ function tile([name, label, max, cls]) {
   const tip = tiers ? `${tiers.join(" → ")}${v ? `\nYou have: ${tiers[Math.min(v, tiers.length) - 1]}` : ""}` : `${label.replace("-", "")}${max > 1 ? ` (${v}/${max})` : ""}`;
   const pic = picOf(name, v), told = hintTip(name);
   return h("div", {
-    class: `it ${cls || ""} ${v ? "on" : ""} ${fromSave ? "auto" : ""} ${pic ? "pic" : ""} ${told ? "hinted" : ""}`, "data-name": name, draggable: "true", "data-drag": name, title: `${tip}${fromSave ? "\nRead from your save" : ""}${told}\nClick to add, right-click to remove`,
+    class: `it ${cls || ""} ${v ? "on" : ""} ${fromSave ? "auto" : ""} ${pic ? "pic" : ""} ${told ? "hinted" : ""}`, "data-name": name, draggable: "true", "data-drag": name, title: `${tip}${v ? heldBy(name).map((x) => `\n• ${x.text.replace(/^./, (c) => c.toUpperCase())}`).join("") : ""}${told}\nClick to add, right-click to remove`,
     onclick: () => bump(name, max, max === 1 && v ? -1 : 1),
     oncontextmenu: (e) => { e.preventDefault(); bump(name, max, -1); },
   }, pic ? h("img", { src: pic, alt: text }) : text,
