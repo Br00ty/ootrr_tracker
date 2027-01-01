@@ -1,7 +1,7 @@
 {
   "format": "ootrr-seed",
   "version": 1,
-  "generator": "ootrr-core 1.0.0-nightly.20261223.85.g5fa921a",
+  "generator": "ootrr-core 1.0.0-nightly.20261231.94",
   "seed": "7",
   "settings": "OOTRR1-AMAQADQBAUJACAAYAECBWAIMEYAQCJYBAEUACARTAEATUAIDJIAQCTQBAJTQCCDJAEAIOAIBAD5ACAIA65IA",
   "game": "oot-remake:4d51612e6228acca",
@@ -132,7 +132,7 @@
     "Gerudo Training Ground Maze Path Second Chest": "Rupees (5)",
     "Gerudo Training Ground Maze Path Third Chest": "Small Key (Shadow Temple)",
     "Gerudo Training Ground Maze Right Central Chest": "Arrows (10)",
-    "Gerudo Training Ground Maze Right Side Chest": "Deku Nut Capacity",
+    "Gerudo Training Ground Maze Right Side Chest": "Arrows (5)",
     "Gerudo Training Ground Near Scarecrow Chest": "Rupees (20)",
     "Gerudo Training Ground Stalfos Chest": "Rupees (50)",
     "Gerudo Training Ground Underwater Silver Rupee Chest": "Zora Sapphire",
@@ -240,7 +240,7 @@
     "Sheik in Crater": "Hylian Shield",
     "Sheik in Forest": "Business Scrub Seed",
     "Sheik in Ice Cavern": "Small Key (Water Temple)",
-    "Sheik in Kakariko": "Arrows (5)",
+    "Sheik in Kakariko": "Deku Nut Capacity",
     "Song from Impa": "Song of Time",
     "Song from Malon": "Rupees (5)",
     "Song from Ocarina of Time": "Lens of Truth",
@@ -583,5 +583,5 @@
       "pool": "Arrows (30)"
     }
   },
-  "checksum": "a8fb1e0d2038cb2ac2eba9b08caffb2ccaf5384359d5f05f7cb2708fd183e770"
+  "checksum": "30437ad2a5557efe77020a1500994ea92722b77403eaeea93dbad8b8c3a79c81"
 }

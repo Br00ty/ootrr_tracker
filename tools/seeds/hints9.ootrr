@@ -1,7 +1,7 @@
 {
   "format": "ootrr-seed",
   "version": 1,
-  "generator": "ootrr-core 1.0.0-nightly.20261223.85.g5fa921a",
+  "generator": "ootrr-core 1.0.0-nightly.20261231.94",
   "seed": "7",
   "settings": "OOTRR1-AMAQABYBAIPACAJGAEASOAIBFEAQCMYBAFEQCASOAEBGSAIANUAQDBQBAEAIOAIBAD5ACAIAZHLQ",
   "game": "oot-remake:4d51612e6228acca",
@@ -88,7 +88,7 @@
     "GC Sign Correct Cut Chest": "Arrows (5)",
     "GC Sign Incorrect Cut Chest": "Arrows (5)",
     "GF HBA 1000 Points": "Rupees (20)",
-    "GF HBA 1500 Points": "Bow",
+    "GF HBA 1500 Points": "Rupees (20)",
     "GF Hideout Hole Chest": "Business Scrub Seed",
     "GF Top Chest": "Magic Jar (Large)",
     "GV Chest": "Bombs (5)",
@@ -195,7 +195,7 @@
     "Market Bombchu Bowling Second Prize": "Rupees (20)",
     "Market Lost Dog": "Iron Boots",
     "Market Shooting Gallery Reward": "Bottle with Milk",
-    "Market Treasure Chest Game Reward": "Rupees (20)",
+    "Market Treasure Chest Game Reward": "Bow",
     "Market Treasure Chest Game Room 1 Bottom": "Rupees (50)",
     "Market Treasure Chest Game Room 1 Top": "Piece of Heart",
     "Market Treasure Chest Game Room 2 Bottom": "Piece of Heart",
@@ -266,5 +266,5 @@
     "ZR Near Open Grotto Freestanding PoH": "Boomerang",
     "ZR Open Grotto Chest": "Deku Shield"
   },
-  "checksum": "081b99e0c4db52ff6832cc9898992d30e6f13c231514917552dc6944b4bc76d8"
+  "checksum": "e34a0ce7c9cf53cb633d3c8ae4d60679c609990a8198c0c8082335f516094ec3"
 }

@@ -1,0 +1,1 @@
+{ "id": "gates", "name": "Enemy Gates test", "tip": "test (1.0.0-nightly.94: Enemy Gates, barriers and hidden chests)", "order": 99, "settings": { "enemy_gates": true } }
